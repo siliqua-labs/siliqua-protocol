@@ -1,0 +1,188 @@
+/* The text beside it sets the height; the drawing is out of the flow and fits inside. */
+.art {
+  position: relative;
+  min-height: 190px;
+  margin: 0;
+  overflow: hidden;
+}
+
+.art svg {
+  position: absolute;
+  inset: 0 0 18px;
+  width: 100%;
+  height: calc(100% - 18px);
+}
+
+.art figcaption {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  color: var(--dim);
+  font:
+    500 10px var(--font-mono),
+    monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.belt {
+  stroke: var(--ln);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.flow {
+  stroke: #c9a2ac;
+  stroke-width: 2;
+  stroke-dasharray: 10 14;
+  animation: flow 1s linear infinite;
+}
+
+.card {
+  transform: translateX(var(--at));
+  animation: travel 12s linear infinite;
+  animation-delay: calc(var(--i) * -2s);
+}
+
+.sheet {
+  fill: var(--bg);
+  stroke: var(--ln);
+  stroke-width: 1.5;
+  filter: drop-shadow(0 8px 8px rgba(17, 17, 17, 0.1));
+}
+
+.line {
+  fill: #dedee2;
+}
+
+.main {
+  fill: var(--em);
+}
+
+.ink {
+  fill: var(--ink);
+}
+
+.muted {
+  fill: #8f8f98;
+}
+
+.ring,
+.arc {
+  fill: none;
+  stroke-width: 7;
+}
+
+.ring {
+  stroke: #efe3e6;
+}
+
+.arc {
+  stroke: var(--em);
+  stroke-linecap: round;
+}
+
+.glow {
+  fill: rgba(224, 72, 107, 0.12);
+  animation: scan 2s ease-in-out infinite;
+}
+
+.beam {
+  stroke: #e0486b;
+  stroke-width: 3;
+  stroke-linecap: round;
+  animation: scan 2s ease-in-out infinite;
+}
+
+.lamp {
+  fill: var(--em);
+}
+
+.rank {
+  fill: var(--ink);
+}
+
+.number {
+  fill: #fff;
+  font:
+    700 13px var(--font-mono),
+    monospace;
+  text-anchor: middle;
+}
+
+.track {
+  fill: var(--bg2);
+}
+
+.weight {
+  fill: var(--em);
+  transform-box: fill-box;
+  transform-origin: left;
+  animation: settle 2s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.18s);
+}
+
+.step {
+  fill: var(--dim);
+  font:
+    600 12px var(--font-mono),
+    monospace;
+  letter-spacing: 0.14em;
+  text-anchor: middle;
+  text-transform: uppercase;
+}
+
+@keyframes travel {
+  from {
+    transform: translateX(-90px);
+  }
+
+  to {
+    transform: translateX(792px);
+  }
+}
+
+@keyframes flow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+@keyframes scan {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* Each card that arrives nudges the ranking. */
+@keyframes settle {
+  0%,
+  100% {
+    transform: scaleX(1);
+  }
+
+  40% {
+    transform: scaleX(0.86);
+  }
+}
+
+/* A phone shows the right part only, from just before the gate, so it stays legible. */
+@media (max-width: 600px) {
+  .art {
+    min-height: 150px;
+  }
+
+  .art svg {
+    right: 0;
+    left: auto;
+    width: 148%;
+  }
+
+  .art .step {
+    font-size: 19px;
+  }
+
+  .art .first {
+    display: none;
+  }
+}

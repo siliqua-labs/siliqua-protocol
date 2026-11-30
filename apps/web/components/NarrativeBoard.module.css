@@ -463,3 +463,17 @@
     margin: 0 auto;
   }
 }
+
+/* The post notes with their schematic beside them, as tall as the notes. */
+.posts {
+  display: grid;
+  grid-template-columns: minmax(0, 60ch) minmax(0, 1fr);
+  gap: 16px 40px;
+  margin-top: 48px;
+}
+
+@media (max-width: 900px) {
+  .posts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

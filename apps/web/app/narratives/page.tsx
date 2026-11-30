@@ -4,6 +4,7 @@ import board from "../../components/NarrativeBoard.module.css";
 import { NarrativeExplorer } from "../../components/NarrativeExplorer";
 import { NarrativeTrend } from "../../components/NarrativeTrend";
 import { PlatformSummary } from "../../components/PlatformSummary";
+import { PostWeighingArt } from "../../components/PostWeighingArt";
 import { DataTable, Notice, SampleTag } from "../../components/primitives";
 import ui from "../../components/ui.module.css";
 import { getNarratives } from "../../lib/api/client";
@@ -74,19 +75,25 @@ export default async function NarrativesPage() {
         </div>
       </details>
 
-      <h3 className={ui.h3} style={{ marginTop: 48 }}>
-        Highest-weighted posts
-      </h3>
-      <p style={{ fontSize: 13 }}>
-        Post text is not shown. Only post IDs, labels, bot scores and the
-        labelling model hash are listed. Labelling is not third-party
-        reproducible.
-      </p>
-      <p style={{ fontSize: 13 }}>
-        Posts are ranked per platform. Bluesky has no account score, so every
-        Bluesky post gets a neutral bot score of 0.50. Weight share is a
-        post&apos;s part of its narrative&apos;s credibility, before time decay.
-      </p>
+      <div className={board.posts}>
+        <div>
+          <h3 className={ui.h3} style={{ marginTop: 0 }}>
+            Highest-weighted posts
+          </h3>
+          <p style={{ fontSize: 13 }}>
+            Post text is not shown. Only post IDs, labels, bot scores and the
+            labelling model hash are listed. Labelling is not third-party
+            reproducible.
+          </p>
+          <p style={{ fontSize: 13 }}>
+            Posts are ranked per platform. Bluesky has no account score, so
+            every Bluesky post gets a neutral bot score of 0.50. Weight share is
+            a post&apos;s part of its narrative&apos;s credibility, before time
+            decay.
+          </p>
+        </div>
+        <PostWeighingArt />
+      </div>
       {postCounts && <PlatformSummary counts={postCounts} />}
       {posts.map((g) => (
         <div key={g.narrative} style={{ marginTop: 16 }}>
