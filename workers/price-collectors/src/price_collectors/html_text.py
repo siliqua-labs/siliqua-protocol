@@ -18,7 +18,8 @@ class _TextTokens(HTMLParser):
     def handle_data(self, data: str) -> None:
         if self._hidden_depth:
             return
-        text = " ".join(data.replace("\xa0", " ").split())
+        # A browser drops NUL characters from page text; Akash served one inside "8 GB".
+        text = " ".join(data.replace("\x00", "").replace("\xa0", " ").split())
         if text:
             self.tokens.append(text)
 

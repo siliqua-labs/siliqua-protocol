@@ -62,6 +62,14 @@ def test_date_in_the_future_fails():
         parse(page(row("H100", 80, "SXM5", "2.73"), updated="December 20, 2026"))
 
 
+def test_a_nul_character_in_a_cell_is_ignored():
+    html = page(
+        row("RTX 3060 Ti", "8\x00", "PCIe", "0.16"),
+        row("RTX 4090", 24, "PCIe", "0.34"),
+    )
+    assert {o.gpu_class: o.price_micro_usd for o in parse(html)} == {"4090": 340_000}
+
+
 def test_a_price_outside_the_row_layout_fails_clearly():
     with pytest.raises(ValueError, match="layout changed"):
         parse(page("<p>H100</p><p>$2.73</p><p>/hr</p>"))
