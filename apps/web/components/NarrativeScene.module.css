@@ -1,0 +1,346 @@
+.scene {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.solid,
+.frame,
+.slot,
+.screen,
+.lid {
+  stroke: var(--tx);
+  stroke-width: 1.3;
+}
+
+.solid {
+  fill: var(--bg);
+}
+
+.frame,
+.slot {
+  fill: var(--bg2);
+}
+
+.slot {
+  stroke-width: 1;
+}
+
+.screen {
+  fill: var(--tx);
+}
+
+.lid {
+  fill: #ecd5da;
+}
+
+.line,
+.thin {
+  stroke: var(--tx);
+  stroke-width: 1.3;
+}
+
+.thin {
+  stroke: var(--dim);
+  stroke-width: 1;
+}
+
+.mark {
+  stroke: var(--em);
+  stroke-width: 2;
+}
+
+.accent,
+.fire,
+.dots,
+.led,
+.bolt {
+  fill: var(--em);
+}
+
+.eye {
+  fill: #ff9db0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.onAccent {
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+.wire {
+  stroke: var(--dim);
+  stroke-width: 1;
+  stroke-dasharray: 1;
+}
+
+.mesh {
+  stroke: #d5d5d5;
+  stroke-width: 1;
+}
+
+.orbit {
+  stroke: var(--em);
+  stroke-width: 1;
+  stroke-dasharray: 2 6;
+  opacity: 0.6;
+}
+
+/* Moving parts that only exist in motion are hidden at rest. */
+.flow,
+.signal,
+.halo,
+.fire {
+  opacity: 0;
+}
+
+.flow,
+.signal {
+  stroke: var(--em);
+  stroke-width: 3;
+  stroke-dasharray: 0.16 2;
+}
+
+.signal {
+  stroke-width: 2.5;
+  stroke-dasharray: 0.12 2;
+}
+
+.halo {
+  stroke: var(--em);
+  stroke-width: 1.5;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.pop,
+.upright,
+.roll {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.spin {
+  transform-origin: 70px 52px;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes travel {
+  0% {
+    opacity: 1;
+    stroke-dashoffset: 0.16;
+  }
+
+  75% {
+    opacity: 1;
+    stroke-dashoffset: -1;
+  }
+
+  76%,
+  100% {
+    opacity: 0;
+    stroke-dashoffset: -1;
+  }
+}
+
+/* One route at a time: each is lit for a third of the cycle. */
+@keyframes think {
+  0% {
+    opacity: 1;
+    stroke-dashoffset: 0.12;
+  }
+
+  33% {
+    opacity: 1;
+    stroke-dashoffset: -1;
+  }
+
+  34%,
+  100% {
+    opacity: 0;
+    stroke-dashoffset: -1;
+  }
+}
+
+@keyframes halo {
+  0% {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+@keyframes fire {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  25% {
+    opacity: 1;
+  }
+
+  55% {
+    opacity: 0;
+  }
+}
+
+@keyframes led {
+  50% {
+    opacity: 0.15;
+  }
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes unturn {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes wink {
+  0%,
+  90%,
+  100% {
+    transform: scaleY(1);
+  }
+
+  95% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes ride {
+  to {
+    transform: translateX(46px);
+  }
+}
+
+@keyframes reach {
+  50% {
+    transform: translateY(6px);
+  }
+}
+
+@keyframes hop {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+  }
+
+  30% {
+    transform: translateY(-4px);
+  }
+}
+
+[data-play] .pop {
+  animation: pop 0.55s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  animation-delay: var(--d);
+}
+
+[data-play] .wire {
+  animation: draw 0.8s ease-out 0.3s both;
+}
+
+[data-play] .flow {
+  animation: travel 1.8s linear infinite;
+  animation-delay: calc(0.9s + var(--l));
+}
+
+[data-play] .signal {
+  animation: think 2.7s linear infinite;
+  animation-delay: var(--l);
+}
+
+[data-play] .halo {
+  animation: halo 2s ease-out infinite;
+  animation-delay: 0.8s;
+}
+
+[data-play] .fire {
+  animation: fire 2.7s ease-in-out infinite;
+  animation-delay: var(--l);
+}
+
+[data-play] .led {
+  animation: led 1.4s steps(2, jump-none) infinite;
+  animation-delay: var(--l);
+}
+
+[data-play] .bob {
+  animation: bob 3.6s ease-in-out infinite;
+  animation-delay: var(--l);
+}
+
+[data-play] .spin {
+  animation: turn 14s linear infinite;
+}
+
+[data-play] .upright {
+  animation: unturn 14s linear infinite;
+}
+
+[data-play] .eye {
+  animation: wink 3.4s ease-in-out infinite;
+}
+
+[data-play] .belt {
+  animation: ride 2.2s linear infinite;
+}
+
+[data-play] .roll {
+  animation: turn 1.4s linear infinite;
+}
+
+[data-play] .reach {
+  animation: reach 2.2s ease-in-out infinite;
+}
+
+[data-play] .dots {
+  animation: hop 1.5s ease-in-out infinite;
+  animation-delay: var(--l);
+}
+
+/* Must match the specificity of the rules above: their shorthand resets the play state. */
+[data-play="wait"] :is(.pop, .wire, .flow, .signal, .halo, .fire, .led),
+[data-play="wait"] :is(.bob, .spin, .upright, .eye, .belt, .roll, .dots),
+[data-play="wait"] .reach,
+[data-visible="false"] :is(.flow, .signal, .halo, .fire, .led, .bob),
+[data-visible="false"] :is(.spin, .upright, .eye, .belt, .roll, .dots),
+[data-visible="false"] .reach {
+  animation-play-state: paused;
+}

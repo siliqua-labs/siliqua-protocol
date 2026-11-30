@@ -6,7 +6,8 @@ import { formatBpsPercent, formatInt } from "../lib/format";
 import { FLOW, flowRibbons } from "../lib/narrativeFlow";
 import { narrativeNames } from "../lib/narrativeNames";
 import { narrativeStyle } from "./charts";
-import { FallingPosts, NarrativeIcon } from "./NarrativeArt";
+import { FallingPosts } from "./NarrativeArt";
+import { NarrativeScene } from "./NarrativeScene";
 import styles from "./NarrativeShowcase.module.css";
 import { usePlayOnView } from "./usePlayOnView";
 
@@ -109,12 +110,15 @@ export function NarrativeShowcase({ bps }: { bps: Record<Narrative, number> }) {
           >
             {/* The item keeps still under the pointer; only the card inside it lifts. */}
             <div className={styles.card}>
-              <NarrativeIcon name={name} className={styles.watermark} />
-              <NarrativeIcon name={name} className={styles.icon} />
-              <div>
-                <span className="label">{name}</span>
-                <b>{formatBpsPercent(share(name))}</b>
-                <small>{formatInt(share(name))} bps</small>
+              <span className="label">{name}</span>
+              <div className={styles.body}>
+                <div>
+                  <b>{formatBpsPercent(share(name))}</b>
+                  <small>{formatInt(share(name))} bps</small>
+                </div>
+                <span className={styles.art}>
+                  <NarrativeScene name={name} />
+                </span>
               </div>
               <span className={styles.rank}>
                 {name === "OTHER" ? "Rest" : i === 0 ? "Leading" : `#${i + 1}`}

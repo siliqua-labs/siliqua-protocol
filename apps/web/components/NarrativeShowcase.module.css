@@ -127,10 +127,11 @@
 .card {
   position: relative;
   display: flex;
-  align-items: center;
-  gap: 18px;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
   overflow: hidden;
-  padding: 24px 22px 32px;
+  padding: 20px 22px 32px;
   background: var(--bg);
   border: 1px solid var(--ln);
   border-radius: 10px;
@@ -177,9 +178,15 @@
   background: var(--series);
 }
 
+.body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .cards b {
   display: block;
-  margin-top: 4px;
   font: 600 38px / 1.1 var(--serif);
   font-variant-numeric: lining-nums tabular-nums;
 }
@@ -227,56 +234,14 @@
   transform-origin: left;
 }
 
-.icon,
-.watermark {
+.art {
   flex: none;
-  fill: none;
-  stroke: var(--em);
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  width: min(168px, 52%);
+  transition: scale 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-.icon {
-  width: 56px;
-  height: 56px;
-  padding: 13px;
-  border: 1px solid var(--ln);
-  border-radius: 14px;
-  background: var(--bg2);
-  stroke-width: 1.6;
-  transition:
-    background-color 0.3s,
-    border-color 0.3s,
-    stroke 0.3s,
-    rotate 0.3s;
-}
-
-.cards li[data-active="true"] .icon {
-  background: var(--em);
-  border-color: var(--em);
-  stroke: #fff;
-  rotate: -6deg;
-}
-
-.watermark {
-  position: absolute;
-  right: -14px;
-  bottom: -6px;
-  width: 124px;
-  height: 124px;
-  stroke-width: 0.7;
-  opacity: 0.07;
-  pointer-events: none;
-  transition:
-    opacity 0.3s,
-    scale 0.4s,
-    rotate 0.4s;
-}
-
-.cards li[data-active="true"] .watermark {
-  opacity: 0.16;
-  scale: 1.12;
-  rotate: -8deg;
+.cards li[data-active="true"] .art {
+  scale: 1.08;
 }
 
 @keyframes fall {
@@ -348,7 +313,7 @@
   animation-play-state: paused;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 960px) {
   .cards {
     grid-template-columns: repeat(2, 1fr);
   }
