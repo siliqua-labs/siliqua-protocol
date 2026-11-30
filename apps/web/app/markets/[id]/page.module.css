@@ -1,0 +1,5 @@
+/* A wrapper that is animated in; its card still fills the grid cell. */
+.slot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
