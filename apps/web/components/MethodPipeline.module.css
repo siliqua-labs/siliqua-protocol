@@ -1,0 +1,655 @@
+/* Used on the dark section only. */
+.pipeline {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 30px;
+  margin: 32px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  position: relative;
+  display: grid;
+}
+
+/* A chevron in each gap shows the direction of the pipeline. */
+.item:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 40%;
+  right: -21px;
+  width: 9px;
+  height: 9px;
+  border-top: 2px solid var(--em-on-dark);
+  border-right: 2px solid var(--em-on-dark);
+  rotate: 45deg;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--ink2);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 12px;
+  transition:
+    translate 0.3s cubic-bezier(0.2, 0.7, 0.2, 1),
+    box-shadow 0.3s,
+    border-color 0.3s;
+}
+
+.item:hover .card {
+  translate: 0 -8px;
+  border-color: var(--em-on-dark);
+  box-shadow:
+    0 0 0 1px rgba(194, 75, 102, 0.25),
+    0 18px 40px -16px rgba(194, 75, 102, 0.45),
+    0 40px 60px -30px rgba(109, 0, 26, 0.9);
+}
+
+/* The top rule fills card by card, in the order the steps happen. */
+.card::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  height: 2px;
+  background: linear-gradient(90deg, var(--em), var(--em-on-dark));
+  transform-origin: left;
+}
+
+.stage {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1.5px) 0 0 / 14px
+    14px,
+    radial-gradient(
+      ellipse 80% 70% at 50% 100%,
+      rgba(109, 0, 26, 0.45),
+      transparent 70%
+    );
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.number {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  font: 600 30px / 1 var(--serif);
+  font-variant-numeric: lining-nums;
+  color: #fff;
+  opacity: 0.16;
+  transition: opacity 0.3s;
+}
+
+.item:hover .number {
+  opacity: 0.6;
+}
+
+.art {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 34px 16px 18px;
+  overflow: visible;
+  color: var(--em-on-dark);
+  fill: currentColor;
+  transition: scale 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.item:hover .art {
+  scale: 1.06;
+}
+
+.body {
+  padding: 20px 22px 24px;
+}
+
+.body h3 {
+  margin: 0 0 8px;
+}
+
+.body p {
+  margin: 0;
+  font-size: 13px;
+}
+
+/* Shapes that take their motion class only. */
+.pop,
+.blink,
+.reject,
+.drop,
+.glow,
+.ripple,
+.widen {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.widen {
+  transform-origin: left;
+}
+
+.art .frame {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.34);
+  stroke-width: 1.4;
+}
+
+.art .wire {
+  fill: none;
+  stroke: rgba(194, 75, 102, 0.55);
+  stroke-width: 1.4;
+}
+
+.art .hollow,
+.art .check,
+.art .signature,
+.art .hand {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.art .check {
+  stroke-width: 3.5;
+}
+
+.art .hand {
+  stroke: #fff;
+}
+
+.art .bound {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.6);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.art .zone {
+  fill: var(--em-on-dark);
+  fill-opacity: 0.13;
+}
+
+.art .hour {
+  stroke: rgba(255, 255, 255, 0.28);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.art .caption,
+.art .small {
+  fill: #fff;
+  text-anchor: middle;
+}
+
+.art .caption {
+  font: 600 20px var(--serif);
+  font-variant-numeric: lining-nums;
+}
+
+.art .small {
+  fill: rgba(255, 255, 255, 0.6);
+  font:
+    500 8px var(--font-mono),
+    monospace;
+  letter-spacing: 0.2em;
+}
+
+/* Looping parts. They stay invisible unless their animation runs. */
+.blink,
+.packet,
+.reject,
+.drop,
+.glow,
+.chosen,
+.ripple,
+.lit {
+  opacity: 0;
+}
+
+.art .blink,
+.art .reject,
+.art .glow,
+.art .chosen,
+.art .ripple {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+
+/* A short dash on a path of length 1 reads as a bead travelling along it. */
+.art .packet {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 0.05 2;
+}
+
+.art .drop {
+  fill: #fff;
+}
+
+.art .lit {
+  stroke: var(--em-on-dark);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.limits {
+  margin-top: 28px;
+  padding: 26px;
+  background: linear-gradient(160deg, var(--ink2), #17090d);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+}
+
+.limits > p {
+  margin: 0 0 18px;
+}
+
+.limits ul {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.limits li {
+  display: flex;
+  gap: 16px;
+  padding: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  transition:
+    background-color 0.25s,
+    border-color 0.25s;
+}
+
+.limits li:hover {
+  background: rgba(194, 75, 102, 0.08);
+  border-color: rgba(194, 75, 102, 0.55);
+}
+
+.limits svg {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  fill: none;
+  stroke: var(--em-on-dark);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.limits span {
+  display: inline-block;
+  padding: 1px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 99px;
+  font:
+    500 10px var(--font-mono),
+    monospace;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.limits span[data-tag="Limit"] {
+  border-color: var(--em-on-dark);
+  color: #fff;
+}
+
+.limits li p {
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+
+@keyframes up {
+  from {
+    opacity: 0;
+    transform: translateY(32px);
+  }
+}
+
+@keyframes rule {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+
+@keyframes widen {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes draw {
+  from {
+    opacity: 0;
+    stroke-dashoffset: 1;
+  }
+
+  1% {
+    opacity: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes nudge {
+  0%,
+  100% {
+    translate: 0 0;
+    opacity: 0.35;
+  }
+
+  50% {
+    translate: 5px 0;
+    opacity: 1;
+  }
+}
+
+@keyframes blink {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.6);
+  }
+
+  35%,
+  100% {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+
+@keyframes packet {
+  0% {
+    opacity: 1;
+    stroke-dashoffset: 0.05;
+  }
+
+  50%,
+  100% {
+    opacity: 1;
+    stroke-dashoffset: -1.05;
+  }
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes reject {
+  0% {
+    opacity: 0.9;
+    transform: translateY(0) scale(1);
+  }
+
+  40%,
+  100% {
+    opacity: 0;
+    transform: translateY(30px) scale(0.5);
+  }
+}
+
+@keyframes drop {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+
+  8% {
+    opacity: 1;
+  }
+
+  30% {
+    opacity: 1;
+    transform: translate(var(--x), var(--y));
+  }
+
+  36%,
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), var(--y));
+  }
+}
+
+@keyframes glow {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.8);
+  }
+
+  30%,
+  100% {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+@keyframes sign {
+  0% {
+    opacity: 1;
+    stroke-dashoffset: 1;
+  }
+
+  35%,
+  85% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+
+  100% {
+    opacity: 0;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes chosen {
+  0%,
+  40%,
+  100% {
+    opacity: 0;
+  }
+
+  55%,
+  80% {
+    opacity: 1;
+  }
+}
+
+@keyframes ripple {
+  0%,
+  55% {
+    opacity: 0;
+    transform: scale(1);
+  }
+
+  60% {
+    opacity: 0.8;
+  }
+
+  95%,
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+@keyframes lit {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  6% {
+    opacity: 1;
+  }
+
+  45% {
+    opacity: 0;
+  }
+}
+
+.item[data-play] {
+  animation: up 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--i) * 0.16s);
+}
+
+.item[data-play] .card::before {
+  animation: rule 0.7s ease-in-out both;
+  animation-delay: calc(var(--i) * 0.45s + 0.3s);
+}
+
+.item[data-play]::after {
+  animation: nudge 1.6s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.4s);
+}
+
+/* Build: runs once. */
+.item[data-play] .pop {
+  animation: pop 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+
+.item[data-play] .widen {
+  animation: widen 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.item[data-play] .fade {
+  animation: fade 0.5s both;
+}
+
+.item[data-play] :is(.wire, .check) {
+  stroke-dasharray: 1;
+  animation: draw 0.7s ease-in-out both;
+}
+
+.item[data-play] :is(.pop, .widen, .fade, .wire, .check) {
+  animation-delay: calc(var(--i) * 0.16s + var(--d));
+}
+
+/* Loops: only transform, opacity and dash offset move. */
+.item[data-play] .blink {
+  animation: blink 2s ease-out infinite;
+}
+
+.item[data-play] .packet {
+  animation: packet 2.4s ease-in-out infinite;
+}
+
+.item[data-play] .hand {
+  transform-origin: 152px 55px;
+  animation: turn 3.6s linear infinite;
+}
+
+.item[data-play] .reject {
+  animation: reject 3.2s ease-in infinite;
+}
+
+.item[data-play] .drop {
+  animation: drop 3s cubic-bezier(0.5, 0, 0.6, 1) infinite;
+}
+
+.item[data-play] .glow {
+  animation: glow 3s ease-out infinite;
+}
+
+.item[data-play] .signature {
+  stroke-dasharray: 1;
+  animation: sign 3.6s ease-in-out infinite both;
+}
+
+.item[data-play] .chosen {
+  animation: chosen 3.6s ease-in-out infinite;
+}
+
+.item[data-play] .ripple {
+  animation: ripple 3.2s ease-out infinite;
+}
+
+.item[data-play] .lit {
+  animation: lit 2.64s linear infinite;
+}
+
+.item[data-play]
+  :is(.blink, .packet, .reject, .drop, .glow, .chosen, .ripple, .lit) {
+  animation-delay: calc(1.8s + var(--l, 0s));
+}
+
+.item[data-play] .signature {
+  animation-delay: calc(0.8s + var(--l));
+}
+
+.limits[data-play] li {
+  animation: up 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--i) * 0.12s);
+}
+
+/*
+ * Last, and at least as specific as the rules above, because their shorthand resets the play
+ * state. Off-screen drawings stop costing frames.
+ */
+.item[data-play="wait"],
+.item[data-play="wait"] .card::before,
+.item[data-play="wait"]::after,
+.item[data-play="wait"] .art *,
+.item[data-visible="false"]::after,
+.item[data-visible="false"] .art *,
+.limits[data-play="wait"] li {
+  animation-play-state: paused;
+}
+
+@media (max-width: 1100px) {
+  .pipeline {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .item::after {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .pipeline {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .limits {
+    padding: 18px;
+  }
+
+  .limits ul {
+    grid-template-columns: 1fr;
+  }
+}

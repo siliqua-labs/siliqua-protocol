@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Sparkline } from "../components/charts";
 import { HeroHud } from "../components/HeroHud";
 import { MarketCard } from "../components/MarketCard";
+import { MethodPipeline } from "../components/MethodPipeline";
 import { NarrativeShowcase } from "../components/NarrativeShowcase";
 import { PhaseRoadmap } from "../components/PhaseRoadmap";
 import { ButtonLink, DataTable, SampleTag } from "../components/primitives";
@@ -33,13 +34,6 @@ const LAYERS = [
   ["OPERATORS", "At least 2 of 3 values agree within the tolerance"],
   ["ORACLE", "Median stored on-chain"],
   ["MARKETS", "Settles on a 24-hour TWAP"],
-] as const;
-
-const STEPS = [
-  ["Collect", "Provider listing prices, sampled every 10 minutes."],
-  ["Filter", "Drop outliers. Require 5 valid sources."],
-  ["Sign", "Each operator signs its own value. The contract keeps the median."],
-  ["Settle", "Markets read the 24-hour TWAP."],
 ] as const;
 
 const HOME_MARKETS = 5;
@@ -320,27 +314,7 @@ export default async function Home() {
         <h2>
           Built to be recomputed<span className={styles.em}>.</span>
         </h2>
-        <div className={ui.grid4} data-cells style={{ marginTop: 28 }}>
-          {STEPS.map(([title, text]) => (
-            <div key={title}>
-              <h3>{title}</h3>
-              <p style={{ fontSize: 13 }}>{text}</p>
-            </div>
-          ))}
-        </div>
-        <div className={ui.card} style={{ marginTop: 24 }}>
-          <p className="label">
-            v{methodologyVersion} DRAFT · WHAT V1 IS, AND IS NOT
-          </p>
-          <ul className={ui.list}>
-            <li>
-              Operated by the Siliqua team. Operators are not independent yet.
-            </li>
-            <li>No stake or slashing in v1.</li>
-            <li>Methodology and source list are published.</li>
-            <li>Changes are announced 14 days before they take effect.</li>
-          </ul>
-        </div>
+        <MethodPipeline version={methodologyVersion} />
       </Reveal>
 
       <Reveal className={`${ui.page} ${ui.tinted}`}>

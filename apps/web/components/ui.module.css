@@ -585,22 +585,6 @@
   color: rgba(255, 255, 255, 0.64);
 }
 
-.dark .grid4 {
-  border-color: rgba(255, 255, 255, 0.1);
-  box-shadow: none;
-}
-
-.dark .grid4 > div {
-  background: var(--ink2);
-  border-color: rgba(255, 255, 255, 0.08);
-}
-
-.dark .card {
-  background: var(--ink2);
-  border-color: rgba(255, 255, 255, 0.1);
-  box-shadow: none;
-}
-
 .dark a:focus-visible,
 .band a:focus-visible {
   outline-color: #fff;
