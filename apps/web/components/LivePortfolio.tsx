@@ -1,19 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { Address } from "viem";
 import type { Market } from "../lib/api/types";
-import { formatUsd } from "../lib/format";
-import {
-  collectable,
-  type Holding,
-  hasStake,
-  idleCollectText,
-  readHolding,
-} from "../lib/holding";
+import { type Holding, hasStake, readHolding } from "../lib/holding";
 import { marketAbi } from "../lib/marketAbi";
-import { formatUnitsText } from "../lib/tradeMath";
 import {
   connectWallet,
   errorText,
@@ -24,12 +15,11 @@ import {
   useAccount,
   walletClients,
 } from "../lib/wallet";
-import { DataTable } from "./primitives";
-import { StatusChip } from "./StatusChip";
+import { shortAddress } from "./AppState";
+import { PortfolioBoard, type Position } from "./PortfolioBoard";
+import { ButtonLink } from "./primitives";
 import { StatusText } from "./StatusText";
 import ui from "./ui.module.css";
-
-type Row = { market: Market; holding: Holding };
 
 export function LivePortfolio({
   markets,
@@ -39,7 +29,7 @@ export function LivePortfolio({
   config: LiveConfig;
 }) {
   const account = useAccount();
-  const [rows, setRows] = useState<Row[] | null>(null);
+  const [rows, setRows] = useState<Position[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const [failed, setFailed] = useState(false);
@@ -114,9 +104,6 @@ export function LivePortfolio({
     }
   }
 
-  const fmt = (v: bigint) =>
-    `${formatUnitsText(v, config.decimals)} ${config.tokenSymbol}`;
-
   if (!account) {
     return (
       <div className={ui.card}>
@@ -137,91 +124,34 @@ export function LivePortfolio({
     );
   }
 
-  const claimTotal = (rows ?? []).reduce(
-    (sum, r) =>
-      collectable(r.holding).claim ? sum + r.holding.claimable : sum,
-    0n,
-  );
-  const refundTotal = (rows ?? []).reduce(
-    (sum, r) =>
-      collectable(r.holding).refund ? sum + r.holding.yes + r.holding.no : sum,
-    0n,
-  );
-
   return (
     <>
+      <p className="label">Wallet {shortAddress(account)}</p>
       {rows === null ? (
-        <p>
-          {status
-            ? "Your positions are not loaded. Reload the page to try again."
-            : "Loading your positions…"}
-        </p>
+        status ? (
+          <p>Your positions are not loaded. Reload the page to try again.</p>
+        ) : (
+          <div className={ui.card} aria-busy="true">
+            <p>Loading your positions…</p>
+            <div className={ui.skeleton} />
+            <div className={ui.skeleton} />
+          </div>
+        )
       ) : rows.length === 0 ? (
         <div className={ui.card}>
-          <p style={{ margin: 0 }}>No positions on this wallet yet.</p>
+          <p>No positions on this wallet yet.</p>
+          <ButtonLink href="/markets" primary>
+            Browse markets
+          </ButtonLink>
         </div>
       ) : (
-        <>
-          <p>
-            Claimable: {fmt(claimTotal)} · Refundable: {fmt(refundTotal)}
-          </p>
-          <DataTable caption="Your positions">
-            <thead>
-              <tr>
-                <th scope="col">Market</th>
-                <th scope="col">Position</th>
-                <th scope="col">Status</th>
-                <th scope="col">Collect</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(({ market, holding }) => {
-                const can = collectable(holding);
-                return (
-                  <tr key={market.id}>
-                    <td>
-                      <Link href={`/markets/${market.id}`}>
-                        {market.indexLabel ?? "Market"} &gt;{" "}
-                        {formatUsd(market.thresholdMicroUsd, 2)}
-                      </Link>
-                    </td>
-                    <td>
-                      {holding.yes > 0n ? `YES ${fmt(holding.yes)}` : ""}
-                      {holding.yes > 0n && holding.no > 0n ? " · " : ""}
-                      {holding.no > 0n ? `NO ${fmt(holding.no)}` : ""}
-                    </td>
-                    <td>
-                      <StatusChip status={market.status} />
-                    </td>
-                    <td>
-                      {can.claim ? (
-                        <button
-                          type="button"
-                          className={`${ui.btn} ${ui.primary} ${ui.small}`}
-                          disabled={busy}
-                          onClick={() => send(market, "claim")}
-                        >
-                          Claim {fmt(holding.claimable)}
-                        </button>
-                      ) : can.refund ? (
-                        <button
-                          type="button"
-                          className={`${ui.btn} ${ui.primary} ${ui.small}`}
-                          disabled={busy}
-                          onClick={() => send(market, "refundIfVoid")}
-                        >
-                          Refund {fmt(holding.yes + holding.no)}
-                        </button>
-                      ) : (
-                        idleCollectText(holding)
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </DataTable>
-        </>
+        <PortfolioBoard
+          positions={rows}
+          decimals={config.decimals}
+          symbol={config.tokenSymbol}
+          busy={busy}
+          onSend={send}
+        />
       )}
       <p className={ui.status} role="status">
         {failed ? "■ " : ""}

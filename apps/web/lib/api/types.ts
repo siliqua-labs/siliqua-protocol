@@ -103,6 +103,8 @@ export type Market = {
   yesPool: string;
   noPool: string;
   closesAt: string;
+  // Present for real markets: the earliest time anyone can call settle().
+  settleableFrom?: string;
   status: MarketStatus;
   group: MarketGroup;
   winner?: "YES" | "NO";

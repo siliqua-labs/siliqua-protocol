@@ -69,6 +69,32 @@ export function takesBets(
   return state === STATUS_OPEN && blockTime < closeTime;
 }
 
+export type Stage = "collect" | "inPlay" | "finished";
+
+export function stage(h: Holding): Stage {
+  const can = collectable(h);
+  if (can.claim || can.refund) return "collect";
+  return h.state === STATUS_OPEN ? "inPlay" : "finished";
+}
+
+/**
+ * Wallet-wide sums in token base units. Stakes count as in play only while they can still win or
+ * lose: a settled market keeps the losing stake on chain, so it must not be added.
+ */
+export function totals(holdings: Holding[]) {
+  const sum = { yesInPlay: 0n, noInPlay: 0n, claim: 0n, refund: 0n };
+  for (const h of holdings) {
+    const can = collectable(h);
+    if (can.claim) sum.claim += h.claimable;
+    if (can.refund) sum.refund += h.yes + h.no;
+    if (stage(h) === "inPlay") {
+      sum.yesInPlay += h.yes;
+      sum.noInPlay += h.no;
+    }
+  }
+  return sum;
+}
+
 /** Shown where there is nothing to claim or refund. */
 export function idleCollectText(h: Holding): string {
   return h.state === STATUS_OPEN ? "Awaiting settlement" : "Nothing to collect";

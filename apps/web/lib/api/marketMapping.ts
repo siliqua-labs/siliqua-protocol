@@ -47,6 +47,7 @@ export function toMarket(m: ApiMarket, decimals: number, now: Date): Market {
     yesPool: wholeTokens(m.yesPool, decimals),
     noPool: wholeTokens(m.noPool, decimals),
     closesAt: m.closeTime,
+    settleableFrom: m.settleableFrom,
     status: settling ? "SETTLING" : status,
     group,
     ...(m.yesWins === null ? {} : { winner: m.yesWins ? "YES" : "NO" }),

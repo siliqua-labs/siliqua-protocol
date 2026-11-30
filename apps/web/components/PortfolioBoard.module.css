@@ -1,0 +1,180 @@
+.summary {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  margin: 24px 0 0;
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+}
+
+.summary > div {
+  padding: 28px 30px;
+  border-left: 1px solid var(--ln);
+}
+
+.summary > .lead {
+  border-left: 0;
+}
+
+.summary dd {
+  margin: 0;
+}
+
+.summary .figure {
+  font: 400 clamp(36px, 4.5vw, 56px) / 1.2 var(--serif);
+  font-variant-numeric: lining-nums tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.figure small {
+  font:
+    500 12px var(--font-mono),
+    monospace;
+  letter-spacing: 0.08em;
+  color: var(--dim);
+}
+
+.due {
+  background: rgba(109, 0, 26, 0.045);
+  box-shadow: inset 0 2px 0 var(--em);
+}
+
+.due .figure {
+  color: var(--em);
+}
+
+.split {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 16px;
+  font:
+    13px var(--font-mono),
+    monospace;
+  color: var(--dim);
+}
+
+.split > div {
+  width: 100%;
+}
+
+/* The bar fills from the left once, to show how the amount in play divides. */
+.split > div > i {
+  transform-origin: left;
+  animation: fill 0.8s ease-out both;
+}
+
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.positions {
+  margin-top: 28px;
+}
+
+.positions table td {
+  padding-block: 18px;
+  vertical-align: middle;
+}
+
+.positions table tbody tr {
+  transition: background 0.2s;
+}
+
+.ready {
+  background: rgba(109, 0, 26, 0.045);
+}
+
+.ready td:first-child {
+  box-shadow: inset 3px 0 0 var(--em);
+}
+
+.market {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* The class name is the mark. The cut corner reads as a chip package. */
+.badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 68px;
+  height: 46px;
+  border-bottom: 4px solid var(--em);
+  background: var(--ink);
+  color: #fff;
+  font:
+    700 16px var(--font-mono),
+    monospace;
+  letter-spacing: 0.02em;
+  clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%, 0 10px);
+}
+
+.market a {
+  font-size: 15px;
+}
+
+.market small {
+  display: block;
+  font: 12px var(--sans);
+  color: var(--dim);
+}
+
+.stakes {
+  display: flex;
+  gap: 8px;
+}
+
+.stakes span {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--bg2);
+  border: 1px solid var(--ln);
+  font-size: 13px;
+}
+
+.stakes .yes {
+  background: rgba(109, 0, 26, 0.07);
+  border-color: rgba(109, 0, 26, 0.22);
+}
+
+.stakes b {
+  margin-right: 4px;
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  color: var(--dim);
+}
+
+.stakes .yes b {
+  color: var(--em);
+}
+
+.idle {
+  font-size: 12.5px;
+  color: var(--dim);
+}
+
+@media (max-width: 860px) {
+  .summary {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .summary > .lead {
+    grid-column: 1 / -1;
+    border-bottom: 1px solid var(--ln);
+  }
+
+  .summary > .lead + div {
+    border-left: 0;
+  }
+
+  .summary > div {
+    padding: 20px;
+  }
+}

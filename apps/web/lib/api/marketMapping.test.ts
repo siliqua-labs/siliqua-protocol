@@ -33,6 +33,7 @@ test("an open market is active with pools in whole tokens", () => {
   assert.equal(m.noPool, "7");
   assert.equal(m.winner, undefined);
   assert.equal(m.indexLabel, "GRI-H100");
+  assert.equal(m.settleableFrom, "2026-11-27T03:00:00Z");
 });
 
 test("a closed market becomes settling once its settle time passed", () => {
