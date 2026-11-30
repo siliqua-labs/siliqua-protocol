@@ -544,12 +544,12 @@ function polyGeometry(T: Three, track: Track, pts: Pt[], depth: number) {
 }
 
 // Hex colours are authored in sRGB; the renderer lights in linear space.
-const linear = (T: Three, hex: number) =>
+export const linear = (T: Three, hex: number) =>
   new T.Color(hex).convertSRGBToLinear();
 
 // Satin lacquer with a clear coat: the "premium" look comes from this plus the
 // studio environment map set up in mount.ts.
-function lacquer(
+export function lacquer(
   T: Three,
   track: Track,
   color: number,
@@ -568,7 +568,7 @@ function lacquer(
 }
 
 // Raw canvas texture, for bump, roughness and glow maps.
-function texture(T: Three, track: Track, c: HTMLCanvasElement) {
+export function texture(T: Three, track: Track, c: HTMLCanvasElement) {
   const t = track(new T.CanvasTexture(c));
   t.anisotropy = 8;
   return t;
@@ -582,7 +582,7 @@ function colorTexture(T: Three, track: Track, c: HTMLCanvasElement) {
 }
 
 // Radial glow: a filled spot, or a thin ring when `ring` is set.
-function radialTexture(inner: string, outer: string, ring = false) {
+export function radialTexture(inner: string, outer: string, ring = false) {
   const [c, x] = canvas2d(256);
   const g = x.createRadialGradient(128, 128, 0, 128, 128, 128);
   if (ring) {
@@ -597,6 +597,45 @@ function radialTexture(inner: string, outer: string, ring = false) {
   x.fillStyle = g;
   x.fillRect(0, 0, 256, 256);
   return c;
+}
+
+// For scenes that stand on the white page: unlit materials keep their colour there.
+export function flat(T: Three, track: Track, color: number, opacity = 1) {
+  return track(
+    new T.MeshBasicMaterial({
+      color: linear(T, color),
+      transparent: opacity < 1,
+      opacity,
+      depthWrite: opacity === 1,
+      toneMapped: false,
+      side: T.DoubleSide,
+    }),
+  );
+}
+
+export function edge(T: Three, track: Track, color: number, opacity: number) {
+  return track(
+    new T.LineBasicMaterial({
+      color: linear(T, color),
+      transparent: true,
+      opacity,
+      toneMapped: false,
+    }),
+  );
+}
+
+// A faint shadow is all that grounds such a scene.
+export function contactShadow(T: Three, track: Track, size: number, y: number) {
+  const material = flat(T, track, 0x3d0012, 0.22);
+  material.map = texture(
+    T,
+    track,
+    radialTexture("rgba(255,255,255,1)", "rgba(255,255,255,.65)"),
+  );
+  const mesh = new T.Mesh(track(new T.PlaneGeometry(size, size)), material);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.y = y;
+  return mesh;
 }
 
 // Diagonal light band that sweeps across the terrain.

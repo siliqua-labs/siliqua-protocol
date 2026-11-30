@@ -11,11 +11,19 @@ export type FrameInput = {
   reduced: boolean;
   pointer: { x: number; y: number };
   scrollY: number;
+  // The element holding the canvas, for state the page needs to show.
+  host: HTMLElement;
 };
 
 export type SceneDef<S> = {
   // Canvas height divided by width.
   aspect: number;
+  // The canvas takes the element's height instead; `aspect` is then the shape the scene was
+  // composed for, and the camera zooms out when the element is taller than that.
+  fill?: boolean;
+  // Lit like a product shot on the white page: three's room as the environment, one soft
+  // key light, no coloured lights and no tone mapping.
+  room?: boolean;
   camera: {
     position: [number, number, number];
     lookAt?: [number, number, number];
@@ -75,6 +83,22 @@ function environment(T: Three, renderer: THREE.WebGLRenderer, track: Track) {
   return target.texture;
 }
 
+async function roomEnvironment(
+  T: Three,
+  renderer: THREE.WebGLRenderer,
+  track: Track,
+) {
+  const { RoomEnvironment } = await import(
+    "three/examples/jsm/environments/RoomEnvironment.js"
+  );
+  const room = new RoomEnvironment();
+  const pmrem = new T.PMREMGenerator(renderer);
+  const target = track(pmrem.fromScene(room, 0.04));
+  pmrem.dispose();
+  room.dispose();
+  return target.texture;
+}
+
 // Resolves to a cleanup function. Throws when WebGL is unavailable; the caller
 // decides what to show instead.
 export async function mountScene<S>(
@@ -87,7 +111,7 @@ export async function mountScene<S>(
   T.ColorManagement.enabled = false;
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
   renderer.outputColorSpace = T.SRGBColorSpace;
-  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMapping = def.room ? T.NoToneMapping : T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.92;
   renderer.shadowMap.enabled = true;
   const owned: Disposable[] = [];
@@ -103,8 +127,10 @@ export async function mountScene<S>(
   el.appendChild(renderer.domElement);
 
   const scene = new T.Scene();
-  scene.environment = environment(T, renderer, track);
-  const key = track(new T.DirectionalLight(0xffffff, KEY));
+  scene.environment = def.room
+    ? await roomEnvironment(T, renderer, track)
+    : environment(T, renderer, track);
+  const key = track(new T.DirectionalLight(0xffffff, def.room ? 1.1 : KEY));
   key.position.set(-3, 6, 4);
   key.shadow.mapSize.set(2048, 2048);
   key.shadow.bias = -0.0004;
@@ -128,7 +154,8 @@ export async function mountScene<S>(
   // A white light that orbits so highlights travel across the surfaces.
   const sweep = new T.PointLight(0xffffff, SWEEP, 22, 0);
   sweep.position.set(4, 3, 5);
-  scene.add(key, rim, sweep);
+  scene.add(key);
+  if (!def.room) scene.add(rim, sweep);
 
   const camera = new T.PerspectiveCamera(32, 1 / def.aspect, 0.1, 50);
   camera.position.set(...def.camera.position);
@@ -164,6 +191,7 @@ export async function mountScene<S>(
       reduced,
       pointer,
       scrollY: reduced ? 0 : window.scrollY,
+      host: el,
     });
     renderer.render(scene, camera);
     if (visible && !reduced) raf = requestAnimationFrame(draw);
@@ -175,7 +203,14 @@ export async function mountScene<S>(
   const resize = new ResizeObserver(() => {
     const w = el.clientWidth;
     if (w === 0) return;
-    renderer.setSize(w, w * def.aspect, false);
+    const h = def.fill ? el.clientHeight : w * def.aspect;
+    if (h === 0) return;
+    if (def.fill) {
+      camera.aspect = w / h;
+      camera.zoom = Math.min(1, def.aspect / (h / w));
+      camera.updateProjectionMatrix();
+    }
+    renderer.setSize(w, h, false);
     schedule();
   });
   resize.observe(el);
