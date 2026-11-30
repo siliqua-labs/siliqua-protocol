@@ -1,0 +1,610 @@
+.roadmap {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  margin: 32px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: grid;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+  border: 1px solid var(--ln);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  transition:
+    translate 0.3s cubic-bezier(0.2, 0.7, 0.2, 1),
+    box-shadow 0.3s,
+    border-color 0.3s;
+}
+
+.item:hover .card {
+  translate: 0 -8px;
+  border-color: var(--em);
+  box-shadow:
+    0 2px 6px rgba(17, 17, 17, 0.06),
+    0 16px 28px -14px rgba(109, 0, 26, 0.3),
+    0 38px 56px -28px rgba(109, 0, 26, 0.5);
+}
+
+/* The top rule fills card by card, which reads as the order of the phases. */
+.card::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--em);
+  transform-origin: left;
+}
+
+.stage {
+  position: relative;
+  overflow: hidden;
+  /* A faint dot grid behind the drawing. */
+  background:
+    radial-gradient(rgba(109, 0, 26, 0.13) 1px, transparent 1.5px) 0 0 / 14px
+    14px,
+    linear-gradient(160deg, var(--bg2), #f4e9eb);
+  border-bottom: 1px solid var(--ln);
+}
+
+.number {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  font: 600 34px / 1 var(--serif);
+  font-variant-numeric: lining-nums;
+  color: var(--em);
+  opacity: 0.16;
+  transition: opacity 0.3s;
+}
+
+.item:hover .number {
+  opacity: 0.5;
+}
+
+.art {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 26px 20px 18px;
+  overflow: visible;
+  color: var(--em);
+  fill: currentColor;
+  transition: scale 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.item:hover .art {
+  scale: 1.06;
+}
+
+.item[data-running="false"] .art {
+  color: var(--dim);
+}
+
+.body {
+  padding: 22px 24px 26px;
+}
+
+.body h3 {
+  margin: 6px 0 12px;
+  font-size: 21px;
+  transition: color 0.3s;
+}
+
+.item:hover .body h3 {
+  color: var(--em);
+}
+
+.body p {
+  margin: 14px 0 0;
+  font-size: 13px;
+}
+
+.art .draw {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.art .average {
+  stroke-width: 4;
+}
+
+.art .rule {
+  fill: none;
+  stroke: var(--ln);
+  stroke-width: 1.5;
+}
+
+.art .hollow {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.art .threshold {
+  fill: none;
+  stroke: var(--tx);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+/* Looping parts. They stay invisible unless their animation runs. */
+.scan,
+.ping,
+.dropped,
+.bead,
+.packet,
+.ripple,
+.accept,
+.publish,
+.sink,
+.glint,
+.window,
+.settled {
+  opacity: 0;
+}
+
+.pop,
+.fall,
+.widen,
+.ping,
+.dropped,
+.ripple,
+.accept,
+.sink,
+.window,
+.settled,
+.median {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.widen,
+.window {
+  transform-origin: left;
+}
+
+.art .scan,
+.art .ping,
+.art .dropped,
+.art .ripple,
+.art .accept,
+.art .settled {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+}
+
+/* A short dash on a path of length 1 reads as a bead travelling along it. */
+.art .bead,
+.art .packet,
+.art .publish {
+  fill: none;
+  stroke: var(--em-on-dark);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-dasharray: 0.04 2;
+}
+
+.art .glint {
+  fill: #fff;
+}
+
+@keyframes up {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+
+@keyframes rule {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes draw {
+  from {
+    opacity: 0;
+    stroke-dashoffset: 1;
+  }
+
+  1% {
+    opacity: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+
+@keyframes fall {
+  from {
+    opacity: 0;
+    transform: translateY(-260%);
+  }
+}
+
+@keyframes widen {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes scan {
+  0% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+
+  8%,
+  72% {
+    opacity: 0.45;
+  }
+
+  80%,
+  100% {
+    opacity: 0;
+    transform: translateX(184px);
+  }
+}
+
+@keyframes ping {
+  0% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+
+  22%,
+  100% {
+    opacity: 0;
+    transform: scale(3);
+  }
+}
+
+@keyframes drop {
+  0%,
+  45% {
+    opacity: 0;
+    transform: translate(0, 0) scale(1);
+  }
+
+  55% {
+    opacity: 0.9;
+  }
+
+  90%,
+  100% {
+    opacity: 0;
+    transform: translate(14px, -16px) scale(0.5);
+  }
+}
+
+@keyframes bead {
+  0% {
+    opacity: 1;
+    stroke-dashoffset: 0.04;
+  }
+
+  80%,
+  100% {
+    opacity: 1;
+    stroke-dashoffset: -1;
+  }
+}
+
+@keyframes packet {
+  0% {
+    opacity: 1;
+    stroke-dashoffset: 0.04;
+  }
+
+  45%,
+  100% {
+    opacity: 1;
+    stroke-dashoffset: -1.04;
+  }
+}
+
+@keyframes ripple {
+  0% {
+    opacity: 0.8;
+    transform: scale(0.8);
+  }
+
+  35%,
+  100% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+
+/* The contract accepts once the reports have arrived. */
+@keyframes accept {
+  0%,
+  50% {
+    opacity: 0;
+    transform: scale(1);
+  }
+
+  54% {
+    opacity: 0.9;
+  }
+
+  82%,
+  100% {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}
+
+@keyframes beat {
+  0%,
+  50%,
+  72%,
+  100% {
+    transform: scale(1);
+  }
+
+  60% {
+    transform: scale(1.4);
+  }
+}
+
+@keyframes publish {
+  0%,
+  62% {
+    opacity: 0;
+    stroke-dashoffset: 0.04;
+  }
+
+  63% {
+    opacity: 1;
+  }
+
+  90%,
+  100% {
+    opacity: 1;
+    stroke-dashoffset: -1.04;
+  }
+}
+
+@keyframes sink {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(1);
+  }
+
+  6% {
+    opacity: 0.9;
+  }
+
+  34% {
+    opacity: 0.9;
+    transform: translateY(var(--fall)) scale(0.6);
+  }
+
+  40%,
+  100% {
+    opacity: 0;
+    transform: translateY(var(--fall)) scale(0.2);
+  }
+}
+
+@keyframes glint {
+  0%,
+  30%,
+  100% {
+    opacity: 0;
+  }
+
+  12% {
+    opacity: 0.4;
+  }
+}
+
+@keyframes window {
+  0%,
+  35% {
+    opacity: 0.16;
+    transform: scaleX(0);
+  }
+
+  80% {
+    opacity: 0.16;
+    transform: scaleX(1);
+  }
+
+  95%,
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes settle {
+  0%,
+  78% {
+    opacity: 0;
+    transform: scale(1);
+  }
+
+  80% {
+    opacity: 0.9;
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+@keyframes march {
+  to {
+    stroke-dashoffset: -8;
+  }
+}
+
+.item[data-play] {
+  animation: up 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--i) * 0.16s);
+}
+
+.item[data-play] .card::before {
+  animation: rule 0.7s ease-in-out both;
+  animation-delay: calc(var(--i) * 0.45s + 0.3s);
+}
+
+/* Build: runs once. */
+.item[data-play] .draw {
+  stroke-dasharray: 1;
+  animation: draw 0.8s ease-in-out both;
+}
+
+.item[data-play] .pop {
+  animation: pop 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+
+.item[data-play] .fall {
+  animation: fall 0.6s cubic-bezier(0.4, 0, 0.6, 1) both;
+}
+
+.item[data-play] .widen {
+  animation: widen 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.item[data-play] .fade {
+  animation:
+    fade 0.6s both,
+    march 0.9s linear infinite;
+}
+
+.item[data-play] :is(.draw, .pop, .fall, .widen) {
+  animation-delay: calc(var(--i) * 0.16s + var(--d));
+}
+
+.item[data-play] .fade {
+  animation-delay: calc(var(--i) * 0.16s + var(--d)), 0s;
+}
+
+/* Loops: start when the build is done. Only transform, opacity and dash offset move. */
+.item[data-play] .scan {
+  animation: scan 4s linear infinite;
+}
+
+.item[data-play] .ping {
+  animation: ping 4s ease-out infinite;
+}
+
+.item[data-play] .dropped {
+  animation: drop 4s ease-in infinite;
+}
+
+.item[data-play] .bead {
+  animation: bead 4s linear infinite;
+}
+
+.item[data-play] .packet {
+  animation: packet 3.2s ease-in-out infinite;
+}
+
+.item[data-play] .ripple {
+  animation: ripple 3.2s ease-out infinite;
+}
+
+.item[data-play] .accept {
+  animation: accept 3.2s ease-out infinite;
+}
+
+.item[data-play] .publish {
+  animation: publish 3.2s ease-in-out infinite;
+}
+
+.item[data-play] .sink {
+  animation: sink 3.5s cubic-bezier(0.5, 0, 0.8, 0.6) infinite;
+}
+
+.item[data-play] .glint {
+  animation: glint 3.5s ease-in-out infinite;
+}
+
+.item[data-play] .window {
+  animation: window 4s ease-in-out infinite;
+}
+
+.item[data-play] .settled {
+  animation: settle 4s ease-out infinite;
+}
+
+.item[data-play]
+  :is(
+    .scan,
+    .ping,
+    .dropped,
+    .bead,
+    .packet,
+    .ripple,
+    .accept,
+    .publish,
+    .sink,
+    .glint,
+    .window,
+    .settled
+  ) {
+  animation-delay: calc(2.4s + var(--i) * 0.16s + var(--l, 0s));
+}
+
+/* The median node already pops in, so its beat is added to that animation. */
+.item[data-play] .median {
+  animation: beat 3.2s ease-in-out 2.4s infinite;
+}
+
+/*
+ * Last, and at least as specific as the rules above, because their shorthand resets the play
+ * state. Off-screen drawings stop costing frames.
+ */
+.item[data-play="wait"],
+.item[data-play="wait"] .card::before,
+.item[data-play="wait"] .art *,
+.item[data-visible="false"] .art * {
+  animation-play-state: paused;
+}
+
+@media (max-width: 1100px) {
+  .roadmap {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .roadmap {
+    grid-template-columns: 1fr;
+  }
+}

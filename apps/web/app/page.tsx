@@ -3,6 +3,7 @@ import Link from "next/link";
 import { NarrativeBar, Sparkline } from "../components/charts";
 import { HeroHud } from "../components/HeroHud";
 import { MarketCard } from "../components/MarketCard";
+import { PhaseRoadmap } from "../components/PhaseRoadmap";
 import { ButtonLink, DataTable, SampleTag } from "../components/primitives";
 import { Reveal } from "../components/Reveal";
 import { StatusChip } from "../components/StatusChip";
@@ -345,17 +346,14 @@ export default async function Home() {
         <h2>
           Four phases<span className={styles.em}>.</span>
         </h2>
-        <div className={ui.grid4} data-cells style={{ marginTop: 28 }}>
-          {ROADMAP.map(([phase, title, gate]) => (
-            <div key={title}>
-              <h3 style={{ fontSize: 17 }}>{title}</h3>
-              <p style={{ margin: "12px 0" }}>
-                <StatusChip status={running[phase] ? "RUNNING" : "NOT_LIVE"} />
-              </p>
-              <p style={{ fontSize: 13 }}>{gate}</p>
-            </div>
-          ))}
-        </div>
+        <PhaseRoadmap
+          phases={ROADMAP.map(([phase, title, gate]) => ({
+            phase,
+            title,
+            gate,
+            running: running[phase],
+          }))}
+        />
       </Reveal>
       <div className={ui.band}>
         <h3>The next print lands at the top of the hour.</h3>
