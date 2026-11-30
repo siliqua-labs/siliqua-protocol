@@ -5,6 +5,7 @@ import { narrativeNames } from "../lib/narrativeNames";
 import { narrativeStyle } from "./charts";
 import { NarrativeIcon } from "./NarrativeArt";
 import styles from "./NarrativeBoard.module.css";
+import { NarrativeScene } from "./NarrativeScene";
 
 export function NarrativeTreemap({ bps }: { bps: Record<Narrative, number> }) {
   const names = narrativeNames(bps);
@@ -50,9 +51,17 @@ export function NarrativeTreemap({ bps }: { bps: Record<Narrative, number> }) {
                   {/* The tile keeps still under the pointer; only its face lifts. */}
                   <div
                     className={styles.face}
-                    style={{ backgroundColor: colour.bg, color: colour.text }}
+                    style={
+                      {
+                        backgroundColor: colour.bg,
+                        color: colour.text,
+                        "--tile": colour.bg,
+                      } as CSSProperties
+                    }
                   >
-                    <NarrativeIcon name={name} className={styles.watermark} />
+                    <span className={styles.drawing}>
+                      <NarrativeScene name={name} />
+                    </span>
                     {rank(name) === "Leading" ? (
                       <span className={styles.sheen} />
                     ) : null}

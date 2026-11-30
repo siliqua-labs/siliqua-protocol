@@ -35,7 +35,7 @@
 }
 
 .lid {
-  fill: #ecd5da;
+  fill: var(--scene-lid, #ecd5da);
 }
 
 .line,
@@ -63,13 +63,13 @@
 }
 
 .eye {
-  fill: #ff9db0;
+  fill: var(--scene-eye, #ff9db0);
   transform-box: fill-box;
   transform-origin: center;
 }
 
 .onAccent {
-  stroke: #fff;
+  stroke: var(--scene-on-accent, #fff);
   stroke-width: 2;
 }
 
@@ -80,7 +80,7 @@
 }
 
 .mesh {
-  stroke: #d5d5d5;
+  stroke: var(--scene-mesh, #d5d5d5);
   stroke-width: 1;
 }
 
