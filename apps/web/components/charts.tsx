@@ -24,38 +24,6 @@ export function narrativeStyle(names: Narrative[], name: Narrative) {
   return at(PALETTE, names.indexOf(name) % PALETTE.length);
 }
 
-export function Sparkline({
-  values,
-  w = 90,
-  h = 22,
-}: {
-  values: string[];
-  w?: number;
-  h?: number;
-}) {
-  if (values.length < 2) return <span>n/a</span>;
-  const nums = values.map(Number);
-  const lo = Math.min(...nums);
-  const span = Math.max(...nums) - lo || 1;
-  const pts = nums
-    .map(
-      (v, i) =>
-        `${((i / (nums.length - 1)) * w).toFixed(1)},${(h - ((v - lo) / span) * h).toFixed(1)}`,
-    )
-    .join(" ");
-  return (
-    <svg
-      width={w}
-      height={h}
-      viewBox={`0 0 ${w} ${h}`}
-      role="img"
-      aria-label={`7-day trend, from ${formatUsd(at(values, 0))} to ${formatUsd(at(values, values.length - 1))} USD`}
-    >
-      <polyline points={pts} fill="none" stroke="#111111" strokeWidth={1.5} />
-    </svg>
-  );
-}
-
 export function SourceSpread({
   sources,
   medianMicroUsd,

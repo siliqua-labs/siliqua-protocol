@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Sparkline } from "../components/charts";
 import { HeroHud } from "../components/HeroHud";
+import { IndexBoard } from "../components/IndexBoard";
 import { MarketCard } from "../components/MarketCard";
 import { MethodPipeline } from "../components/MethodPipeline";
 import { NarrativeShowcase } from "../components/NarrativeShowcase";
 import { PhaseRoadmap } from "../components/PhaseRoadmap";
-import { ButtonLink, DataTable, SampleTag } from "../components/primitives";
+import { ButtonLink, SampleTag } from "../components/primitives";
 import { Reveal } from "../components/Reveal";
-import { StatusChip } from "../components/StatusChip";
 import { Tape } from "../components/Tape";
 import { CoinFallback } from "../components/three/CoinFallback";
 import { ThreeScene } from "../components/three/ThreeScene";
@@ -20,7 +18,7 @@ import {
   getOracle,
 } from "../lib/api/client";
 import { at } from "../lib/at";
-import { changeTone, formatChange, formatUsd, formatUtc } from "../lib/format";
+import { changeTone, formatChange, formatUsd } from "../lib/format";
 import styles from "./page.module.css";
 
 // The layout's "./" resolves to "/index" when this page is regenerated.
@@ -196,57 +194,14 @@ export default async function Home() {
         <p className="label">
           Methodology v{methodologyVersion} {isSample && <SampleTag />}
         </p>
-        <DataTable caption="GPU Rent Index, all classes">
-          <thead>
-            <tr>
-              <th scope="col">Index</th>
-              <th scope="col">Value (USD/hr)</th>
-              <th scope="col">24h</th>
-              {show7d && <th scope="col">7d</th>}
-              <th scope="col">Trend</th>
-              <th scope="col">Valid sources</th>
-              <th scope="col">Updated</th>
-              <th scope="col">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {indexes.map((i) => (
-              <tr key={i.indexId}>
-                <td>
-                  <Link href={`/gpu/${i.slug}`}>{i.indexId}</Link>
-                </td>
-                <td>
-                  {formatUsd(i.valueMicroUsd)}
-                  {i.status === "INSUFFICIENT_SOURCES" && i.valueMicroUsd
-                    ? " (last)"
-                    : ""}
-                </td>
-                <td className={changeTone(i.change24hBps)}>
-                  {formatChange(i.change24hBps)}
-                </td>
-                {show7d && (
-                  <td className={changeTone(i.change7dBps)}>
-                    {formatChange(i.change7dBps)}
-                  </td>
-                )}
-                <td>
-                  <Sparkline values={i.trend7d} />
-                </td>
-                <td>
-                  {i.validSources} / {i.minValidSources}
-                </td>
-                <td>{formatUtc(i.updatedAt)}</td>
-                <td>
-                  <StatusChip status={i.status} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </DataTable>
+        <IndexBoard indexes={indexes} showWeek={show7d} />
         <div className={ui.legend}>
           <span>● LIVE: fresh print</span>
           <span>▲ STALE: last value kept</span>
           <span>■ INSUFFICIENT SOURCES: not published</span>
+          <span>
+            Trend: one point every 12 hours, with its lowest and highest
+          </span>
         </div>
       </Reveal>
 
