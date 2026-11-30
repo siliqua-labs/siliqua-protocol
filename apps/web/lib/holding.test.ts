@@ -4,6 +4,7 @@ import {
   collectable,
   type Holding,
   hasStake,
+  idleCollectText,
   takesBets,
 } from "./holding.ts";
 import { STATUS_OPEN, STATUS_SETTLED, STATUS_VOID } from "./marketAbi.ts";
@@ -50,6 +51,14 @@ test("betting ends at the close time while the status is still open", () => {
   assert.equal(takesBets(STATUS_OPEN, 100n, 99n), true);
   assert.equal(takesBets(STATUS_OPEN, 100n, 100n), false);
   assert.equal(takesBets(STATUS_VOID, 100n, 99n), false);
+});
+
+test("only an unsettled market is awaiting settlement", () => {
+  assert.equal(idleCollectText(base), "Awaiting settlement");
+  assert.equal(
+    idleCollectText({ ...base, state: STATUS_SETTLED }),
+    "Nothing to collect",
+  );
 });
 
 test("a stake on either side counts", () => {

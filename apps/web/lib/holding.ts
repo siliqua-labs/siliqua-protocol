@@ -69,6 +69,11 @@ export function takesBets(
   return state === STATUS_OPEN && blockTime < closeTime;
 }
 
+/** Shown where there is nothing to claim or refund. */
+export function idleCollectText(h: Holding): string {
+  return h.state === STATUS_OPEN ? "Awaiting settlement" : "Nothing to collect";
+}
+
 /** What the wallet can collect now: a payout from a settled market, or stakes back from a void one. */
 export function collectable(h: Holding): { claim: boolean; refund: boolean } {
   return {

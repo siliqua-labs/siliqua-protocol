@@ -9,6 +9,7 @@ import {
   collectable,
   type Holding,
   hasStake,
+  idleCollectText,
   readHolding,
 } from "../lib/holding";
 import { marketAbi } from "../lib/marketAbi";
@@ -212,7 +213,7 @@ export function LivePortfolio({
                           Refund {fmt(holding.yes + holding.no)}
                         </button>
                       ) : (
-                        "n/a"
+                        idleCollectText(holding)
                       )}
                     </td>
                   </tr>
