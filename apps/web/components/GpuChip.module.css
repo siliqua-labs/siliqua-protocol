@@ -1,0 +1,177 @@
+.chip {
+  flex: none;
+  width: 140px;
+  height: 85px;
+}
+
+.base .side {
+  fill: #2b000c;
+}
+
+.base .face {
+  fill: #5a0016;
+}
+
+.socket .side {
+  fill: #8e0f2d;
+}
+
+.socket .face {
+  fill: var(--em-on-dark);
+}
+
+.plate .side {
+  fill: #000;
+}
+
+.plate .face {
+  fill: var(--ink);
+}
+
+.pins {
+  fill: #f6b53c;
+}
+
+.rim {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.55);
+  stroke-width: 0.8;
+}
+
+.chip text {
+  fill: #fff;
+  font:
+    700 12px var(--font-mono),
+    monospace;
+  text-anchor: middle;
+}
+
+.trace {
+  fill: none;
+  stroke: #b9768a;
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+}
+
+.node {
+  fill: var(--bg);
+  stroke: var(--em);
+  stroke-width: 1.4;
+}
+
+/* A short dash on a path of length 1, hidden unless it is travelling. */
+.pulse {
+  fill: none;
+  stroke: #ee9b12;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 0.28 2;
+  opacity: 0;
+}
+
+/* Light running round the rim of the die. */
+.runner {
+  fill: none;
+  stroke: #ffc247;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-dasharray: 0.22 0.78;
+  opacity: 0;
+}
+
+.chip[data-running="true"] .pulse {
+  animation: inward 1.2s linear infinite;
+  animation-delay: calc(var(--k) * -0.17s);
+}
+
+.chip[data-running="true"] .node {
+  animation: send 1.2s linear infinite;
+  animation-delay: calc(var(--k) * -0.17s);
+}
+
+.chip[data-running="true"] .pins rect {
+  animation: chase 1.6s linear infinite;
+  animation-delay: calc(var(--p) * 0.08s - 1.6s);
+}
+
+.chip[data-running="true"] .runner {
+  animation: orbit 2s linear infinite;
+}
+
+.chip[data-running="true"] .die {
+  animation: hover 1.4s ease-in-out infinite alternate;
+}
+
+.chip[data-running="true"] .socket .face {
+  animation: charge 1.4s ease-in-out infinite alternate;
+}
+
+/* A finished market: the chip is off. */
+.chip[data-running="false"] {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+/* From the outer node to the package. */
+@keyframes inward {
+  from {
+    opacity: 1;
+    stroke-dashoffset: -1;
+  }
+
+  to {
+    opacity: 1;
+    stroke-dashoffset: 0.28;
+  }
+}
+
+@keyframes send {
+  0%,
+  25% {
+    fill: #ffc247;
+  }
+
+  50%,
+  100% {
+    fill: var(--bg);
+  }
+}
+
+@keyframes chase {
+  0% {
+    fill: #fff6d6;
+  }
+
+  25% {
+    fill: #f6b53c;
+  }
+
+  60%,
+  100% {
+    fill: #7d4a12;
+  }
+}
+
+@keyframes orbit {
+  from {
+    opacity: 1;
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes charge {
+  to {
+    fill: #ff8fab;
+  }
+}
+
+@keyframes hover {
+  to {
+    translate: 0 -4px;
+  }
+}

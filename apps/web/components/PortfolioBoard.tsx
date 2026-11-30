@@ -9,6 +9,7 @@ import {
   totals,
 } from "../lib/holding";
 import { formatUnitsText } from "../lib/tradeMath";
+import { GpuChip } from "./GpuChip";
 import styles from "./PortfolioBoard.module.css";
 import { DataTable, ProbabilityBar } from "./primitives";
 import { StatusChip } from "./StatusChip";
@@ -104,9 +105,13 @@ export function PortfolioBoard({
                 >
                   <td>
                     <div className={styles.market}>
-                      <span className={styles.badge} aria-hidden="true">
-                        {label.replace(/^GRI-/, "")}
-                      </span>
+                      <GpuChip
+                        name={label.replace(/^GRI-/, "")}
+                        running={
+                          !holding.expired &&
+                          ["OPEN", "CLOSED", "SETTLING"].includes(market.status)
+                        }
+                      />
                       <div>
                         <Link href={`/markets/${market.id}`}>
                           {label} &gt; {formatUsd(market.thresholdMicroUsd, 2)}

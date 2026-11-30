@@ -99,23 +99,6 @@
   gap: 16px;
 }
 
-/* The class name is the mark. The cut corner reads as a chip package. */
-.badge {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 68px;
-  height: 46px;
-  border-bottom: 4px solid var(--em);
-  background: var(--ink);
-  color: #fff;
-  font:
-    700 16px var(--font-mono),
-    monospace;
-  letter-spacing: 0.02em;
-  clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%, 0 10px);
-}
-
 .market a {
   font-size: 15px;
 }
