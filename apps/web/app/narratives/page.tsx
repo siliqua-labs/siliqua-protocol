@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { AttentionArt } from "../../components/AttentionArt";
-import { NarrativeArea } from "../../components/charts";
 import board from "../../components/NarrativeBoard.module.css";
 import { NarrativeExplorer } from "../../components/NarrativeExplorer";
+import { NarrativeTrend } from "../../components/NarrativeTrend";
 import { DataTable, Notice, SampleTag } from "../../components/primitives";
 import ui from "../../components/ui.module.css";
 import { getNarratives } from "../../lib/api/client";
@@ -40,9 +40,9 @@ export default async function NarrativesPage() {
       )}
 
       <h3 className={ui.h3} style={{ marginTop: 48 }}>
-        30 days
+        {days.length > 1 ? `Last ${days.length} days` : "Trend"}
       </h3>
-      {days.length > 0 && <NarrativeArea days={days} />}
+      {days.length > 0 && <NarrativeTrend days={days} />}
       <details style={{ marginTop: 10 }}>
         <summary className={`${ui.btn} ${ui.small}`}>View as table</summary>
         <div style={{ marginTop: 10 }}>

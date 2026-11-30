@@ -1,7 +1,6 @@
-import type { Narrative, NarrativeDay, SourceRow } from "../lib/api/types";
+import type { Narrative, SourceRow } from "../lib/api/types";
 import { at } from "../lib/at";
 import { formatUsd } from "../lib/format";
-import { narrativeNames } from "../lib/narrativeNames";
 
 // The api decides which narratives exist. Colours go by position, OTHER is always the lightest.
 const PALETTE: { bg: string; text: string }[] = [
@@ -77,66 +76,6 @@ export function SourceSpread({
           </g>
         );
       })}
-    </svg>
-  );
-}
-
-export function NarrativeArea({ days }: { days: NarrativeDay[] }) {
-  const W = 800;
-  const H = 240;
-  const first = days.find((d) => d.bps)?.bps;
-  if (!first) return null;
-  // The x axis divides by days - 1, so a single day cannot draw an area.
-  if (days.length < 2)
-    return <p className="label">A trend needs at least two days.</p>;
-  const NARRATIVES = narrativeNames(first);
-  // A stale day has no value; carry the previous day so the area stays continuous.
-  let prev = first;
-  const filled = days.map((d) => {
-    if (d.bps) prev = d.bps;
-    return prev;
-  });
-  const acc = NARRATIVES.map((_, j) =>
-    filled.map((b) =>
-      NARRATIVES.slice(0, j + 1).reduce((s, n) => s + (b[n] ?? 0), 0),
-    ),
-  );
-  const px = (i: number) => ((i / (days.length - 1)) * W).toFixed(0);
-  const py = (v: number) => (H - (v / 10000) * H).toFixed(1);
-  const staleAt = days.map((d, i) => (d.stale ? i : -1)).filter((i) => i >= 0);
-  return (
-    <svg
-      viewBox={`0 0 ${W} ${H}`}
-      width="100%"
-      role="img"
-      aria-label="30-day stacked area of CMI shares. Dashed lines mark days with no published value."
-    >
-      {[...NARRATIVES.keys()].reverse().map((j) => {
-        const name = at(NARRATIVES, j);
-        const upper = at(acc, j);
-        const top = upper.map((v, i) => `${px(i)},${py(v)}`);
-        const bottom = (j ? at(acc, j - 1) : upper.map(() => 0))
-          .map((v, i) => `${px(i)},${py(v)}`)
-          .reverse();
-        return (
-          <polygon
-            key={name}
-            points={[...top, ...bottom].join(" ")}
-            fill={narrativeStyle(NARRATIVES, name).bg}
-          />
-        );
-      })}
-      {staleAt.map((i) => (
-        <line
-          key={i}
-          x1={px(i)}
-          x2={px(i)}
-          y1={0}
-          y2={H}
-          stroke="#E8E8E8"
-          strokeDasharray="4 4"
-        />
-      ))}
     </svg>
   );
 }

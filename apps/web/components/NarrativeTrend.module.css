@@ -1,0 +1,345 @@
+.trend {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 272px;
+  gap: 28px;
+  margin-top: 18px;
+  padding: 26px 24px 20px;
+  background: var(--bg);
+  border: 1px solid var(--ln);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  transition:
+    box-shadow 0.3s,
+    border-color 0.3s;
+}
+
+.trend:hover {
+  border-color: rgba(109, 0, 26, 0.4);
+  box-shadow:
+    0 2px 6px rgba(17, 17, 17, 0.05),
+    0 22px 40px -22px rgba(109, 0, 26, 0.32),
+    0 48px 72px -36px rgba(109, 0, 26, 0.4);
+}
+
+.chart {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.frame {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  flex: 1;
+  min-height: 360px;
+}
+
+.scale,
+.dates {
+  position: relative;
+  color: var(--dim);
+  font:
+    500 10px var(--font-mono),
+    monospace;
+}
+
+.scale span {
+  position: absolute;
+  right: 10px;
+  translate: 0 -50%;
+}
+
+.plot {
+  position: relative;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.area {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+/* A surface-coloured edge keeps neighbouring layers apart without relying on their colours. */
+.area polygon {
+  stroke: var(--bg);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  transition: opacity 0.25s;
+}
+
+.area polygon[data-dim="true"] {
+  opacity: 0.25;
+}
+
+.grid,
+.stale {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.grid {
+  stroke: rgba(255, 255, 255, 0.22);
+  stroke-width: 1;
+  stroke-dasharray: 2 6;
+}
+
+.stale {
+  stroke: var(--dn);
+  stroke-width: 2;
+  stroke-dasharray: 4 4;
+}
+
+.cursor {
+  position: absolute;
+  top: -8px;
+  bottom: 0;
+  width: 2px;
+  translate: -1px 0;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(17, 17, 17, 0.35);
+  pointer-events: none;
+  transition: left 0.18s ease-out;
+}
+
+/* Dots are placed against the plot, which starts 8px below the top of the cursor line. */
+.cursor i {
+  position: absolute;
+  left: 1px;
+  width: 9px;
+  height: 9px;
+  margin-top: 8px;
+  translate: -50% -50%;
+  border: 2px solid var(--em);
+  border-radius: 50%;
+  background: #fff;
+  transition: top 0.18s ease-out;
+}
+
+.pill {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 7px;
+  translate: 12px -50%;
+  border-radius: 99px;
+  background: var(--bg);
+  box-shadow: 0 4px 14px -4px rgba(17, 17, 17, 0.45);
+  font:
+    600 11px var(--font-mono),
+    monospace;
+  white-space: nowrap;
+  pointer-events: none;
+  transition:
+    left 0.18s ease-out,
+    top 0.18s ease-out,
+    opacity 0.25s;
+}
+
+.pill[data-side="left"] {
+  translate: calc(-100% - 12px) -50%;
+}
+
+.pill[data-dim="true"] {
+  opacity: 0.25;
+}
+
+.icon,
+.swatch {
+  flex: none;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon {
+  width: 14px;
+  height: 14px;
+  stroke: var(--em);
+  stroke-width: 2;
+}
+
+.dates {
+  height: 16px;
+  margin: 10px 0 0 38px;
+}
+
+.dates span {
+  position: absolute;
+  white-space: nowrap;
+}
+
+.dates span[data-on="true"] {
+  color: var(--em);
+  font-weight: 700;
+}
+
+.range {
+  width: calc(100% - 38px);
+  margin: 8px 0 0 38px;
+  accent-color: var(--em);
+  cursor: pointer;
+}
+
+.readout output {
+  display: block;
+  margin-top: 4px;
+  font: 600 32px / 1.1 var(--serif);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.readout p {
+  margin: 0;
+}
+
+.readout .missing {
+  margin-top: 6px;
+  color: var(--dn);
+  font-size: 13px;
+}
+
+.readout ul {
+  display: grid;
+  gap: 6px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.readout li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px 7px 7px;
+  border: 1px solid var(--ln);
+  border-radius: 10px;
+  background: var(--bg);
+  transition:
+    translate 0.25s,
+    box-shadow 0.25s,
+    border-color 0.25s,
+    opacity 0.25s;
+}
+
+.readout li:hover {
+  translate: -4px 0;
+  border-color: var(--em);
+  box-shadow: 0 12px 22px -14px rgba(109, 0, 26, 0.55);
+}
+
+.readout li[data-dim="true"] {
+  opacity: 0.45;
+}
+
+.swatch {
+  width: 34px;
+  height: 34px;
+  padding: 7px;
+  border-radius: 8px;
+  background: var(--series);
+  stroke: var(--on-series);
+  stroke-width: 1.7;
+}
+
+.readout li span {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.readout b {
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  overflow-wrap: anywhere;
+}
+
+.readout small {
+  color: var(--dim);
+  font-size: 11px;
+}
+
+.readout strong {
+  font:
+    600 13px var(--font-mono),
+    monospace;
+}
+
+@keyframes wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes beat {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.8);
+  }
+
+  70%,
+  100% {
+    box-shadow: 0 0 0 9px rgba(255, 255, 255, 0);
+  }
+}
+
+/* The days draw from oldest to newest, then the cursor and its labels appear. */
+.trend[data-play] .area {
+  animation: wipe 1.4s cubic-bezier(0.5, 0, 0.3, 1) both;
+}
+
+.trend[data-play] .cursor,
+.trend[data-play] .pill {
+  animation: appear 0.5s ease-out 1.3s both;
+}
+
+.trend[data-play] .cursor i {
+  animation: beat 1.8s ease-out infinite;
+}
+
+.trend[data-play] li {
+  animation: slide 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(0.4s + var(--i) * 0.1s);
+}
+
+/* Must match the specificity of the rules above: their shorthand resets the play state. */
+.trend[data-play="wait"] :is(.area, .cursor, .pill, li),
+.trend[data-play="wait"] .cursor i,
+.trend[data-visible="false"] .cursor i {
+  animation-play-state: paused;
+}
+
+@media (max-width: 900px) {
+  .trend {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding: 20px 14px 16px;
+  }
+
+  .frame {
+    min-height: 300px;
+  }
+}
