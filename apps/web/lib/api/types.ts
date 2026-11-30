@@ -84,6 +84,12 @@ export type NarrativesResponse = {
   isSample: boolean;
   days: NarrativeDay[];
   posts: { narrative: Narrative; rows: PostRow[] }[];
+  // Optional because the web app can deploy before an api that sends it.
+  postCounts?: {
+    endDate: string;
+    days: number;
+    platforms: { platform: PostRow["platform"]; posts: number }[];
+  } | null;
 };
 
 export type MarketGroup = "active" | "upcoming" | "settled" | "void";

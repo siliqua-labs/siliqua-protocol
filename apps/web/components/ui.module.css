@@ -295,6 +295,13 @@
   white-space: nowrap;
 }
 
+/* Long identifiers stay complete and wrap instead of pushing the other columns away. */
+.tableWrap td.identifier {
+  min-width: 200px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .tableWrap tr:last-child td {
   border: 0;
 }

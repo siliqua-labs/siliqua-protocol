@@ -3,6 +3,7 @@ import { AttentionArt } from "../../components/AttentionArt";
 import board from "../../components/NarrativeBoard.module.css";
 import { NarrativeExplorer } from "../../components/NarrativeExplorer";
 import { NarrativeTrend } from "../../components/NarrativeTrend";
+import { PlatformSummary } from "../../components/PlatformSummary";
 import { DataTable, Notice, SampleTag } from "../../components/primitives";
 import ui from "../../components/ui.module.css";
 import { getNarratives } from "../../lib/api/client";
@@ -12,7 +13,7 @@ import { narrativeNames } from "../../lib/narrativeNames";
 export const metadata: Metadata = { title: "Narratives" };
 
 export default async function NarrativesPage() {
-  const { days, posts, isSample } = await getNarratives();
+  const { days, posts, postCounts, isSample } = await getNarratives();
   const sample = isSample ? <SampleTag /> : null;
   const recent = days.slice(-7).reverse();
   const names = narrativeNames(days.find((d) => d.bps)?.bps ?? {});
@@ -81,12 +82,18 @@ export default async function NarrativesPage() {
         labelling model hash are listed. Labelling is not third-party
         reproducible.
       </p>
+      <p style={{ fontSize: 13 }}>
+        Posts are ranked per platform. Bluesky has no account score, so every
+        Bluesky post gets a neutral bot score of 0.50. Weight share is a
+        post&apos;s part of its narrative&apos;s credibility, before time decay.
+      </p>
+      {postCounts && <PlatformSummary counts={postCounts} />}
       {posts.map((g) => (
         <div key={g.narrative} style={{ marginTop: 16 }}>
           <DataTable
             caption={
               <>
-                {g.narrative} · highest-weighted posts {sample}
+                {g.narrative} · highest-weighted posts per platform {sample}
               </>
             }
           >
@@ -104,10 +111,10 @@ export default async function NarrativesPage() {
               {g.rows.map((r) => (
                 <tr key={r.postId}>
                   <td>{r.platform}</td>
-                  <td>{r.postId}</td>
+                  <td className={ui.identifier}>{r.postId}</td>
                   <td>{r.label}</td>
                   <td>{r.botScore}</td>
-                  <td>{r.modelHash}</td>
+                  <td className={ui.identifier}>{r.modelHash}</td>
                   <td>{formatBpsPercent(r.weightShareBps)}</td>
                 </tr>
               ))}

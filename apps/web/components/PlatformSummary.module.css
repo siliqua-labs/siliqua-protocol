@@ -1,0 +1,81 @@
+.summary {
+  margin: 18px 0 8px;
+}
+
+.summary p {
+  margin: 0 0 10px;
+}
+
+.summary ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.summary li {
+  display: grid;
+  gap: 4px;
+  padding: 18px 20px;
+  background: var(--bg);
+  border: 1px solid var(--ln);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  transition:
+    translate 0.3s,
+    box-shadow 0.3s,
+    border-color 0.3s;
+}
+
+.summary li:hover {
+  translate: 0 -4px;
+  border-color: var(--em);
+  box-shadow:
+    0 2px 6px rgba(17, 17, 17, 0.06),
+    0 18px 30px -18px rgba(109, 0, 26, 0.4);
+}
+
+.summary b {
+  font: 600 34px / 1.1 var(--serif);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.summary small {
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.track {
+  height: 4px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--ln);
+}
+
+.track i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--em);
+  transform-origin: left;
+}
+
+@keyframes widen {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* The bar fills as it scrolls into view, where the browser supports view timelines. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .track i {
+      animation: widen linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+    }
+  }
+}

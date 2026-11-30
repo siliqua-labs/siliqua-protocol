@@ -269,6 +269,14 @@ export function mockNarratives(): NarrativesResponse {
     isSample: true,
     days,
     posts,
+    postCounts: {
+      endDate: at(days, days.length - 1).date,
+      days: 7,
+      platforms: platforms.map((platform, i) => ({
+        platform,
+        posts: 900 - i * 250,
+      })),
+    },
   };
 }
 
