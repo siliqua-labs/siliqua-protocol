@@ -20,10 +20,13 @@ import {
   useAccount,
   walletClients,
 } from "../lib/wallet";
+import styles from "./LiveTicket.module.css";
+import { yesPercent } from "./primitives";
 import { StatusText } from "./StatusText";
 import ui from "./ui.module.css";
 
 const CLOSED_TEXT = "Betting is closed for this market.";
+const QUICK_AMOUNTS = ["1", "10", "50", "100"];
 
 async function readOpen(
   client: Awaited<ReturnType<typeof walletClients>>["publicClient"],
@@ -258,93 +261,188 @@ export function LiveTicket({
     }
   }
 
+  const fmt = (v: bigint) => formatUnitsText(v, config.decimals);
+  const yesShare = yesPercent(BigInt(yesPool), BigInt(noPool));
+  const noStakes = BigInt(yesPool) + BigInt(noPool) === 0n;
+  // Hundredths of the stake, rounded down.
+  const times =
+    stake === null || estimate === null ? null : (estimate * 100n) / stake;
+  // Everything this address can still put in: the smaller of balance and cap room.
+  const most = position
+    ? position.balance < room
+      ? position.balance
+      : room
+    : 0n;
+
   return (
-    <div className={ui.card}>
+    <div className={`${ui.card} ${styles.ticket}`}>
       <p className="label">
         Ticket · {config.chainName}, {symbol}
       </p>
-      {account ? (
-        <>
-          <div className={ui.tabs} role="toolbar" aria-label="Side">
-            {(["YES", "NO"] as const).map((s) => (
-              <button
-                key={s}
-                type="button"
-                className={`${ui.btn} ${ui.small} ${s === side ? ui.primary : ""}`}
-                aria-pressed={s === side}
-                onClick={() => setSide(s)}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-          <label className="label" htmlFor="ticket-amount">
-            Amount ({symbol})
-          </label>
-          <br />
+      <div className={styles.sides} role="toolbar" aria-label="Side">
+        {(["YES", "NO"] as const).map((s) => (
+          <button
+            key={s}
+            type="button"
+            data-side={s}
+            aria-pressed={s === side}
+            onClick={() => setSide(s)}
+          >
+            <b>{s}</b>
+            <span>
+              {noStakes
+                ? "No stakes yet"
+                : `${s === "YES" ? yesShare : 100 - yesShare}% of the pool`}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      <div>
+        <label className="label" htmlFor="ticket-amount">
+          Amount
+        </label>
+        <div className={styles.field}>
           <input
             id="ticket-amount"
-            className={ui.input}
             inputMode="decimal"
+            autoComplete="off"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             aria-invalid={stake === null}
           />
-          <p style={{ marginTop: 10, color: "var(--tx)" }} aria-live="polite">
-            {estimate === null
-              ? `Enter an amount with up to ${config.decimals} decimals.`
-              : `Estimated payout if ${side} wins: ${formatUnitsText(estimate, config.decimals)} ${symbol}`}
-          </p>
-          <p style={{ fontSize: 12 }}>
-            Estimate if the pools stay as they are. Includes your stake and the{" "}
-            {config.feeBps / 100}% fee on the losing pool.
-            {position
-              ? ` Balance ${formatUnitsText(position.balance, config.decimals)} ${symbol}, room under the cap ${formatUnitsText(room, config.decimals)}.`
-              : ""}
-          </p>
-          <button
-            type="button"
-            className={`${ui.btn} ${ui.primary} ${ui.small}`}
-            disabled={busy || blocker !== null}
-            onClick={buy}
-          >
-            {busy
+          <span>{symbol}</span>
+        </div>
+        <div className={styles.quick}>
+          {QUICK_AMOUNTS.map((quick) => (
+            <button
+              key={quick}
+              type="button"
+              aria-pressed={amount === quick}
+              onClick={() => setAmount(quick)}
+            >
+              {quick}
+            </button>
+          ))}
+          {most > 0n ? (
+            <button
+              type="button"
+              aria-pressed={amount === fmt(most)}
+              onClick={() => setAmount(fmt(most))}
+            >
+              Max
+            </button>
+          ) : null}
+        </div>
+      </div>
+
+      <div className={styles.receipt} data-side={side} aria-live="polite">
+        {stake === null || estimate === null || times === null ? (
+          <p>Enter an amount with up to {config.decimals} decimals.</p>
+        ) : (
+          <>
+            <span className={styles.caption}>
+              Estimated payout if {side} wins
+            </span>
+            <strong>
+              {fmt(estimate)} <small>{symbol}</small>
+            </strong>
+            <div className={styles.meter} aria-hidden="true">
+              <i
+                style={{
+                  width: `${Number((stake * 1000n) / estimate) / 10}%`,
+                }}
+              />
+              <i />
+            </div>
+            <dl>
+              <div>
+                <dt>Your stake</dt>
+                <dd>{fmt(stake)}</dd>
+              </div>
+              <div data-tone="profit">
+                <dt>Profit</dt>
+                <dd>+{fmt(estimate - stake)}</dd>
+              </div>
+              <div>
+                <dt>Return</dt>
+                <dd>
+                  {`${times / 100n}.${(times % 100n).toString().padStart(2, "0")}`}
+                  ×
+                </dd>
+              </div>
+            </dl>
+          </>
+        )}
+        <p className={styles.note}>
+          Estimate if the pools stay as they are. Includes your stake and the{" "}
+          {config.feeBps / 100}% fee on the losing pool.
+        </p>
+      </div>
+
+      {position ? (
+        <dl className={styles.wallet}>
+          <div>
+            <dt>Balance</dt>
+            <dd>
+              {fmt(position.balance)} {symbol}
+            </dd>
+          </div>
+          <div>
+            <dt>Room under the cap</dt>
+            <dd>
+              {fmt(room)} {symbol}
+            </dd>
+            <progress
+              aria-label="Cap used"
+              max={100}
+              value={
+                capBase === 0n ? 0 : Number((position.used * 100n) / capBase)
+              }
+            />
+          </div>
+        </dl>
+      ) : null}
+
+      <div>
+        <button
+          type="button"
+          className={`${ui.btn} ${ui.primary} ${styles.submit}`}
+          disabled={busy || (account !== null && blocker !== null)}
+          onClick={account ? buy : connect}
+        >
+          {!account
+            ? busy
+              ? "Connecting…"
+              : "Connect wallet"
+            : busy
               ? "Working…"
               : position && stake !== null && position.allowance < stake
                 ? "Approve and buy"
-                : "Buy"}
-          </button>
-          {blocker ? (
-            <p style={{ fontSize: 12, marginTop: 8 }}>{blocker}</p>
-          ) : null}
-          {config.testFaucet ? (
-            <p style={{ fontSize: 12, marginTop: 8 }}>
-              Testnet only: no test {symbol}?{" "}
-              <button
-                type="button"
-                className={`${ui.btn} ${ui.small}`}
-                disabled={busy}
-                onClick={getTestTokens}
-              >
-                Get free test {symbol}
-              </button>
-            </p>
-          ) : null}
-        </>
-      ) : (
-        <button
-          type="button"
-          className={`${ui.btn} ${ui.primary} ${ui.small}`}
-          disabled={busy}
-          onClick={connect}
-        >
-          {busy ? "Connecting…" : "Connect wallet"}
+                : `Buy ${side}`}
         </button>
-      )}
-      <p className={ui.status} role="status">
-        {failed ? "■ " : ""}
-        <StatusText status={status} />
-      </p>
+        {account && blocker ? (
+          <p className={styles.blocker}>{blocker}</p>
+        ) : null}
+        <p className={ui.status} role="status">
+          {failed ? "■ " : ""}
+          <StatusText status={status} />
+        </p>
+      </div>
+
+      {account && config.testFaucet ? (
+        <div className={styles.faucet}>
+          <span>Testnet only: no test {symbol}?</span>
+          <button
+            type="button"
+            className={`${ui.btn} ${ui.small}`}
+            disabled={busy}
+            onClick={getTestTokens}
+          >
+            Get free test {symbol}
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }
