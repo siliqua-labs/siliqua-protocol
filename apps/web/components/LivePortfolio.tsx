@@ -15,11 +15,11 @@ import {
   useAccount,
   walletClients,
 } from "../lib/wallet";
-import { shortAddress } from "./AppState";
 import { PortfolioBoard, type Position } from "./PortfolioBoard";
 import { ButtonLink } from "./primitives";
 import { StatusText } from "./StatusText";
 import ui from "./ui.module.css";
+import { WalletCard } from "./WalletCard";
 
 export function LivePortfolio({
   markets,
@@ -126,7 +126,12 @@ export function LivePortfolio({
 
   return (
     <>
-      <p className="label">Wallet {shortAddress(account)}</p>
+      <WalletCard
+        address={account}
+        chainName={config.chainName}
+        explorerUrl={config.explorerUrl}
+        positions={rows?.length ?? null}
+      />
       {rows === null ? (
         status ? (
           <p>Your positions are not loaded. Reload the page to try again.</p>
