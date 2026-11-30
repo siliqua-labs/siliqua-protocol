@@ -59,8 +59,9 @@ export default async function MarketPage({
   const pct = yesPercent(yes, no);
   return (
     <div className={ui.page}>
-      <Link className="label" href="/markets">
-        ← Markets
+      <Link className={ui.back} href="/markets">
+        <span aria-hidden="true">←</span>
+        Back to markets
       </Link>
       <p className="label" style={{ marginTop: 20 }}>
         <StatusChip status={d.isSample ? "NOT_LIVE" : m.status} />{" "}

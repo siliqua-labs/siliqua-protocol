@@ -103,6 +103,45 @@
   transform: translateY(-1px);
 }
 
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 5px 24px 5px 5px;
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  background: var(--bg);
+  font: 600 14px / 1.5 var(--sans);
+  text-decoration: none;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    border-color 0.2s;
+}
+
+.back span {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--em);
+  color: #fff;
+  font-size: 17px;
+  transition: transform 0.2s;
+}
+
+.back:hover {
+  background: var(--ink);
+  color: #fff;
+}
+
+/* The arrow leans toward where the link leads. */
+.back:hover span {
+  transform: translateX(-3px);
+}
+
 .cta {
   display: flex;
   gap: 12px;
