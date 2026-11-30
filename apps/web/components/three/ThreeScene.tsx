@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { feeScene } from "./feeScene";
 import { marketScene } from "./marketScene";
 import { methodScene } from "./methodScene";
 import { mountScene } from "./mount";
@@ -15,7 +16,8 @@ type Kind =
   | "method"
   | "market"
   | "portfolio"
-  | "oracle";
+  | "oracle"
+  | "fees";
 
 type Props = {
   kind: Kind;
@@ -43,6 +45,8 @@ function mountKind(el: HTMLElement, kind: Kind, yesShare: number) {
       return mountScene(el, portfolioScene);
     case "oracle":
       return mountScene(el, oracleScene);
+    case "fees":
+      return mountScene(el, feeScene);
   }
 }
 

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import styles from "./SceneHero.module.css";
 import { ThreeScene } from "./three/ThreeScene";
 
-// A 3D schematic beside a page title, with its legend. The scenes draw generated values,
+// A 3D schematic beside a title, with its legend. The scenes draw generated values,
 // so every one is labelled as a schematic.
 export function SceneFigure({
   kind,
@@ -10,7 +10,7 @@ export function SceneFigure({
   legend,
   children,
 }: {
-  kind: "market" | "portfolio" | "oracle";
+  kind: "market" | "portfolio" | "oracle" | "fees";
   label: string;
   legend: [dot: "main" | "muted" | "ink" | "warn", text: string][];
   children?: ReactNode;

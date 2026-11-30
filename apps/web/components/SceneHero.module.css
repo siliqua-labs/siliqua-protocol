@@ -60,9 +60,10 @@ div.top {
   height: clamp(250px, 28vw, 380px);
 }
 
-/* The wafer and the shell are rounder than the market model and need more height. */
+/* These models are rounder or taller than the market model and need more height. */
 .figure[data-kind="portfolio"] .scene,
-.figure[data-kind="oracle"] .scene {
+.figure[data-kind="oracle"] .scene,
+.figure[data-kind="fees"] .scene {
   height: clamp(290px, 33vw, 450px);
 }
 
