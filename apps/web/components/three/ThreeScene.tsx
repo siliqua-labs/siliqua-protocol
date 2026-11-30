@@ -1,11 +1,24 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { marketScene } from "./marketScene";
+import { methodScene } from "./methodScene";
 import { mountScene } from "./mount";
+import { oracleScene } from "./oracleScene";
+import { portfolioScene } from "./portfolioScene";
 import { coinScene, poolsScene, stackScene } from "./scenes";
 
+type Kind =
+  | "coin"
+  | "stack"
+  | "pools"
+  | "method"
+  | "market"
+  | "portfolio"
+  | "oracle";
+
 type Props = {
-  kind: "coin" | "stack" | "pools";
+  kind: Kind;
   // Share of the YES pool, 0 to 1. Only used by "pools".
   yesShare?: number;
   label: string;
@@ -13,6 +26,25 @@ type Props = {
   // Shown only if the scene fails to start (for example no WebGL), never while loading.
   fallback?: ReactNode;
 };
+
+function mountKind(el: HTMLElement, kind: Kind, yesShare: number) {
+  switch (kind) {
+    case "coin":
+      return mountScene(el, coinScene);
+    case "stack":
+      return mountScene(el, stackScene);
+    case "pools":
+      return mountScene(el, poolsScene(yesShare));
+    case "method":
+      return mountScene(el, methodScene);
+    case "market":
+      return mountScene(el, marketScene);
+    case "portfolio":
+      return mountScene(el, portfolioScene);
+    case "oracle":
+      return mountScene(el, oracleScene);
+  }
+}
 
 // three.js is imported on first approach to the viewport, so pages that never
 // scroll to a scene never download it.
@@ -35,12 +67,7 @@ export function ThreeScene({
       (entries) => {
         if (!entries[0]?.isIntersecting) return;
         io.disconnect();
-        const mounted =
-          kind === "coin"
-            ? mountScene(el, coinScene)
-            : kind === "stack"
-              ? mountScene(el, stackScene)
-              : mountScene(el, poolsScene(yesShare));
+        const mounted = mountKind(el, kind, yesShare);
         mounted.then(
           (cleanup) => {
             if (cancelled) return cleanup();
