@@ -19,7 +19,7 @@ function share(bps: Record<Narrative, number>, name: Narrative): number {
   return bps[name] ?? 0;
 }
 
-function narrativeStyle(names: Narrative[], name: Narrative) {
+export function narrativeStyle(names: Narrative[], name: Narrative) {
   if (name === "OTHER") return OTHER_STYLE;
   return at(PALETTE, names.indexOf(name) % PALETTE.length);
 }
@@ -114,49 +114,6 @@ export function SourceSpread({
         );
       })}
     </svg>
-  );
-}
-
-export function NarrativeBar({ bps }: { bps: Record<Narrative, number> }) {
-  const NARRATIVES = narrativeNames(bps);
-  return (
-    <div
-      data-bar
-      role="img"
-      aria-label={`CMI shares: ${NARRATIVES.map((n) => `${n} ${share(bps, n)} bps`).join(", ")}`}
-      style={{
-        display: "flex",
-        // Segments never get narrower than their label, so small screens wrap them into rows.
-        flexWrap: "wrap",
-        borderRadius: 6,
-        overflow: "hidden",
-        boxShadow: "var(--shadow)",
-      }}
-    >
-      {NARRATIVES.map((n) => (
-        <div
-          key={n}
-          style={{
-            flex: `${share(bps, n)} 1 0`,
-            minWidth: "max-content",
-            minHeight: 72,
-            background: narrativeStyle(NARRATIVES, n).bg,
-            color: narrativeStyle(NARRATIVES, n).text,
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "center",
-            padding: "0 10px",
-            fontSize: 11,
-            fontWeight: 500,
-            overflow: "hidden",
-            borderRight: "1px solid var(--bg)",
-          }}
-        >
-          <span>{n}</span>
-          <span>{formatInt(share(bps, n))}</span>
-        </div>
-      ))}
-    </div>
   );
 }
 

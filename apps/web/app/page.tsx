@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { NarrativeBar, Sparkline } from "../components/charts";
+import { Sparkline } from "../components/charts";
 import { HeroHud } from "../components/HeroHud";
 import { MarketCard } from "../components/MarketCard";
+import { NarrativeShowcase } from "../components/NarrativeShowcase";
 import { PhaseRoadmap } from "../components/PhaseRoadmap";
 import { ButtonLink, DataTable, SampleTag } from "../components/primitives";
 import { Reveal } from "../components/Reveal";
@@ -264,7 +265,7 @@ export default async function Home() {
             CMI · {latest.date} UTC · TOTAL 10,000 BPS{" "}
             {narratives.isSample && <SampleTag />}
           </p>
-          <NarrativeBar bps={latest.bps} />
+          <NarrativeShowcase bps={latest.bps} />
           <p style={{ marginTop: 20 }}>
             Shares of social attention, weighted by account credibility and
             decayed over a 48-hour half-life.
