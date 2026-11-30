@@ -1,0 +1,81 @@
+/* Blocks slide in from the sides without widening the page. */
+.stage {
+  overflow-x: clip;
+}
+
+/* Filled backwards only, so hover effects work again once a block has arrived. */
+.stage [data-reveal][data-play] {
+  animation: rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+
+.stage [data-reveal="left"][data-play] {
+  animation-name: from-left;
+}
+
+.stage [data-reveal="right"][data-play] {
+  animation-name: from-right;
+}
+
+.stage [data-reveal="zoom"][data-play] {
+  animation-name: zoom;
+}
+
+.stage [data-reveal][data-play="wait"] {
+  animation-play-state: paused;
+}
+
+/* How far down the page the reader is. Only where the browser can drive it from scrolling. */
+.progress {
+  display: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .progress {
+      display: block;
+      position: fixed;
+      z-index: 40;
+      inset: 0 0 auto;
+      height: 3px;
+      background: linear-gradient(90deg, var(--em), #e0708c, #f6c177);
+      transform-origin: left;
+      animation: progress linear;
+      animation-timeline: scroll(root);
+    }
+  }
+}
+
+@keyframes progress {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(36px);
+  }
+}
+
+@keyframes from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-48px);
+  }
+}
+
+@keyframes from-right {
+  from {
+    opacity: 0;
+    transform: translateX(48px);
+  }
+}
+
+@keyframes zoom {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+}

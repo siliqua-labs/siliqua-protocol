@@ -1,0 +1,407 @@
+/* Less air than a standard section, so the schematic and its guide share one screen. */
+div.top {
+  padding-top: 40px;
+  padding-bottom: 40px;
+}
+
+div.rulebook {
+  padding-top: 56px;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 40px;
+}
+
+.intro {
+  align-self: center;
+}
+
+.intro > :first-child {
+  margin-top: 0;
+}
+
+.intro > p:last-child {
+  margin: 20px 0 0;
+}
+
+/* The schematic stands directly on the page. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.panel p {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  max-width: none;
+  color: var(--tx);
+  font:
+    500 11px var(--font-mono),
+    monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.panel p span {
+  color: var(--dim);
+}
+
+.scene {
+  position: relative;
+  flex: 1;
+  min-height: 340px;
+}
+
+/* Out of the flow, so the canvas never sets the height of its own container. */
+.scene canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.scene svg {
+  width: 100%;
+  height: 100%;
+  fill: var(--em);
+  stroke: var(--em);
+}
+
+/* The key to the schematic. */
+.guide {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide li {
+  padding: 18px 20px;
+  background: var(--bg);
+  border: 1px solid var(--ln);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  transition:
+    translate 0.25s,
+    border-color 0.25s;
+}
+
+.guide li:hover {
+  translate: 0 -4px;
+  border-color: var(--em);
+}
+
+.guide b {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--tx);
+}
+
+/* Each marker repeats the shape and colour of its part. */
+.guide b::before {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: #b0123c;
+}
+
+.guide li[data-key="outlier"] b::before {
+  background: #f59b0c;
+}
+
+.guide li[data-key="operator"] b::before {
+  border: 3px solid #9a0f33;
+  border-radius: 50%;
+  background: none;
+}
+
+.guide li[data-key="narrative"] b::before {
+  background: linear-gradient(90deg, #4d0013, #ea9aad);
+}
+
+.guide p {
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+
+/* Version history: long changes wrap, and each row reads as one entry. */
+div.versions table {
+  min-width: 0;
+}
+
+div.versions th {
+  background: linear-gradient(180deg, #fff, #fbf5f6);
+}
+
+div.versions td {
+  padding: 18px;
+  white-space: normal;
+  vertical-align: top;
+  line-height: 1.6;
+}
+
+div.versions td:first-child {
+  box-shadow: inset 3px 0 0 var(--em);
+}
+
+div.versions td:not([data-cell="Change"]) {
+  width: 1%;
+  white-space: nowrap;
+}
+
+div.versions td[data-cell="Change"] {
+  color: var(--tx);
+  font: 15px / 1.6 var(--sans);
+}
+
+/* About two lines for a long entry, however wide the screen is. */
+div.versions .change {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--tx);
+}
+
+div.versions td span {
+  display: inline-block;
+  padding: 3px 11px;
+  border-radius: 99px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+div.versions td[data-cell="Version"] span {
+  background: var(--ink);
+  color: #fff;
+}
+
+div.versions td span[data-status] {
+  border: 1px solid var(--ln);
+  color: var(--dim);
+}
+
+div.versions td span[data-status="Amendment"] {
+  border-color: rgba(238, 155, 18, 0.55);
+  background: rgba(238, 155, 18, 0.12);
+  color: #8a5200;
+}
+
+div.versions tbody tr:hover {
+  background: rgba(109, 0, 26, 0.035);
+}
+
+/* On phones each entry stacks, so nothing scrolls sideways. */
+@media (max-width: 600px) {
+  div.versions thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  div.versions table,
+  div.versions tbody {
+    display: block;
+  }
+
+  div.versions tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--ln);
+    box-shadow: inset 3px 0 0 var(--em);
+  }
+
+  div.versions tr:last-child {
+    border-bottom: 0;
+  }
+
+  div.versions td,
+  div.versions td:first-child,
+  div.versions td:not([data-cell="Change"]) {
+    width: auto;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+
+  div.versions td[data-cell="Change"] {
+    flex-basis: 100%;
+    max-width: none;
+  }
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 40px;
+}
+
+/* Formulas stay beside the rules while the rules scroll. */
+.aside {
+  position: sticky;
+  top: 96px;
+}
+
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: rule;
+}
+
+.steps li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--ln);
+  counter-increment: rule;
+}
+
+.steps li::before {
+  content: counter(rule, decimal-leading-zero);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 34px;
+  background: var(--ink);
+  border-bottom: 3px solid var(--em);
+  color: #fff;
+  font:
+    700 13px var(--font-mono),
+    monospace;
+}
+
+.steps b {
+  display: block;
+  color: var(--tx);
+}
+
+.steps p {
+  margin: 2px 0 0;
+}
+
+.limits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.limits li {
+  padding: 20px 22px;
+  background: var(--bg);
+  border: 1px solid var(--ln);
+  border-top: 3px solid var(--em);
+  border-radius: 6px;
+}
+
+/* The first screen plays on load, so it never waits for JavaScript. */
+.intro > * {
+  animation: enter 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+
+.intro > :nth-child(2) {
+  animation-delay: 0.1s;
+}
+
+.intro > :nth-child(3) {
+  animation-delay: 0.2s;
+}
+
+.panel {
+  animation: enter 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s backwards;
+}
+
+.guide li {
+  animation: enter 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  animation-delay: calc(0.4s + var(--i) * 0.1s);
+}
+
+/* A rule is drawn under each heading as it arrives. */
+.rulebook h3::after {
+  content: "";
+  display: block;
+  width: 64px;
+  height: 3px;
+  margin-top: 10px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--em), #e0708c, #f6c177);
+  transform-origin: left;
+}
+
+.rulebook h3[data-play]::after {
+  animation: underline 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.35s backwards;
+}
+
+.rulebook h3[data-play="wait"]::after {
+  animation-play-state: paused;
+}
+
+.steps li[data-play]::before {
+  animation: stamp 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) 0.25s backwards;
+}
+
+.steps li[data-play="wait"]::before {
+  animation-play-state: paused;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@keyframes underline {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: scale(0.3) rotate(-20deg);
+  }
+}
+
+@media (max-width: 1100px) {
+  .guide {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .guide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .scene {
+    min-height: 300px;
+  }
+}
+
+@media (max-width: 860px) {
+  .hero,
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .aside {
+    position: static;
+  }
+}

@@ -1,0 +1,480 @@
+.figure {
+  /* Amber marks a result, green an accepted value, red a rejected one. */
+  --gold: #a86400;
+  --amber: #ee9b12;
+  --mint: #12825a;
+  --coral: #d3224a;
+  margin: 12px 0;
+  padding: 20px 22px 16px;
+  border-radius: 14px;
+  color: var(--tx);
+  box-shadow:
+    0 1px 4px rgba(17, 17, 17, 0.07),
+    0 12px 28px -20px rgba(17, 17, 17, 0.22);
+}
+
+.figure header,
+.figure ul {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  font:
+    500 10px var(--font-mono),
+    monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.figure header {
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-bottom: 10px;
+}
+
+.figure header span {
+  padding: 2px 9px;
+  border: 1px solid rgba(238, 155, 18, 0.5);
+  border-radius: 99px;
+  background: rgba(238, 155, 18, 0.12);
+  color: var(--gold);
+}
+
+.figure ul {
+  gap: 6px 16px;
+  margin-top: 10px;
+  padding: 0;
+  list-style: none;
+  color: var(--tx);
+}
+
+.figure li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.figure li::before {
+  content: "";
+  width: 9px;
+  height: 11px;
+  border-radius: 2px;
+  background: linear-gradient(var(--amber), #e0486b 45%, var(--em));
+}
+
+.figure li[data-key="stale"]::before {
+  border: 1px dashed var(--gold);
+  background: none;
+}
+
+.figure li[data-key="result"]::before {
+  width: 14px;
+  height: 3px;
+  background: var(--amber);
+}
+
+.figure svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: hidden;
+}
+
+.figure figcaption {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--dim);
+}
+
+.figure text {
+  fill: var(--tx);
+  font:
+    700 9px var(--font-mono),
+    monospace;
+  letter-spacing: 0.1em;
+}
+
+.figure .hours {
+  fill: var(--dim);
+  font-size: 7px;
+}
+
+.axis {
+  fill: none;
+  stroke: rgba(17, 17, 17, 0.18);
+  stroke-width: 1;
+}
+
+/* Shapes that scale around themselves. */
+.bar,
+.zone,
+.arrive,
+.shake,
+.stored,
+.ripple,
+.halo,
+.skip,
+.reject {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.bar {
+  transform-origin: bottom;
+}
+
+.stale {
+  fill: rgba(238, 155, 18, 0.12);
+  stroke: var(--gold);
+  stroke-dasharray: 3 3;
+}
+
+.figure .skip {
+  fill: var(--gold);
+  font-size: 7px;
+  text-anchor: middle;
+}
+
+.mean {
+  fill: none;
+  stroke: var(--amber);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  filter: drop-shadow(0 2px 3px rgba(238, 155, 18, 0.55));
+}
+
+/* Looping parts. They stay invisible unless their animation runs. */
+.cursor,
+.flash,
+.rider,
+.packet,
+.halo,
+.ripple {
+  opacity: 0;
+}
+
+.flash {
+  fill: #fff;
+}
+
+.rider {
+  fill: #fff;
+  stroke: var(--amber);
+  stroke-width: 2;
+}
+
+.zone {
+  transform-origin: center;
+}
+
+.bound {
+  fill: none;
+  stroke: var(--mint);
+  stroke-dasharray: 4 4;
+}
+
+.figure .accept {
+  fill: var(--mint);
+}
+
+.value {
+  fill: var(--mint);
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+
+.halo {
+  fill: none;
+  stroke: var(--mint);
+  stroke-width: 1.5;
+}
+
+.dropped {
+  fill: rgba(211, 34, 74, 0.1);
+  stroke: var(--coral);
+  stroke-width: 2;
+}
+
+.cross {
+  fill: none;
+  stroke: var(--coral);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+}
+
+.figure .reject {
+  fill: var(--coral);
+}
+
+.route {
+  fill: none;
+  stroke: rgba(238, 155, 18, 0.65);
+  stroke-width: 1.5;
+  stroke-dasharray: 1;
+}
+
+/* A short dash on a path of length 1 reads as a bead travelling along it. */
+.packet {
+  fill: none;
+  stroke: var(--em);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 0.06 2;
+}
+
+.stored {
+  fill: var(--amber);
+  filter: drop-shadow(0 2px 4px rgba(238, 155, 18, 0.6));
+}
+
+.ripple {
+  fill: none;
+  stroke: var(--amber);
+  stroke-width: 1.5;
+}
+
+.figure .result {
+  fill: var(--gold);
+}
+
+/* TWAP: the bars rise, the average is drawn, then a cursor reads the hours one by one. The
+   cursor takes 6s for 24 hours, so each hour is a quarter of a second after the one before. */
+.figure[data-play] .bar {
+  animation: grow 0.7s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  animation-delay: calc(0.2s + var(--k) * 35ms);
+}
+
+.figure[data-play] .stale {
+  animation:
+    fade 0.5s both 0.9s,
+    march 1.2s linear infinite;
+}
+
+.figure[data-play] .mean {
+  animation: draw 1s ease-in-out both 1.3s;
+}
+
+.figure[data-play] .cursor {
+  animation: sweep 6s linear infinite 2.3s;
+}
+
+.figure[data-play] .rider {
+  animation: ride 6s linear infinite 2.3s;
+}
+
+.figure[data-play] .flash {
+  animation: flash 6s linear infinite;
+  animation-delay: calc(2.3s + var(--k) * 0.25s);
+}
+
+.figure[data-play] .skip {
+  animation: skip 6s ease-out infinite both;
+  animation-delay: calc(2.3s + var(--k) * 0.25s);
+}
+
+/* Report: the bound opens, the values land, the outlier is struck out, the rest merge. */
+.figure[data-play] .zone {
+  animation: open 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both 0.3s;
+}
+
+.figure[data-play] .bound {
+  animation:
+    fade 0.5s both 0.6s,
+    march 1.2s linear infinite;
+}
+
+.figure[data-play] .arrive {
+  animation: land 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  animation-delay: calc(0.9s + var(--k) * 0.3s);
+}
+
+.figure[data-play] .halo {
+  animation: pulse 2.4s ease-out infinite;
+  animation-delay: calc(2.6s + var(--k) * 0.3s);
+}
+
+.figure[data-play] .shake {
+  animation: shake 0.6s ease-in-out 2.2s both;
+}
+
+.figure[data-play] .cross {
+  animation: draw 0.45s ease-out both 2.3s;
+}
+
+.figure[data-play] .reject {
+  animation: pop 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) both 2.7s;
+}
+
+.figure[data-play] .route {
+  animation: draw 0.7s ease-in-out both 2.8s;
+}
+
+.figure[data-play] .packet {
+  animation: travel 2s linear infinite;
+  animation-delay: calc(3.5s + var(--k) * 0.15s);
+}
+
+.figure[data-play] .stored {
+  animation: pop 0.6s cubic-bezier(0.3, 1.8, 0.5, 1) both 3.4s;
+}
+
+.figure[data-play] .result {
+  animation: fade 0.5s both 3.6s;
+}
+
+.figure[data-play] .ripple {
+  animation: pulse 2s ease-out infinite 4.5s;
+}
+
+/* The doubled class outranks the rules above, whose shorthand resets the play state. */
+.figure.figure[data-play="wait"] *,
+.figure.figure[data-visible="false"] * {
+  animation-play-state: paused;
+}
+
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes march {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+
+@keyframes draw {
+  from {
+    opacity: 0;
+    stroke-dashoffset: 1;
+  }
+
+  1% {
+    opacity: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes sweep {
+  from {
+    opacity: 1;
+    translate: 10px 0;
+  }
+
+  to {
+    opacity: 1;
+    translate: 322px 0;
+  }
+}
+
+@keyframes ride {
+  from {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  to {
+    opacity: 1;
+    translate: 308px 0;
+  }
+}
+
+@keyframes flash {
+  0% {
+    opacity: 0.85;
+  }
+
+  9%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes skip {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.6);
+  }
+
+  4%,
+  22% {
+    opacity: 1;
+    transform: none;
+  }
+
+  30%,
+  100% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+}
+
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translateY(-34px) scale(0.5);
+  }
+}
+
+@keyframes pulse {
+  from {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+
+  70%,
+  to {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-5px);
+  }
+
+  40%,
+  80% {
+    transform: translateX(5px);
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+
+@keyframes travel {
+  0% {
+    opacity: 1;
+    stroke-dashoffset: 0.06;
+  }
+
+  60%,
+  100% {
+    opacity: 1;
+    stroke-dashoffset: -1;
+  }
+}
