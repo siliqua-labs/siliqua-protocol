@@ -60,6 +60,15 @@ export function hasStake(h: Holding): boolean {
   return h.yes > 0n || h.no > 0n;
 }
 
+/** The on-chain status stays Open until settle, so only the close time ends betting. */
+export function takesBets(
+  state: number,
+  closeTime: bigint,
+  blockTime: bigint,
+): boolean {
+  return state === STATUS_OPEN && blockTime < closeTime;
+}
+
 /** What the wallet can collect now: a payout from a settled market, or stakes back from a void one. */
 export function collectable(h: Holding): { claim: boolean; refund: boolean } {
   return {

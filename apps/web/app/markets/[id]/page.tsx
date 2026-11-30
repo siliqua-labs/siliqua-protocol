@@ -130,7 +130,12 @@ export default async function MarketPage({
             {formatUsd(m.thresholdMicroUsd)}
           </p>
         </div>
-        {d.live ? (
+        {d.live && m.status !== "OPEN" ? (
+          <div className={ui.card}>
+            <p className="label">Ticket</p>
+            <p style={{ margin: 0 }}>Betting is closed for this market.</p>
+          </div>
+        ) : d.live ? (
           <LiveTicket
             market={m.id as `0x${string}`}
             config={d.live.config}

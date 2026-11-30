@@ -7,6 +7,7 @@ export const marketAbi = parseAbi([
   "function claim()",
   "function refundIfVoid()",
   "function status() view returns (uint8)",
+  "function closeTime() view returns (uint64)",
   "function expiresAt() view returns (uint256)",
   "function pauseSource() view returns (address)",
   "function yesStake(address) view returns (uint256)",

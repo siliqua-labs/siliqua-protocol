@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { Address } from "viem";
-import { erc20Abi, marketAbi, pauseAbi, STATUS_OPEN } from "../lib/marketAbi";
+import { takesBets } from "../lib/holding";
+import { erc20Abi, marketAbi, pauseAbi } from "../lib/marketAbi";
 import {
   estimatePayout,
   formatUnitsText,
@@ -21,6 +22,28 @@ import {
 } from "../lib/wallet";
 import { StatusText } from "./StatusText";
 import ui from "./ui.module.css";
+
+const CLOSED_TEXT = "Betting is closed for this market.";
+
+async function readOpen(
+  client: Awaited<ReturnType<typeof walletClients>>["publicClient"],
+  market: Address,
+): Promise<boolean> {
+  const [state, closeTime, block] = await Promise.all([
+    client.readContract({
+      address: market,
+      abi: marketAbi,
+      functionName: "status",
+    }),
+    client.readContract({
+      address: market,
+      abi: marketAbi,
+      functionName: "closeTime",
+    }),
+    client.getBlock(),
+  ]);
+  return takesBets(state, closeTime, block.timestamp);
+}
 
 type Side = "YES" | "NO";
 type Position = {
@@ -62,7 +85,7 @@ export function LiveTicket({
       abi: marketAbi,
       functionName: "pauseSource",
     });
-    const [balance, allowance, yes, no, state, paused] = await Promise.all([
+    const [balance, allowance, yes, no, open, paused] = await Promise.all([
       publicClient.readContract({
         address: config.token,
         abi: erc20Abi,
@@ -87,11 +110,7 @@ export function LiveTicket({
         functionName: "noStake",
         args: [account],
       }),
-      publicClient.readContract({
-        address: market,
-        abi: marketAbi,
-        functionName: "status",
-      }),
+      readOpen(publicClient, market),
       publicClient.readContract({
         address: pauseSource,
         abi: pauseAbi,
@@ -102,7 +121,7 @@ export function LiveTicket({
       balance,
       allowance,
       used: yes + no,
-      open: state === STATUS_OPEN,
+      open,
       paused,
     });
   }, [account, config, market]);
@@ -126,7 +145,7 @@ export function LiveTicket({
   if (stake === null) {
     blocker = `Enter an amount with up to ${config.decimals} decimals.`;
   } else if (position) {
-    if (!position.open) blocker = "This market is no longer open.";
+    if (!position.open) blocker = CLOSED_TEXT;
     else if (position.paused) blocker = "Buying is paused.";
     else if (stake > room) {
       blocker = `Over your remaining cap of ${formatUnitsText(room, config.decimals)} ${symbol}.`;
@@ -141,6 +160,10 @@ export function LiveTicket({
     setFailed(false);
     try {
       const { publicClient, walletClient, chain } = await walletClients(config);
+      // The page may have stayed open past the close; an approval then would only cost gas.
+      if (!(await readOpen(publicClient, market))) {
+        throw new UserError(CLOSED_TEXT);
+      }
       const approving = (position?.allowance ?? 0n) < stake;
       if (approving) {
         setStatus("Step 1 of 2: approve exactly this amount in your wallet.");
