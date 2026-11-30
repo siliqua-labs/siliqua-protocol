@@ -1,0 +1,145 @@
+/* Less air than a standard section, so the content under the title stays in view. */
+div.top {
+  padding-top: 32px;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 24px 32px;
+  align-items: center;
+}
+
+.hero h1 {
+  margin: 0;
+}
+
+.lead {
+  max-width: 38ch;
+  margin: 18px 0 0;
+}
+
+.facts {
+  max-width: 460px;
+  margin: 22px 0 0;
+}
+
+.facts div {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 14px;
+  padding: 12px 0;
+  border-top: 1px solid var(--ln);
+}
+
+.facts dt {
+  color: var(--em);
+  font:
+    700 11px var(--font-mono),
+    monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.facts dd {
+  margin: 0;
+  color: var(--dim);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+/* The model stands directly on the page. */
+.figure {
+  position: relative;
+  margin: 0;
+}
+
+.scene {
+  position: relative;
+  height: clamp(250px, 28vw, 380px);
+}
+
+/* The wafer and the shell are rounder than the market model and need more height. */
+.figure[data-kind="portfolio"] .scene,
+.figure[data-kind="oracle"] .scene {
+  height: clamp(290px, 33vw, 450px);
+}
+
+/* Out of the flow, so the canvas never sets the height of its own container. */
+.scene canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.figure figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 20px;
+  color: var(--tx);
+  font:
+    500 11px var(--font-mono),
+    monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.figure figcaption span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Dot colours match the materials of the scenes. */
+.figure figcaption span[data-dot]::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #9a0f33;
+}
+
+.figure figcaption span[data-dot="muted"]::before {
+  background: #8f8f98;
+}
+
+.figure figcaption span[data-dot="ink"]::before {
+  background: #3b3b42;
+}
+
+.figure figcaption span[data-dot="warn"]::before {
+  background: #ee9b12;
+}
+
+.figure figcaption .note {
+  color: var(--dim);
+}
+
+/* The live count of the schematic, in the corner of the model. */
+.figure figcaption b {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  padding: 6px 12px;
+  border-radius: 99px;
+  background: var(--bg);
+  font-weight: 500;
+  box-shadow:
+    0 1px 4px rgba(17, 17, 17, 0.08),
+    0 8px 20px -14px rgba(17, 17, 17, 0.3);
+}
+
+/* The oracle scene writes how many values it keeps onto its host element. */
+.figure .scene:not([data-kept="2"]) ~ figcaption [data-when="2"],
+.figure .scene[data-kept="2"] ~ figcaption [data-when="3"] {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+}

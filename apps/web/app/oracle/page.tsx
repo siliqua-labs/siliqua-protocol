@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { ContractTable } from "../../components/ContractTable";
 import { DataTable, Notice, SampleTag } from "../../components/primitives";
+import { SceneFigure } from "../../components/SceneFigure";
+import hero from "../../components/SceneHero.module.css";
 import { StatusChip } from "../../components/StatusChip";
 import ui from "../../components/ui.module.css";
 import { getOracle } from "../../lib/api/client";
@@ -22,17 +24,36 @@ export default async function OraclePage() {
   const chain = marketChainConfig();
   const oracleAddress = chain ? await factoryOracle(chain) : null;
   return (
-    <div className={ui.page}>
-      <p className="label">
-        <b style={{ color: "var(--em)" }}>■</b> ORACLE
-      </p>
-      <h1>
-        Who signs the print<span style={{ color: "var(--em)" }}>.</span>
-      </h1>
-      <p style={{ marginTop: 20 }}>
-        <StatusChip status={o ? "LIVE" : "NOT_LIVE"} />{" "}
-        {o?.isSample ? <SampleTag /> : null}
-      </p>
+    <div className={`${ui.page} ${hero.top}`}>
+      <div className={hero.hero}>
+        <div>
+          <p className="label" style={{ marginTop: 0 }}>
+            <b style={{ color: "var(--em)" }}>■</b> ORACLE
+          </p>
+          <h1>
+            Who signs the print<span style={{ color: "var(--em)" }}>.</span>
+          </h1>
+          <p className={hero.lead}>
+            Three operators sign each value. Anything more than the tolerance
+            from the median is dropped.
+          </p>
+          <p style={{ marginTop: 20 }}>
+            <StatusChip status={o ? "LIVE" : "NOT_LIVE"} />{" "}
+            {o?.isSample ? <SampleTag /> : null}
+          </p>
+        </div>
+        <SceneFigure
+          kind="oracle"
+          label="Schematic: a glass shell around a core marks the tolerance around the median; three operator values orbit it, and one leaving the shell is dropped"
+          legend={[
+            ["main", "Kept"],
+            ["warn", "Dropped"],
+          ]}
+        >
+          <b data-when="3">3 kept</b>
+          <b data-when="2">2 kept · 1 dropped</b>
+        </SceneFigure>
+      </div>
       <Notice>
         <span className="label">v1 trust model</span>
         <ul>

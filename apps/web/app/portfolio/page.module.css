@@ -1,0 +1,41 @@
+/* The wallet card sits under the title, beside the model. */
+div.layout {
+  grid-template-areas:
+    "title art"
+    "content art";
+  align-items: start;
+}
+
+.intro {
+  grid-area: title;
+  align-self: end;
+}
+
+.layout figure {
+  grid-area: art;
+}
+
+.content {
+  grid-area: content;
+}
+
+/* A table of positions needs the whole width. */
+div.layout:has(table) {
+  grid-template-areas:
+    "title art"
+    "content content";
+}
+
+.layout:has(table) .intro {
+  align-self: center;
+}
+
+@media (max-width: 760px) {
+  div.layout,
+  div.layout:has(table) {
+    grid-template-areas:
+      "title"
+      "content"
+      "art";
+  }
+}
