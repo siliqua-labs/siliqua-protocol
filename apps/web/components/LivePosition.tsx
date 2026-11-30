@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { Address } from "viem";
 import {
@@ -19,6 +20,8 @@ import {
   useAccount,
   walletClients,
 } from "../lib/wallet";
+import styles from "./LivePosition.module.css";
+import { ProbabilityBar } from "./primitives";
 import { StatusText } from "./StatusText";
 import ui from "./ui.module.css";
 
@@ -136,26 +139,6 @@ export function LivePosition({
     }
   }
 
-  if (!account) {
-    return (
-      <div className={ui.card}>
-        <p>Connect a wallet to see your position.</p>
-        <button
-          type="button"
-          className={`${ui.btn} ${ui.primary} ${ui.small}`}
-          disabled={busy}
-          onClick={connect}
-        >
-          {busy ? "Connecting…" : "Connect wallet"}
-        </button>
-        <p className={ui.status} role="status">
-          {failed ? "■ " : ""}
-          <StatusText status={status} />
-        </p>
-      </div>
-    );
-  }
-
   const fmt = (v: bigint) =>
     `${formatUnitsText(v, config.decimals)} ${config.tokenSymbol}`;
   const refundable =
@@ -167,54 +150,92 @@ export function LivePosition({
     holding.state === STATUS_SETTLED &&
     holding.claimable > 0n;
 
-  return (
-    <div className={ui.card}>
-      {holding === null ? (
-        <p>
+  function body() {
+    if (!account) {
+      return (
+        <>
+          <p className={styles.message}>
+            Connect a wallet to see your position.
+          </p>
+          <button
+            type="button"
+            className={`${ui.btn} ${ui.primary} ${ui.small} ${styles.action}`}
+            disabled={busy}
+            onClick={connect}
+          >
+            {busy ? "Connecting…" : "Connect wallet"}
+          </button>
+        </>
+      );
+    }
+    if (holding === null) {
+      return (
+        <p className={styles.message}>
           {status
             ? "Your position is not loaded. Reload the page to try again."
             : "Loading your position…"}
         </p>
-      ) : (
-        <>
-          <p style={{ margin: 0 }}>
-            Staked: YES {fmt(holding.yes)} · NO {fmt(holding.no)}
-          </p>
-          {holding.state === STATUS_SETTLED ? (
-            <p>Claimable: {fmt(holding.claimable)}</p>
-          ) : null}
-          {refundable ? (
-            <p>Refundable: {fmt(holding.yes + holding.no)}</p>
-          ) : null}
-          {claimableNow ? (
-            <button
-              type="button"
-              className={`${ui.btn} ${ui.primary} ${ui.small}`}
-              disabled={busy}
-              onClick={() => send("claim")}
-            >
-              Claim
-            </button>
-          ) : null}
-          {refundable ? (
-            <button
-              type="button"
-              className={`${ui.btn} ${ui.primary} ${ui.small}`}
-              disabled={busy}
-              onClick={() => send("refundIfVoid")}
-            >
-              Refund
-            </button>
-          ) : null}
-          {!claimableNow && !refundable ? (
-            <p style={{ fontSize: 12 }}>Nothing to collect yet.</p>
-          ) : null}
-        </>
-      )}
-      <p className={ui.status} role="status">
-        {failed ? "■ " : ""}
-        <StatusText status={status} />
-      </p>
+      );
+    }
+    const collect = claimableNow
+      ? holding.claimable
+      : refundable
+        ? holding.yes + holding.no
+        : 0n;
+    return (
+      <>
+        <dl className={styles.tiles}>
+          <div data-tone="yes">
+            <dt>Staked on YES</dt>
+            <dd>{fmt(holding.yes)}</dd>
+          </div>
+          <div data-tone="no">
+            <dt>Staked on NO</dt>
+            <dd>{fmt(holding.no)}</dd>
+          </div>
+          <div data-tone="collect" data-ready={collect > 0n}>
+            <dt>{refundable ? "Refundable" : "Claimable"}</dt>
+            <dd>{fmt(collect)}</dd>
+            {claimableNow || refundable ? (
+              <button
+                type="button"
+                className={`${ui.btn} ${ui.primary} ${ui.small} ${styles.action}`}
+                disabled={busy}
+                onClick={() => send(claimableNow ? "claim" : "refundIfVoid")}
+              >
+                {claimableNow ? "Claim" : "Refund"}
+              </button>
+            ) : (
+              <dd className={styles.waiting}>Nothing to collect yet.</dd>
+            )}
+          </div>
+        </dl>
+        {holding.yes + holding.no > 0n ? (
+          <div className={styles.split}>
+            <span>Your split</span>
+            <ProbabilityBar yes={holding.yes} no={holding.no} />
+          </div>
+        ) : null}
+      </>
+    );
+  }
+
+  return (
+    <div className={styles.card}>
+      <div className={styles.main}>
+        {body()}
+        <p className={ui.status} role="status">
+          {failed ? "■ " : ""}
+          <StatusText status={status} />
+        </p>
+      </div>
+      <div className={styles.aside}>
+        <b>All your markets</b>
+        <p>Every stake, result and payout of this wallet in one place.</p>
+        <Link href="/portfolio">
+          View portfolio <span aria-hidden="true">→</span>
+        </Link>
+      </div>
     </div>
   );
 }
