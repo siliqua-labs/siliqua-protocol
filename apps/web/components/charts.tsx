@@ -1,6 +1,6 @@
 import type { Narrative, NarrativeDay, SourceRow } from "../lib/api/types";
 import { at } from "../lib/at";
-import { formatInt, formatUsd } from "../lib/format";
+import { formatUsd } from "../lib/format";
 import { narrativeNames } from "../lib/narrativeNames";
 
 // The api decides which narratives exist. Colours go by position, OTHER is always the lightest.
@@ -14,10 +14,6 @@ const PALETTE: { bg: string; text: string }[] = [
   { bg: "#C9A0AA", text: "#111111" },
 ];
 const OTHER_STYLE = { bg: "#C8C8C8", text: "#111111" };
-
-function share(bps: Record<Narrative, number>, name: Narrative): number {
-  return bps[name] ?? 0;
-}
 
 export function narrativeStyle(names: Narrative[], name: Narrative) {
   if (name === "OTHER") return OTHER_STYLE;
@@ -82,51 +78,6 @@ export function SourceSpread({
         );
       })}
     </svg>
-  );
-}
-
-export function NarrativeTreemap({ bps }: { bps: Record<Narrative, number> }) {
-  const NARRATIVES = narrativeNames(bps);
-  const order = [...NARRATIVES].sort((a, b) => share(bps, b) - share(bps, a));
-  const rows = [order.slice(0, 2), order.slice(2)].filter((r) => r.length > 0);
-  const sum = (r: Narrative[]) => r.reduce((a, n) => a + share(bps, n), 0);
-  return (
-    <div
-      role="img"
-      aria-label={NARRATIVES.map((n) => `${n} ${share(bps, n)} bps`).join(", ")}
-    >
-      {rows.map((r) => (
-        <div
-          key={r[0]}
-          style={{ display: "flex", flexWrap: "wrap", minHeight: sum(r) / 45 }}
-        >
-          {r.map((n) => (
-            <div
-              key={n}
-              style={{
-                flex: `${share(bps, n)} 1 0`,
-                background: narrativeStyle(NARRATIVES, n).bg,
-                color: narrativeStyle(NARRATIVES, n).text,
-                padding: 10,
-                fontSize: 12,
-                // Narrow screens wrap boxes instead of breaking names letter by letter.
-                minWidth: 136,
-                overflow: "hidden",
-                overflowWrap: "anywhere",
-                border: "1px solid var(--bg)",
-              }}
-            >
-              <b>{n}</b>
-              <br />
-              {formatInt(share(bps, n))} bps
-            </div>
-          ))}
-        </div>
-      ))}
-      <p className="label" style={{ marginTop: 8 }}>
-        Total {formatInt(NARRATIVES.reduce((a, n) => a + share(bps, n), 0))} bps
-      </p>
-    </div>
   );
 }
 

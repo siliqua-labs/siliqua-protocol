@@ -48,6 +48,10 @@ const ICONS: Record<string, string> = {
 };
 const GENERIC = "M12 4a8 8 0 100 16 8 8 0 000-16zM12 12h.01";
 
+export function narrativeIconPath(name: Narrative): string {
+  return ICONS[name] ?? GENERIC;
+}
+
 export function NarrativeIcon({
   name,
   className,
@@ -57,7 +61,7 @@ export function NarrativeIcon({
 }) {
   return (
     <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
-      <path d={ICONS[name] ?? GENERIC} />
+      <path d={narrativeIconPath(name)} />
     </svg>
   );
 }

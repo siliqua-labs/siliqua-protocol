@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { AttentionArt } from "../../components/AttentionArt";
 import { NarrativeArea } from "../../components/charts";
+import board from "../../components/NarrativeBoard.module.css";
 import { NarrativeExplorer } from "../../components/NarrativeExplorer";
 import { DataTable, Notice, SampleTag } from "../../components/primitives";
 import ui from "../../components/ui.module.css";
@@ -19,13 +21,18 @@ export default async function NarrativesPage() {
       <div className={`label ${ui.sectionHead}`}>
         <b style={{ color: "var(--em)" }}>CMI</b> / COMPUTE MINDSHARE INDEX
       </div>
-      <h1>
-        Where attention goes<span style={{ color: "var(--em)" }}>.</span>
-      </h1>
-      <p style={{ marginTop: 20 }}>
-        Daily shares of compute narratives. Always 10,000 bps in total. {sample}{" "}
-        There is no CMI market in v1.
-      </p>
+      <div className={board.hero}>
+        <div>
+          <h1>
+            Where attention goes<span style={{ color: "var(--em)" }}>.</span>
+          </h1>
+          <p style={{ marginTop: 20 }}>
+            Daily shares of compute narratives. Always 10,000 bps in total.{" "}
+            {sample} There is no CMI market in v1.
+          </p>
+        </div>
+        {names.length > 0 && <AttentionArt names={names} />}
+      </div>
       {days.length === 0 ? (
         <Notice>No CMI day has been computed yet.</Notice>
       ) : (

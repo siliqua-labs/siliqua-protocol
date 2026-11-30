@@ -1,16 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { NarrativeDay } from "../lib/api/types";
 import { at } from "../lib/at";
-import { NarrativeTreemap } from "./charts";
+import styles from "./NarrativeBoard.module.css";
+import { NarrativeTreemap } from "./NarrativeTreemap";
 import { Notice } from "./primitives";
 import ui from "./ui.module.css";
+import { usePlayOnView } from "./usePlayOnView";
 
 export function NarrativeExplorer({ days }: { days: NarrativeDay[] }) {
   // Opens on the newest day. Stepping replaces the native date picker.
   const [index, setIndex] = useState(days.length - 1);
   const day = at(days, index);
+  const ref = useRef<HTMLDivElement>(null);
+  usePlayOnView(ref, 0.15);
   const step = (label: string, to: number) => (
     <button
       type="button"
@@ -22,14 +26,14 @@ export function NarrativeExplorer({ days }: { days: NarrativeDay[] }) {
     </button>
   );
   return (
-    <div>
+    <div ref={ref}>
       <p className="label">Date (UTC)</p>
       <div className={ui.stepper}>
         {step("Previous", index - 1)}
         <output aria-live="polite">{day.date}</output>
         {step("Next", index + 1)}
       </div>
-      <div style={{ marginTop: 16 }} aria-live="polite">
+      <div className={styles.block} data-block aria-live="polite">
         {day.bps ? (
           <NarrativeTreemap bps={day.bps} />
         ) : (
