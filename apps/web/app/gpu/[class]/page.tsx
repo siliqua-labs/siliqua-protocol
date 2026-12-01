@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CopyButton } from "../../../components/CopyButton";
 import { SourceSpread } from "../../../components/charts";
 import { GpuHistory } from "../../../components/GpuHistory";
 import { DataTable, Notice, SampleTag } from "../../../components/primitives";
@@ -38,20 +37,6 @@ export default async function GpuPage({ params }: { params: Promise<Params> }) {
   if (!d) notFound();
   const { index: i } = d;
   const published = i.status !== "INSUFFICIENT_SOURCES";
-  const api = `GET /v1/indexes/${i.slug}
-
-${JSON.stringify(
-  {
-    indexId: i.indexId,
-    valueMicroUsd: i.valueMicroUsd,
-    status: i.status,
-    validSources: i.validSources,
-    updatedAt: i.updatedAt,
-    methodologyVersion: d.methodologyVersion,
-  },
-  null,
-  2,
-)}`;
   return (
     <div className={ui.page}>
       <Link className={ui.back} href="/">
@@ -193,12 +178,6 @@ ${JSON.stringify(
           </tbody>
         </DataTable>
       </div>
-
-      <h3 className={ui.h3}>API</h3>
-      <pre className={ui.code}>
-        <code>{api}</code>
-      </pre>
-      <CopyButton text={api} />
     </div>
   );
 }
