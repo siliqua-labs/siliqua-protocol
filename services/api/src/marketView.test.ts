@@ -176,6 +176,37 @@ test("the schema refuses a void outcome without a reason", {
   );
 });
 
+test("payouts list one wallet's claims and refunds only", {
+  skip,
+}, async () => {
+  await reset();
+  await pool.query(
+    `insert into market_payouts (block_number, log_index, block_hash, block_time, market, kind, account, amount)
+     values (4, 0, $1, now(), $2, 'claimed', $4, 149),
+            (4, 1, $1, now(), $3, 'refunded', $5, 5),
+            (4, 2, $1, now(), $2, 'fees_swept', null, 2),
+            (5, 0, $1, now(), $3, 'refunded', $4, 7)`,
+    [HASH, MARKET, OTHER, ALICE, BOB],
+  );
+  const app = await buildApp(pool);
+  // A wallet hands out mixed-case addresses; the table stores lower case.
+  const mine = await app.inject({
+    method: "GET",
+    url: `/v1/accounts/0x${"AA".repeat(20)}/payouts`,
+  });
+  assert.equal(mine.statusCode, 200);
+  assert.deepEqual(mine.json().payouts, [
+    { market: MARKET, kind: "claimed", amount: "149" },
+    { market: OTHER, kind: "refunded", amount: "7" },
+  ]);
+  const bad = await app.inject({
+    method: "GET",
+    url: "/v1/accounts/nope/payouts",
+  });
+  assert.equal(bad.statusCode, 400);
+  await app.close();
+});
+
 test("GET /v1/markets and /v1/markets/:address", { skip }, async () => {
   await reset();
   await createMarket(MARKET);

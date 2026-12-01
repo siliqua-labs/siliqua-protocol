@@ -2,7 +2,7 @@ import rateLimit from "@fastify/rate-limit";
 import Fastify, { type FastifyInstance } from "fastify";
 import type { Pool } from "pg";
 import { type ReportBoardConfig, registerReportBoard } from "./board.ts";
-import { findMarket, listMarkets } from "./marketView.ts";
+import { findMarket, listMarkets, listPayouts } from "./marketView.ts";
 import { isoSeconds, medianMicro } from "./money.ts";
 import { loadNarratives } from "./narrativesView.ts";
 import { indexLabels, loadOracleView } from "./oracleView.ts";
@@ -30,6 +30,8 @@ const DEFAULT_METHODOLOGY = "1.0";
 function errorBody(code: string, message: string): ApiError {
   return { error: { code, message } };
 }
+
+const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 
 // Awaiting the plugin matters: rate-limit only covers routes added after it has loaded.
 export async function buildApp(
@@ -193,7 +195,7 @@ export async function buildApp(
     "/v1/markets/:address",
     async (request, reply) => {
       const { address } = request.params;
-      if (!/^0x[0-9a-fA-F]{40}$/.test(address)) {
+      if (!ADDRESS.test(address)) {
         return reply
           .code(400)
           .send(
@@ -215,6 +217,24 @@ export async function buildApp(
           .send(errorBody("market_not_found", `No market at ${address}`));
       }
       return market;
+    },
+  );
+
+  app.get<{ Params: { address: string } }>(
+    "/v1/accounts/:address/payouts",
+    async (request, reply) => {
+      const { address } = request.params;
+      if (!ADDRESS.test(address)) {
+        return reply
+          .code(400)
+          .send(
+            errorBody(
+              "bad_address",
+              "Account address must be 0x and 40 hex digits",
+            ),
+          );
+      }
+      return { payouts: await listPayouts(pool, address) };
     },
   );
 

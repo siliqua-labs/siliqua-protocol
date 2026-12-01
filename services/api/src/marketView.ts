@@ -125,6 +125,27 @@ export async function listMarkets(
   return result.rows.map((row) => toView(row, now, label));
 }
 
+export type Payout = {
+  market: string;
+  kind: "claimed" | "refunded";
+  // Token base units.
+  amount: string;
+};
+
+// The contract zeroes the stake it pays out, so the chain state alone cannot show a past claim.
+// Swept fees have no account and so never match.
+export async function listPayouts(
+  pool: Pool,
+  account: string,
+): Promise<Payout[]> {
+  const result = await pool.query<Payout>(
+    `select market, kind, amount::text from market_payouts
+      where account = $1 order by block_number, log_index`,
+    [account.toLowerCase()],
+  );
+  return result.rows;
+}
+
 export async function findMarket(
   pool: Pool,
   address: string,
