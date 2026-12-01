@@ -17,27 +17,43 @@ export function outcomeText(
   return `1 ${symbol} staked returns ${perHundred / 100n}.${cents} ${symbol}`;
 }
 
-/** Fill of each tank, 0 to 1 of the whole pool, before settlement and after `winner` takes it. */
-export function tankShares(
+/** What the settlement drawing shows: whole coins per side, and who wins in each half of its loop. */
+export type CoinPlan = {
+  yes: number;
+  no: number;
+  // Null where nothing moves: a void market, or a side that is empty (refund or stakes back).
+  winners: [Side, Side] | null;
+};
+
+export function coinPlan(
   yes: bigint,
   no: bigint,
-  winner: Side,
-  feeBps: number,
-): Record<Side, { rest: number; settled: number }> {
+  coins: number,
+  voided: boolean,
+  winner?: Side,
+): CoinPlan {
   const total = yes + no;
-  const share = (amount: bigint) =>
-    total === 0n ? 0 : Number((amount * 10_000n) / total) / 10_000;
-  const winning = winner === "YES" ? yes : no;
-  const losing = total - winning;
-  // Nothing moves when a side is empty: the market refunds or returns stakes.
-  const moves = winning > 0n && losing > 0n;
-  const side = (own: bigint, name: Side) => ({
-    rest: share(own),
-    settled: !moves
-      ? share(own)
-      : name === winner
-        ? share(estimatePayout(winning, 0n, losing, feeBps))
-        : 0,
-  });
-  return { YES: side(yes, "YES"), NO: side(no, "NO") };
+  if (total === 0n) return { yes: 0, no: 0, winners: null };
+  const both = yes > 0n && no > 0n;
+  const rounded = Math.round(
+    (Number((yes * 10_000n) / total) / 10_000) * coins,
+  );
+  // A side with any stake keeps at least one coin.
+  const own = both ? Math.min(coins - 1, Math.max(1, rounded)) : rounded;
+  return {
+    yes: own,
+    no: coins - own,
+    // A settled market replays its result; any other shows both ways it can end.
+    winners: voided || !both ? null : winner ? [winner, winner] : ["YES", "NO"],
+  };
+}
+
+/** The loop at `at` (1 is one full loop): each half rests, moves the coins, holds, then returns. */
+export function settleMoment(at: number) {
+  const half: 0 | 1 = at % 1 < 0.5 ? 0 : 1;
+  const v = (at * 2) % 1;
+  const forward = v >= 0.16 && v < 0.64;
+  const progress =
+    v < 0.16 ? 0 : forward ? (v - 0.16) / 0.48 : Math.min(1, (1 - v) / 0.12);
+  return { half, progress, forward, lit: v >= 0.16 && v < 0.92 };
 }

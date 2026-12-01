@@ -960,9 +960,9 @@ export const stackScene: SceneDef<{
   },
 };
 
-const COINS = 20;
-const COIN_H = 0.13;
-const STACK_STEP = 0.133;
+export const COINS = 20;
+export const COIN_H = 0.13;
+export const STACK_STEP = 0.133;
 
 // Coin with a raised rim, as a lathe profile.
 function coinGeometry(T: Three, radius: number, h: number) {
@@ -1062,6 +1062,98 @@ function glowTexture(): HTMLCanvasElement {
 
 type Coin = { mesh: THREE.Mesh; droppedAt: number | null };
 
+// The dark hex table, the two coin metals and the engraved tops, shared by the pool scenes.
+export function coinTable(
+  T: Three,
+  scene: THREE.Scene,
+  track: Track,
+  key: THREE.DirectionalLight,
+) {
+  const group = new T.Group();
+  const material = (params: THREE.MeshPhysicalMaterialParameters) =>
+    track(new T.MeshPhysicalMaterial(params));
+  const colorMap = (c: HTMLCanvasElement) => colorTexture(T, track, c);
+
+  const reed = texture(T, track, reedTexture());
+  reed.wrapS = T.RepeatWrapping;
+  const coin = track(coinGeometry(T, 0.95, COIN_H));
+  const yes = material({
+    color: linear(T, 0x6d001a),
+    metalness: 0.35,
+    roughness: 0.34,
+    clearcoat: 1,
+    clearcoatRoughness: 0.1,
+    // three only honours envMapIntensity when the material owns the map.
+    envMap: scene.environment,
+    envMapIntensity: 0.7,
+    bumpMap: reed,
+    bumpScale: 0.12,
+    emissive: linear(T, 0x8e0f2d),
+    emissiveIntensity: 0.2,
+  });
+  const no = material({
+    color: linear(T, 0xdedede),
+    metalness: 1,
+    roughness: 0.22,
+    bumpMap: reed,
+    bumpScale: 0.12,
+  });
+
+  const brushed = texture(T, track, brushedTexture(8));
+  brushed.wrapS = brushed.wrapT = T.RepeatWrapping;
+  const baseFace = material({
+    map: colorMap(detailTexture(1024, 1024, 77, true, true)),
+    roughness: 0.4,
+    clearcoat: 1,
+    clearcoatRoughness: 0.12,
+    emissive: 0xffffff,
+    emissiveMap: texture(T, track, glowTexture()),
+    emissiveIntensity: 0.6,
+  });
+  const baseEdge = material({
+    color: linear(T, 0x3a3a3e),
+    metalness: 1,
+    roughness: 0.6,
+    roughnessMap: brushed,
+  });
+  const base = new T.Mesh(hexGeometry(T, track, 3.2, 0.12, 0.03), [
+    baseFace,
+    baseEdge,
+  ]);
+  base.rotation.x = -Math.PI / 2;
+  base.position.y = -0.155;
+  base.receiveShadow = true;
+  group.add(base);
+
+  const disc = track(new T.CircleGeometry(0.79, 64));
+  const decal = (label: string, ink: string, metalness: number) => {
+    const mesh = new T.Mesh(
+      disc,
+      material({
+        map: colorMap(coinFace(label, ink)),
+        transparent: true,
+        depthWrite: false,
+        metalness,
+        roughness: 0.35,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+      }),
+    );
+    mesh.rotation.x = -Math.PI / 2;
+    group.add(mesh);
+    return mesh;
+  };
+  const faces = [
+    decal("YES", "#f1e4e7", 0.3),
+    decal("NO", "#2a2a2a", 0.6),
+  ] as const;
+
+  key.position.set(-3, 7, 4);
+  key.castShadow = true;
+  scene.add(group, new T.HemisphereLight(0xffffff, 0x1a1a1a, 0.35 * Math.PI));
+  return { group, coin, yes, no, base: baseFace, faces };
+}
+
 type PoolsState = {
   group: THREE.Group;
   stacks: { coins: Coin[]; size: number; face: THREE.Mesh }[];
@@ -1077,61 +1169,12 @@ export function poolsScene(yesShare: number): SceneDef<PoolsState> {
     aspect: 0.75,
     camera: { position: [0, 2.6, 9.4], lookAt: [0, 0.8, 0] },
     build(T, scene, track, key) {
-      const group = new T.Group();
-      const material = (params: THREE.MeshPhysicalMaterialParameters) =>
-        track(new T.MeshPhysicalMaterial(params));
-      const colorMap = (c: HTMLCanvasElement) => colorTexture(T, track, c);
-
-      const reed = texture(T, track, reedTexture());
-      reed.wrapS = T.RepeatWrapping;
-      const coin = track(coinGeometry(T, 0.95, COIN_H));
-      const yes = material({
-        color: linear(T, 0x6d001a),
-        metalness: 0.35,
-        roughness: 0.34,
-        clearcoat: 1,
-        clearcoatRoughness: 0.1,
-        // three only honours envMapIntensity when the material owns the map.
-        envMap: scene.environment,
-        envMapIntensity: 0.7,
-        bumpMap: reed,
-        bumpScale: 0.12,
-        emissive: linear(T, 0x8e0f2d),
-        emissiveIntensity: 0.2,
-      });
-      const no = material({
-        color: linear(T, 0xdedede),
-        metalness: 1,
-        roughness: 0.22,
-        bumpMap: reed,
-        bumpScale: 0.12,
-      });
-
-      const brushed = texture(T, track, brushedTexture(8));
-      brushed.wrapS = brushed.wrapT = T.RepeatWrapping;
-      const baseFace = material({
-        map: colorMap(detailTexture(1024, 1024, 77, true, true)),
-        roughness: 0.4,
-        clearcoat: 1,
-        clearcoatRoughness: 0.12,
-        emissive: 0xffffff,
-        emissiveMap: texture(T, track, glowTexture()),
-        emissiveIntensity: 0.6,
-      });
-      const baseEdge = material({
-        color: linear(T, 0x3a3a3e),
-        metalness: 1,
-        roughness: 0.6,
-        roughnessMap: brushed,
-      });
-      const base = new T.Mesh(hexGeometry(T, track, 3.2, 0.12, 0.03), [
-        baseFace,
-        baseEdge,
-      ]);
-      base.rotation.x = -Math.PI / 2;
-      base.position.y = -0.155;
-      base.receiveShadow = true;
-      group.add(base);
+      const { group, coin, yes, no, base, faces } = coinTable(
+        T,
+        scene,
+        track,
+        key,
+      );
 
       // Seeded jitter so the stacks look hand placed.
       const r = rng(19);
@@ -1154,38 +1197,13 @@ export function poolsScene(yesShare: number): SceneDef<PoolsState> {
           pile.coins.push({ mesh, droppedAt: null });
         }
 
-      const disc = track(new T.CircleGeometry(0.79, 64));
-      const decal = (label: string, ink: string, metalness: number) => {
-        const mesh = new T.Mesh(
-          disc,
-          material({
-            map: colorMap(coinFace(label, ink)),
-            transparent: true,
-            depthWrite: false,
-            metalness,
-            roughness: 0.35,
-            polygonOffset: true,
-            polygonOffsetFactor: -2,
-          }),
-        );
-        mesh.rotation.x = -Math.PI / 2;
-        group.add(mesh);
-        return mesh;
-      };
-      const faces = [decal("YES", "#f1e4e7", 0.3), decal("NO", "#2a2a2a", 0.6)];
       const stacks = piles.map(({ coins, size }, j) => {
         const face = faces[j];
         if (!face) throw new Error("coin stack without a face");
         return { coins, size, face };
       });
 
-      key.position.set(-3, 7, 4);
-      key.castShadow = true;
-      scene.add(
-        group,
-        new T.HemisphereLight(0xffffff, 0x1a1a1a, 0.35 * Math.PI),
-      );
-      return { group, stacks, base: baseFace, yes };
+      return { group, stacks, base, yes };
     },
     frame({ group, stacks, base, yes }, f) {
       // Reduced motion draws one still frame, so every moving value rests.
