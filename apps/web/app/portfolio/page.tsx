@@ -38,7 +38,7 @@ export default async function PortfolioPage() {
         </div>
         <SceneFigure
           kind="portfolio"
-          label="Schematic: a silicon wafer of dies, a few of them standing up as burgundy and graphite towers for YES and NO positions"
+          label="Schematic: a layered portfolio panel with a moving burgundy screen, two rows of burgundy and black dots for the YES and NO sides, and a note that a void market refunds every stake"
           legend={[
             ["main", "YES position"],
             ["ink", "NO position"],

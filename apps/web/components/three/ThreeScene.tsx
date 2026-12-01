@@ -1,10 +1,12 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import type { NarrativeReadout } from "../../lib/narrativeReadout";
 import { feeScene } from "./feeScene";
 import { marketScene } from "./marketScene";
 import { methodScene } from "./methodScene";
 import { mountScene } from "./mount";
+import { narrativeScene } from "./narrativeScene";
 import { oracleScene } from "./oracleScene";
 import { portfolioScene } from "./portfolioScene";
 import { coinScene, poolsScene, stackScene } from "./scenes";
@@ -15,6 +17,7 @@ type Kind =
   | "pools"
   | "method"
   | "market"
+  | "narrative"
   | "portfolio"
   | "oracle"
   | "fees";
@@ -23,13 +26,20 @@ type Props = {
   kind: Kind;
   // Share of the YES pool, 0 to 1. Only used by "pools".
   yesShare?: number;
+  // The published day on the instrument. Only used by "narrative".
+  readout?: NarrativeReadout;
   label: string;
   className?: string;
   // Shown only if the scene fails to start (for example no WebGL), never while loading.
   fallback?: ReactNode;
 };
 
-function mountKind(el: HTMLElement, kind: Kind, yesShare: number) {
+function mountKind(
+  el: HTMLElement,
+  kind: Kind,
+  yesShare: number,
+  readout: NarrativeReadout | undefined,
+) {
   switch (kind) {
     case "coin":
       return mountScene(el, coinScene);
@@ -41,6 +51,9 @@ function mountKind(el: HTMLElement, kind: Kind, yesShare: number) {
       return mountScene(el, methodScene);
     case "market":
       return mountScene(el, marketScene);
+    case "narrative":
+      if (!readout) throw new Error("narrative scene needs a readout");
+      return mountScene(el, narrativeScene(readout));
     case "portfolio":
       return mountScene(el, portfolioScene);
     case "oracle":
@@ -55,6 +68,7 @@ function mountKind(el: HTMLElement, kind: Kind, yesShare: number) {
 export function ThreeScene({
   kind,
   yesShare = 0.5,
+  readout,
   label,
   className,
   fallback,
@@ -71,7 +85,7 @@ export function ThreeScene({
       (entries) => {
         if (!entries[0]?.isIntersecting) return;
         io.disconnect();
-        const mounted = mountKind(el, kind, yesShare);
+        const mounted = mountKind(el, kind, yesShare, readout);
         mounted.then(
           (cleanup) => {
             if (cancelled) return cleanup();
@@ -92,7 +106,7 @@ export function ThreeScene({
       stop?.();
       setFailed(false);
     };
-  }, [kind, yesShare]);
+  }, [kind, yesShare, readout]);
 
   return (
     <div ref={ref} className={className} role="img" aria-label={label}>

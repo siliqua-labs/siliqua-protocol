@@ -44,10 +44,10 @@ export default async function OraclePage() {
         </div>
         <SceneFigure
           kind="oracle"
-          label="Schematic: a glass shell around a core marks the tolerance around the median; three operator values orbit it, and one leaving the shell is dropped"
+          label="Schematic: three operator wedges circle a domed core on a layered instrument panel; a wedge pushed onto the dark ring turns white and is dropped"
           legend={[
             ["main", "Kept"],
-            ["warn", "Dropped"],
+            ["hollow", "Dropped"],
           ]}
         >
           <b data-when="3">3 kept</b>

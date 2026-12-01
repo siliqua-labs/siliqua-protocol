@@ -11,7 +11,7 @@ const TAU = Math.PI * 2;
 type Ctx = CanvasRenderingContext2D;
 type Pt = [number, number];
 
-function canvas2d(w: number, h = w): [HTMLCanvasElement, Ctx] {
+export function canvas2d(w: number, h = w): [HTMLCanvasElement, Ctx] {
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
@@ -575,7 +575,7 @@ export function texture(T: Three, track: Track, c: HTMLCanvasElement) {
 }
 
 // Canvas texture holding colours, decoded from sRGB.
-function colorTexture(T: Three, track: Track, c: HTMLCanvasElement) {
+export function colorTexture(T: Three, track: Track, c: HTMLCanvasElement) {
   const t = texture(T, track, c);
   t.colorSpace = T.SRGBColorSpace;
   return t;

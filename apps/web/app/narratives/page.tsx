@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
-import { AttentionArt } from "../../components/AttentionArt";
 import board from "../../components/NarrativeBoard.module.css";
 import { NarrativeExplorer } from "../../components/NarrativeExplorer";
 import { NarrativeTrend } from "../../components/NarrativeTrend";
 import { PlatformSummary } from "../../components/PlatformSummary";
 import { PostWeighingArt } from "../../components/PostWeighingArt";
 import { DataTable, Notice, SampleTag } from "../../components/primitives";
+import { SceneFigure } from "../../components/SceneFigure";
+import hero from "../../components/SceneHero.module.css";
 import ui from "../../components/ui.module.css";
 import { getNarratives } from "../../lib/api/client";
 import { formatBpsPercent } from "../../lib/format";
 import { narrativeNames } from "../../lib/narrativeNames";
+import { latestReadout } from "../../lib/narrativeReadout";
 
 export const metadata: Metadata = { title: "Narratives" };
 
@@ -18,8 +20,9 @@ export default async function NarrativesPage() {
   const sample = isSample ? <SampleTag /> : null;
   const recent = days.slice(-7).reverse();
   const names = narrativeNames(days.find((d) => d.bps)?.bps ?? {});
+  const readout = latestReadout(days);
   return (
-    <div className={ui.page}>
+    <div className={`${ui.page} ${hero.top}`}>
       <div className={`label ${ui.sectionHead}`}>
         <b style={{ color: "var(--em)" }}>CMI</b> / COMPUTE MINDSHARE INDEX
       </div>
@@ -33,7 +36,21 @@ export default async function NarrativesPage() {
             {sample} There is no CMI market in v1.
           </p>
         </div>
-        {names.length > 0 && <AttentionArt names={names} />}
+        {readout && (
+          <SceneFigure
+            kind="narrative"
+            readout={readout}
+            label={`Narrative index instrument. Shares on ${readout.date}: ${readout.shares
+              .map((s) => `${s.name} ${formatBpsPercent(s.bps)}`)
+              .join(", ")}`}
+            legend={[
+              ["main", `Ring and readout: ${readout.date}`],
+              ["muted", "Terrain: decorative"],
+            ]}
+          >
+            {sample}
+          </SceneFigure>
+        )}
       </div>
       {days.length === 0 ? (
         <Notice>No CMI day has been computed yet.</Notice>

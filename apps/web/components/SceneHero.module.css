@@ -61,10 +61,16 @@ div.top {
 }
 
 /* These models are rounder or taller than the market model and need more height. */
-.figure[data-kind="portfolio"] .scene,
-.figure[data-kind="oracle"] .scene,
 .figure[data-kind="fees"] .scene {
   height: clamp(290px, 33vw, 450px);
+}
+
+/* The most detailed models; they need a near-square stage to stay legible. */
+.figure[data-kind="market"] .scene,
+.figure[data-kind="narrative"] .scene,
+.figure[data-kind="portfolio"] .scene,
+.figure[data-kind="oracle"] .scene {
+  height: clamp(320px, 42vw, 560px);
 }
 
 /* Out of the flow, so the canvas never sets the height of its own container. */
@@ -111,6 +117,12 @@ div.top {
 
 .figure figcaption span[data-dot="warn"]::before {
   background: #ee9b12;
+}
+
+.figure figcaption span[data-dot="hollow"]::before {
+  box-sizing: border-box;
+  border: 1px solid var(--tx);
+  background: var(--bg);
 }
 
 .figure figcaption .note {

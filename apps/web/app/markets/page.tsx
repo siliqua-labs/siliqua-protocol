@@ -39,10 +39,10 @@ export default async function MarketsPage() {
         </div>
         <SceneFigure
           kind="market"
-          label="Schematic: a GPU die under a threshold plane, with a moving series that is burgundy above the plane and grey below it"
+          label="Schematic: a layered prediction panel with two GPU dies, a TWAP line that is burgundy above its threshold and white below it, and a gauge that follows the line"
           legend={[
             ["main", "Above threshold"],
-            ["muted", "Below threshold"],
+            ["ink", "Below threshold"],
           ]}
         />
       </div>

@@ -34,6 +34,8 @@ export type SceneDef<S> = {
     scene: THREE.Scene,
     track: Track,
     key: THREE.DirectionalLight,
+    // Draws one more frame, for something that loads after the scene is built.
+    redraw: () => void,
   ) => S;
   frame: (state: S, input: FrameInput) => void;
 };
@@ -161,7 +163,8 @@ export async function mountScene<S>(
   camera.position.set(...def.camera.position);
   if (def.camera.lookAt) camera.lookAt(...def.camera.lookAt);
 
-  const state = def.build(T, scene, track, key);
+  let disposed = false;
+  const state = def.build(T, scene, track, key, () => schedule());
   const pointer = { x: 0, y: 0 };
   const t0 = performance.now();
   let raf = 0;
@@ -197,7 +200,7 @@ export async function mountScene<S>(
     if (visible && !reduced) raf = requestAnimationFrame(draw);
   };
   const schedule = () => {
-    if (!raf) raf = requestAnimationFrame(draw);
+    if (!raf && !disposed) raf = requestAnimationFrame(draw);
   };
 
   const resize = new ResizeObserver(() => {
@@ -228,6 +231,7 @@ export async function mountScene<S>(
   if (!reduced) window.addEventListener("pointermove", onPointer);
 
   return () => {
+    disposed = true;
     resize.disconnect();
     io.disconnect();
     window.removeEventListener("pointermove", onPointer);
