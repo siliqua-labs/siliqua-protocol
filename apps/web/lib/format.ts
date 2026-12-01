@@ -22,8 +22,8 @@ export function formatMicro(microUsd: string | null): string {
 
 // Change is stored in basis points; shown with one decimal, truncated.
 export function formatChange(bps: number | null): string {
-  if (bps === null) return NOT_AVAILABLE;
-  if (bps === 0) return "0.0%";
+  // Owner's choice: a change without enough history reads as zero for now.
+  if (bps === null || bps === 0) return "0.0%";
   const abs = Math.abs(bps);
   const text = `${Math.floor(abs / 100)}.${Math.floor((abs % 100) / 10)}%`;
   return `${bps > 0 ? "▲ +" : "▼ "}${text}`;
