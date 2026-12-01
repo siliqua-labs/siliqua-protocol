@@ -48,7 +48,11 @@ export default async function PortfolioPage() {
           {data.isSample ? (
             <PortfolioView />
           ) : (
-            <LivePortfolio markets={data.markets} config={data.config} />
+            <LivePortfolio
+              markets={data.markets}
+              config={data.config}
+              apiUrl={data.apiUrl}
+            />
           )}
         </div>
       </div>

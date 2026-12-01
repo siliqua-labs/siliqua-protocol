@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Address } from "viem";
 import type { Market } from "../lib/api/types";
-import { type Holding, hasStake, readHolding } from "../lib/holding";
+import { readHolding } from "../lib/holding";
 import { marketAbi } from "../lib/marketAbi";
+import { fetchPayouts, toPositions } from "../lib/payouts";
 import {
   connectWallet,
   errorText,
@@ -24,12 +25,15 @@ import { WalletCard } from "./WalletCard";
 export function LivePortfolio({
   markets,
   config,
+  apiUrl,
 }: {
   markets: Market[];
   config: LiveConfig;
+  apiUrl: string;
 }) {
   const account = useAccount();
   const [rows, setRows] = useState<Position[] | null>(null);
+  const [historyFailed, setHistoryFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const [failed, setFailed] = useState(false);
@@ -38,22 +42,26 @@ export function LivePortfolio({
     if (!account) return;
     const { publicClient } = await walletClients(config);
     const block = await publicClient.getBlock();
-    const holdings = await Promise.all(
-      markets.map((market) =>
-        readHolding(
-          publicClient,
-          market.id as Address,
-          account,
-          block.timestamp,
+    const [holdings, payouts] = await Promise.all([
+      Promise.all(
+        markets.map((market) =>
+          readHolding(
+            publicClient,
+            market.id as Address,
+            account,
+            block.timestamp,
+          ),
         ),
       ),
-    );
-    setRows(
-      markets
-        .map((market, i) => ({ market, holding: holdings[i] as Holding }))
-        .filter((r) => hasStake(r.holding)),
-    );
-  }, [account, config, markets]);
+      // Claim and refund run on chain, so a failed history is reported instead of blocking them.
+      fetchPayouts(apiUrl, account).catch((error) => {
+        console.error("payout history request failed", error);
+        return null;
+      }),
+    ]);
+    setHistoryFailed(payouts === null);
+    setRows(toPositions(markets, holdings, payouts ?? []));
+  }, [account, apiUrl, config, markets]);
 
   useEffect(() => {
     refresh().catch((error) => {
@@ -132,6 +140,12 @@ export function LivePortfolio({
         explorerUrl={config.explorerUrl}
         positions={rows?.length ?? null}
       />
+      {historyFailed ? (
+        <p role="status">
+          ■ Claim history is not loaded, so past claims and refunds are missing
+          below. Claim and Refund still work. Reload the page to try again.
+        </p>
+      ) : null}
       {rows === null ? (
         status ? (
           <p>Your positions are not loaded. Reload the page to try again.</p>

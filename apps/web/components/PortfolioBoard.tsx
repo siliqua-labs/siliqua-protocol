@@ -4,10 +4,12 @@ import { formatUsd, formatUtc } from "../lib/format";
 import {
   collectable,
   type Holding,
+  hasStake,
   idleCollectText,
   stage,
   totals,
 } from "../lib/holding";
+import type { Payout } from "../lib/payouts";
 import { formatUnitsText } from "../lib/tradeMath";
 import { GpuChip } from "./GpuChip";
 import styles from "./PortfolioBoard.module.css";
@@ -15,7 +17,11 @@ import { DataTable, ProbabilityBar } from "./primitives";
 import { StatusChip } from "./StatusChip";
 import ui from "./ui.module.css";
 
-export type Position = { market: Market; holding: Holding };
+export type Position = {
+  market: Market;
+  holding: Holding;
+  payout: Payout | undefined;
+};
 
 function nextEvent({ market, holding }: Position): string {
   if (holding.expired) return "Expired without settlement";
@@ -93,7 +99,7 @@ export function PortfolioBoard({
           </thead>
           <tbody>
             {sorted.map((p) => {
-              const { market, holding } = p;
+              const { market, holding, payout } = p;
               const can = collectable(holding);
               const label = market.indexLabel ?? "Market";
               return (
@@ -132,6 +138,9 @@ export function PortfolioBoard({
                           <b>NO</b> {fmt(holding.no)}
                         </span>
                       ) : null}
+                      {hasStake(holding) ? null : (
+                        <small className={styles.idle}>No stake left</small>
+                      )}
                     </div>
                   </td>
                   <td>
@@ -156,6 +165,11 @@ export function PortfolioBoard({
                       >
                         Refund {fmt(holding.yes + holding.no)}
                       </button>
+                    ) : payout ? (
+                      <span className={styles.paid}>
+                        {payout.kind === "claimed" ? "Claimed" : "Refunded"}{" "}
+                        {fmt(BigInt(payout.amount))}
+                      </span>
                     ) : (
                       <span className={styles.idle}>
                         {idleCollectText(holding)}

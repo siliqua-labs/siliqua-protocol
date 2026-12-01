@@ -83,8 +83,9 @@ export async function getNarratives(): Promise<NarrativesResponse> {
 // labelled sample data, same rule as the index pages.
 async function liveMarkets() {
   const chain = marketChainConfig();
-  if (!process.env.API_BASE_URL || !chain) return null;
-  return { chain, decimals: await tokenDecimals(chain) };
+  const apiUrl = process.env.API_BASE_URL;
+  if (!apiUrl || !chain) return null;
+  return { chain, apiUrl, decimals: await tokenDecimals(chain) };
 }
 
 export async function getMarkets(): Promise<MarketsResponse> {
@@ -102,7 +103,8 @@ export async function getMarkets(): Promise<MarketsResponse> {
 /** Real markets plus the chain settings the portfolio needs, or sample when markets are not live. */
 export async function getPortfolioData(): Promise<
   | { isSample: true }
-  | { isSample: false; markets: Market[]; config: LiveConfig }
+  // apiUrl goes to the browser, which asks for the connected wallet's payouts.
+  | { isSample: false; markets: Market[]; config: LiveConfig; apiUrl: string }
 > {
   const live = await liveMarkets();
   if (!live) return { isSample: true };
@@ -114,6 +116,7 @@ export async function getPortfolioData(): Promise<
     markets: body.markets.map((m) => toMarket(m, live.decimals, now)),
     // The portfolio never uses the fee; it comes from the first market only to fill the type.
     config: liveConfig(live.chain, live.decimals, body.markets[0]?.feeBps ?? 0),
+    apiUrl: live.apiUrl,
   };
 }
 

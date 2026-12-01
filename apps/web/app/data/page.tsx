@@ -17,6 +17,10 @@ const ROUTES = [
   ["GET /v1/narratives", "Daily CMI shares and the top posts by credibility."],
   ["GET /v1/markets", "Markets read from the factory contract."],
   ["GET /v1/markets/{address}", "One market by contract address."],
+  [
+    "GET /v1/accounts/{address}/payouts",
+    "Claims and refunds paid to one wallet.",
+  ],
   ["GET /v1/oracle", "Operators, recent slots and rejected reports."],
 ] as const;
 

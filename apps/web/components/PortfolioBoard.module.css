@@ -143,6 +143,11 @@
   color: var(--dim);
 }
 
+.paid {
+  font-size: 13px;
+  color: var(--up);
+}
+
 @media (max-width: 860px) {
   .summary {
     grid-template-columns: 1fr 1fr;
