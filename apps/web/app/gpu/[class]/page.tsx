@@ -54,15 +54,16 @@ ${JSON.stringify(
 )}`;
   return (
     <div className={ui.page}>
-      <Link className="label" href="/">
-        ← Indexes
+      <Link className={ui.back} href="/">
+        <span aria-hidden="true">←</span>
+        Back to indexes
       </Link>
       {d.isSample && (
         <p className="label" style={{ marginTop: 20 }}>
           <SampleTag />
         </p>
       )}
-      <h1>
+      <h1 style={{ marginTop: 28 }}>
         {i.indexId}
         <span style={{ color: "var(--em)" }}>.</span>
       </h1>
