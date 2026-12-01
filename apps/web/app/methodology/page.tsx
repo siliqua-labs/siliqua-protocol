@@ -22,22 +22,22 @@ const GUIDE = [
   {
     key: "source",
     title: "Source prices",
-    text: "Each burgundy chip is one GPU price source. Its stream flows into the crystal, the index: the median of the prices that pass.",
+    text: "Each burgundy stud on the upper left rim is one GPU price source that passes. The index is the median of those prices.",
   },
   {
     key: "outlier",
     title: "Filtered outliers",
-    text: "An amber stream is a price too far from the median. It stops at the glass bubble, the outlier bound, and is not counted.",
+    text: "A black stud is a price farther from the median than the outlier bound. It is dropped and not counted.",
   },
   {
     key: "operator",
     title: "3 operators",
-    text: "The three rings around the crystal. Each operator signs its own value, and the contract stores the median.",
+    text: "The three buttons on the lower rim. Each operator signs its own value, and the contract stores the median.",
   },
   {
     key: "narrative",
     title: "Narrative ring (CMI)",
-    text: "The outer ring is a separate index: five narratives plus OTHER, always 10,000 bps in total.",
+    text: "The segmented arc on the lower right is a separate index: five narratives plus OTHER, always 10,000 bps in total.",
   },
 ];
 
@@ -107,7 +107,7 @@ export default async function MethodologyPage() {
             </p>
             <ThreeScene
               kind="method"
-              label="Schematic: price sources orbit an index core and stream samples into it, outliers are stopped at the bound, three rings stand for the operators, and a segmented ring shows the narrative split"
+              label="Schematic: a layered circular instrument. Source studs on its rim mark valid prices and outliers, a stepped lens leads to the median, three buttons stand for the operators and a segmented arc shows the narrative split"
               className={styles.scene}
               fallback={<MethodArt step="filter" />}
             />
