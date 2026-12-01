@@ -1,5 +1,6 @@
 from price_collectors.providers import (
     akash,
+    cloudrift,
     hyperstack,
     lambda_labs,
     nebius,
@@ -27,5 +28,6 @@ PROVIDERS = tuple(
         salad,
         verda,
         nebius,
+        cloudrift,
     )
 )

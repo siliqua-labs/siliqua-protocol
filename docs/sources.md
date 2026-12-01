@@ -15,6 +15,8 @@ None of the first-party candidates has a clear written permission to store price
 
 Owner decision 2026-11-27: the risk of using Vast.ai, RunPod, Hyperstack, Verda and Nebius prices in GRI is accepted for the testnet and mainnet. This replaces the testnet-only acceptance of 2026-11-26 and the "internal testing only" notes below. It is not a permission: the terms as described here are unchanged and there is no written agreement. TensorDock is not covered and stays off.
 
+Owner decision 2026-12-01: the same risk is accepted for CloudRift, for RTX 4090 only. It is not a permission either; see the CloudRift section.
+
 | Provider | API for prices | Key | Rate limit | Terms on index or republish | Status |
 | --- | --- | --- | --- | --- | --- |
 | Vast.ai | Yes, offers search | Required | Not found | Prohibits building an index or market-data product without a written agreement | Blocked by terms |
@@ -28,6 +30,7 @@ Owner decision 2026-11-27: the risk of using Vast.ai, RunPod, Hyperstack, Verda 
 | Texel | `GET /gpus` lists open GPU ids only, no prices; prices only on the marketplace web page | Not needed for `/gpus` | Not found | No terms page found | No price API; scraping needs owner decision |
 | Verda | Yes, `GET /v1/instance-types`, public without a key | Not needed | 500/min per project (authenticated); none stated for open endpoints | Clauses 1 to 8.4 do not bar automated reads or index use; clause 3.3 makes the pricing page their IP; AUP summary bars malicious scrapers and derivative works | Ask; internal testing only |
 | Nebius | Spot prices only (`/billing/v1alpha1/spot-price`, open); on-demand only on the public price page | Not needed | Not found | No clause on scraping or price data; clause 2.8 bars derivative works of the Platform | Ask; internal testing only |
+| CloudRift | No API used; public pricing page | Not needed | Not found | Bars automated access, data gathering tools and commercial use without written permission | Off by default; owner accepted the risk 2026-12-01 |
 | Vultr | Not read | Unknown | Unknown | Not read | Unverified, site refused automated reads |
 | getdeploying.com | Yes, aggregator | Bearer, paid | 3,000 per day | Derived products allowed, redistribution of raw data prohibited | Aggregator, not independent |
 | GPUPerHour | Yes, aggregator | Documented as none | Not stated | Programmatic access requires a license | Aggregator, owner conflict of interest |
@@ -167,6 +170,14 @@ The index is USD per GPU-hour. Providers differ, so the collector must normalize
 - API: no on-demand catalog. The spot-price REST API needs no key but gives preemptible prices only, which do not fit v1 (on-demand only).
 - Live read 2026-11-25 (one GET, HTTP 200, server-rendered, 280 KB): the table has the cells Item, vCPUs, RAM, Preemptible, On-demand per row. On-demand per GPU-hour: HGX B200 8.50, HGX H200 5.40, HGX H100 4.50. Rows with "Contact us" or "from $x" are not exact prices. No A100 is listed.
 - Collector (`nebius`): reads the table by its header and the three rows above, and fails on a layout change instead of guessing. Off unless `COLLECTOR_NEBIUS_ENABLED=true`. Internal testing until Nebius confirms index use in writing. The test fixture is the real table section of the page.
+
+## CloudRift
+
+- Page: https://www.cloudrift.ai/pricing , read 2026-12-01 (one GET, HTTP 200, server-rendered, 100 KB). `robots.txt` allows `/` and disallows `/api`, `/hackathon`, `/hackathon-submission` and `/demo-confirmed`.
+- Table: Model, On-Demand, 1 Month, 3 Month, VRAM, Rent or request. USD per GPU per hour. RTX 4090 24GB: 0.36 on demand.
+- Availability: the page says "A row offers Rent when a node is free right now and Request when none is" and "Rates update from live capacity." On 2026-12-01 the RTX 4090 row offered Rent; the H200, H100, B200 and A100 rows offered Request.
+- Terms: https://www.cloudrift.ai/terms (last updated October 19, 2026). The user undertakes "you will not access the Services through automated or non-human means", may not use "any data mining, robots, or similar data gathering and extraction tools", and content may not be reproduced, aggregated or "otherwise exploited for any commercial purpose" without prior written permission. Excerpts only; the whole text was not read.
+- Collector (`cloudrift`): reads the RTX 4090 row only and gives a quote only while the row offers Rent. It fails on a layout change instead of guessing. Off unless `COLLECTOR_CLOUDRIFT_ENABLED=true`.
 
 ## Vultr
 
