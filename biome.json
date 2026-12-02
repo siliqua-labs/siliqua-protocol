@@ -16,7 +16,8 @@
       "!**/*.md",
       "!**/tests/fixtures",
       "!test-vectors",
-      "!contracts/lib"
+      "!contracts/lib",
+      "!contracts/verify/*.json"
     ]
   },
   "formatter": { "indentStyle": "space", "indentWidth": 2 }

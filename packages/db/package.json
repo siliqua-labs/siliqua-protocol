@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "migrate": "node --env-file=../../.env src/main.ts",
+    "cutover": "node --env-file=../../.env src/cutover-main.ts",
     "test": "node --test src/",
     "typecheck": "tsc --noEmit"
   },
