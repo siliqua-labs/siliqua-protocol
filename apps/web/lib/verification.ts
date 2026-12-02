@@ -6,6 +6,35 @@ export type VerifierResult = { verifier: Verifier; result: Verification };
 
 const SOURCIFY = "https://sourcify.dev/server/v2/contract";
 
+// Blockscout answers server requests with a Cloudflare challenge (HTTP 403), so its status
+// cannot be read here. These mainnet contracts were checked by hand in the explorer on
+// 2026-12-02. A later market is not listed until someone verifies it there and adds it.
+const CONFIRMED_ON_BLOCKSCOUT = new Set(
+  [
+    "0xB42CeA618e0fF2B964ED7919aef71B4ac8CA4f35",
+    "0x7e5caD996B0c84EFD503A9D13BaD332e13CcdeAe",
+    "0x29e27243cB06441427d06bc3b5639496c9F6219c",
+    "0xF3696C79C40F8c3A2D1197CE8F9e0b64C04cE4Bd",
+    "0x4830f199b24F2b3261bc09eF8Fb875905a643421",
+    "0x12ef53b622a5e8ecee3f1ab5284aa9dd91781241",
+    "0x3fac2b83f4506f42e6937d335fac269956a26604",
+    "0x7b8fe1cab878147477c4873dd9bb3224216ab11f",
+    "0xaf83f568e2e5c0087596c8317cfb81306bd9738b",
+  ].map((address) => address.toLowerCase()),
+);
+
+/** A check that could not be read falls back to the hand-confirmed list; a real answer wins. */
+export function blockscoutWithConfirmed(
+  result: Verification,
+  chainEnv: "testnet" | "mainnet",
+  address: string,
+): Verification {
+  const confirmed =
+    chainEnv === "mainnet" &&
+    CONFIRMED_ON_BLOCKSCOUT.has(address.toLowerCase());
+  return result === "unknown" && confirmed ? "verified" : result;
+}
+
 /** Sourcify answers 404, or 200 with a null match, for a contract it has never verified. */
 export function sourcifyResult(
   status: number,
@@ -70,7 +99,10 @@ export async function verificationFor(
   ]);
   return [
     { verifier: "Sourcify", result: sourcify },
-    { verifier: "Blockscout", result: blockscout },
+    {
+      verifier: "Blockscout",
+      result: blockscoutWithConfirmed(blockscout, chainEnv, address),
+    },
   ];
 }
 

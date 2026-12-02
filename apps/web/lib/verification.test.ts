@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   blockscoutResult,
+  blockscoutWithConfirmed,
   describeVerification,
   sourcifyResult,
 } from "./verification.ts";
@@ -55,5 +56,33 @@ test("the line names every place the source is verified", () => {
       { verifier: "Blockscout", result: "unknown" },
     ]),
     "unknown, check the explorer",
+  );
+});
+
+test("a Blockscout check that cannot be read uses the hand-confirmed list on mainnet only", () => {
+  const factory = "0xF3696C79C40F8c3A2D1197CE8F9e0b64C04cE4Bd";
+  assert.equal(
+    blockscoutWithConfirmed("unknown", "mainnet", factory.toLowerCase()),
+    "verified",
+  );
+  assert.equal(
+    blockscoutWithConfirmed("unknown", "testnet", factory),
+    "unknown",
+  );
+  assert.equal(
+    blockscoutWithConfirmed(
+      "unknown",
+      "mainnet",
+      "0x0000000000000000000000000000000000000001",
+    ),
+    "unknown",
+  );
+  assert.equal(
+    blockscoutWithConfirmed("not verified", "mainnet", factory),
+    "not verified",
+  );
+  assert.equal(
+    blockscoutWithConfirmed("partial", "mainnet", factory),
+    "partial",
   );
 });
