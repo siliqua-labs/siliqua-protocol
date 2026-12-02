@@ -48,7 +48,7 @@ const ROADMAP = [
     "Compute Mindshare Index",
     "Gate: 500-post labeled test set documented",
   ],
-  ["markets", "Markets", "Gate: legal review and contract audit"],
+  ["markets", "Markets", "Live on Robinhood Chain"],
 ] as const;
 
 function Layer({ index }: { index: number }) {

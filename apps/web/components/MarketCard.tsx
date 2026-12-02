@@ -50,9 +50,7 @@ export function MarketCard({
       {detailed ? (
         <>
           {notLive ? (
-            <div className={ui.pill}>
-              NOT LIVE · Opens after legal review and contract audit
-            </div>
+            <div className={ui.pill}>NOT LIVE · Sample data</div>
           ) : null}
           <div className={ui.notice}>
             <span className="label">Resolution criteria</span>

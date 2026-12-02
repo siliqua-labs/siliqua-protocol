@@ -50,11 +50,12 @@ export default async function MarketsPage() {
         {isSample ? (
           <Notice>
             <h2 style={{ fontSize: "clamp(28px, 5vw, 44px)" }}>
-              Markets are not live<span style={{ color: "var(--em)" }}>.</span>
+              Markets are unavailable
+              <span style={{ color: "var(--em)" }}>.</span>
             </h2>
             <p style={{ margin: "12px 0 0", color: "var(--tx)" }}>
-              They open only after legal review and a contract audit. Everything
-              below is sample data.
+              The live markets could not be loaded. Everything below is sample
+              data.
             </p>
           </Notice>
         ) : null}

@@ -9,8 +9,6 @@ export const metadata: Metadata = {
     "How to read the Siliqua indexes, trade a market and verify an oracle value.",
 };
 
-const REPO = "https://github.com/siliqua-labs/siliqua-protocol";
-
 const SECTIONS = [
   ["indexes", "The two indexes"],
   ["market", "Use a market"],
@@ -146,13 +144,7 @@ twap(indexId, from, to)         // (value, usedSlots, staleSlots)`}</code>
       <p style={{ marginTop: 16 }}>
         A slot without a finalized value is stale, so set your own staleness
         limit. A new oracle version is a new address, not an upgrade. Contract
-        address: <Link href="/oracle">Oracle</Link>. A consumer example is in{" "}
-        <a
-          href={`${REPO}/blob/main/contracts/src/examples/GpuRentConsumer.sol`}
-        >
-          GpuRentConsumer.sol
-        </a>
-        .
+        address: <Link href="/oracle">Oracle</Link>.
       </p>
 
       <h3 id="verify">Verify a value</h3>
@@ -183,19 +175,9 @@ twap(indexId, from, to)         // (value, usedSlots, staleSlots)`}</code>
           <Link href="/faq">FAQ</Link>
         </li>
         <li>
-          <a href={`${REPO}/blob/main/docs/spec/oracle-v1.md`}>
-            Oracle specification
-          </a>
-        </li>
-        <li>
-          <a href={`${REPO}/blob/main/docs/spec/market-v1.md`}>
-            Market specification
-          </a>
-        </li>
-        <li>
-          <a href={`${REPO}/blob/main/contracts/announcement.md`}>
-            Contract addresses and trust boundaries
-          </a>
+          <Link href="/methodology">Methodology</Link> and{" "}
+          <Link href="/oracle">Oracle</Link>: rules, contract addresses and
+          trust boundaries
         </li>
       </ul>
     </div>
