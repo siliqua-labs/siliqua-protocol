@@ -79,7 +79,7 @@ export function MethodPipeline({ version }: { version: string }) {
         ))}
       </ol>
       <div className={styles.limits} data-block>
-        <p className="label">v{version} DRAFT · WHAT V1 IS, AND IS NOT</p>
+        <p className="label">v{version} · WHAT V1 IS, AND IS NOT</p>
         <ul>
           {LIMITS.map(({ tag, icon, text }, i) => (
             <li key={text} style={{ "--i": i } as CSSProperties}>

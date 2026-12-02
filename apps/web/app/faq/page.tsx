@@ -6,7 +6,7 @@ import ui from "../../components/ui.module.css";
 export const metadata: Metadata = {
   title: "FAQ",
   description:
-    "Common questions about the Siliqua indexes, oracle and testnet markets.",
+    "Common questions about the Siliqua indexes, oracle and markets.",
 };
 
 const GROUPS: [string, [string, ReactNode][]][] = [
@@ -19,11 +19,11 @@ const GROUPS: [string, [string, ReactNode][]][] = [
       ],
       [
         "Is it live?",
-        "It runs on Robinhood Chain Testnet only. The contracts are not audited and mainnet is not deployed.",
+        "Yes. The oracle and the weekly markets run on Robinhood Chain.",
       ],
       [
         "Do the tokens have value?",
-        "No. Markets use test tUSDG, which has no monetary value.",
+        "Yes. Markets use USDG, so a stake can be lost. Only put in what you can afford to lose.",
       ],
     ],
   ],
@@ -72,7 +72,7 @@ const GROUPS: [string, [string, ReactNode][]][] = [
       ],
       [
         "Is there a limit per wallet?",
-        "Yes, a cap per address per market across both sides, 1,000 tUSDG in the current template. Using more addresses gets around it, so it is not a guarantee.",
+        "Yes, a cap per address per market across both sides, 20 USDG in the current template. Using more addresses gets around it, so it is not a guarantee.",
       ],
       [
         "Can the team change or pause a market?",

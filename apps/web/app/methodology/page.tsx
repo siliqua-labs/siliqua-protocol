@@ -94,7 +94,7 @@ export default async function MethodologyPage() {
             </h1>
             <p>
               <StatusChip status={isSample ? "NOT_LIVE" : "RUNNING"} /> &nbsp;{" "}
-              <span className={ui.tag}>v{METHODOLOGY_VERSION} DRAFT</span>{" "}
+              <span className={ui.tag}>v{METHODOLOGY_VERSION} </span>{" "}
               &nbsp;Published rules, sources and weights. Raw inputs are
               published only where source terms allow it, so not every value can
               be recomputed from public data.
@@ -146,11 +146,11 @@ export default async function MethodologyPage() {
             <tbody>
               <tr>
                 <td data-cell="Version">
-                  <span>v{METHODOLOGY_VERSION} DRAFT</span>
+                  <span>v{METHODOLOGY_VERSION} </span>
                 </td>
                 <td data-cell="Date">2026-11-21</td>
                 <td data-cell="Status">
-                  <span data-status="Draft">Draft</span>
+                  <span data-status="Published">Published</span>
                 </td>
                 <td data-cell="Change">
                   <p className={styles.change}>
@@ -160,7 +160,7 @@ export default async function MethodologyPage() {
               </tr>
               <tr>
                 <td data-cell="Version">
-                  <span>v{METHODOLOGY_VERSION} DRAFT</span>
+                  <span>v{METHODOLOGY_VERSION} </span>
                 </td>
                 <td data-cell="Date">2026-11-26</td>
                 <td data-cell="Status">
@@ -169,7 +169,7 @@ export default async function MethodologyPage() {
                 <td data-cell="Change">
                   <p className={styles.change}>
                     GRI combines the filtered sources by median instead of mean.
-                    Applied on testnet without the 14-day notice.
+                    Applied before mainnet, without the 14-day notice.
                   </p>
                 </td>
               </tr>

@@ -33,12 +33,10 @@ export default function WhitepaperPage() {
       </h1>
       <p style={{ marginTop: 20 }}>
         Open indexes of GPU rent and compute narratives, and a weekly prediction
-        market on the rent index. Draft of 26 November 2026.
+        market on the rent index. Updated 2 December 2026.
       </p>
       <Notice>
-        Draft text. It describes a testnet system that is not audited and has
-        not had legal review. It is not an offer, and not investment, legal or
-        tax advice.
+        It is not an offer, and not investment, legal or tax advice.
       </Notice>
 
       <nav aria-label="Contents" className={ui.toc}>
@@ -192,15 +190,14 @@ export default function WhitepaperPage() {
 
       <h3 id="governance">Administration</h3>
       <p>
-        On mainnet, the operator allowlist and the parameters are meant to be
-        held by a 2 of 3 multisig behind a 1 hour timelock. The multisig can
-        pause buying and remove an operator without that delay, and it can
-        change the delay through the timelock. A change to the operator
-        allowlist or to oracle parameters also applies to markets that are
-        already running. Mainnet is not deployed; on testnet a single key holds
-        the admin roles. A pause stops buying only and never blocks claims or
-        refunds. Contracts are not upgradeable: a new version is a new
-        deployment. A new methodology version needs 14 days of notice.
+        The operator allowlist and the parameters are held by a 2 of 3 multisig
+        behind a 1 hour timelock. The multisig can pause buying and remove an
+        operator without that delay, and it can change the delay through the
+        timelock. A change to the operator allowlist or to oracle parameters
+        also applies to markets that are already running. A pause stops buying
+        only and never blocks claims or refunds. Contracts are not upgradeable:
+        a new version is a new deployment. A new methodology version needs 14
+        days of notice.
       </p>
 
       <h3 id="limits">Limitations and risks</h3>
@@ -227,14 +224,13 @@ export default function WhitepaperPage() {
           The per-address cap and the operator betting ban can be bypassed with
           more addresses.
         </li>
-        <li>Smart contracts can have bugs, and these have not been audited.</li>
+        <li>Smart contracts can have bugs.</li>
         <li>Prediction markets may be restricted where you live.</li>
       </ul>
 
       <h3 id="status">Status</h3>
       <p>
-        The indexes, oracle and markets run on Robinhood Chain Testnet (chain ID
-        46630). A contract audit and a legal review are required before mainnet.
+        The indexes, oracle and markets run on Robinhood Chain (chain ID 4663).
         Detail: <Link href="/methodology">Methodology</Link>,{" "}
         <Link href="/oracle">Oracle</Link>, <Link href="/docs">Docs</Link>.
       </p>

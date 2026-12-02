@@ -9,7 +9,7 @@ export type MarketStatus =
   | "SETTLED"
   | "VOID"
   | "NOT_LIVE";
-// RUNNING is a roadmap phase that works on the testnet but has not passed its gate yet.
+// RUNNING is a roadmap phase that is live but has not passed its gate yet.
 export type ChipStatus = IndexStatus | MarketStatus | "RUNNING";
 
 export type IndexSnapshot = {

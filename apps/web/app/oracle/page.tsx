@@ -64,8 +64,9 @@ export default async function OraclePage() {
           </li>
           <li>No stake and no slashing in v1.</li>
           <li>
-            On testnet a single admin key manages the operator allowlist. On
-            mainnet a multisig will manage it.
+            A timelock with a 1 hour delay manages the operator allowlist. A 2
+            of 3 Safe is its only proposer and executor, and can pause buying or
+            remove an operator without the delay.
           </li>
           <li>
             Operators may not bet in markets they report on, and their wallets

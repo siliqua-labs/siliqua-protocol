@@ -27,7 +27,7 @@ const chips: Record<ChipStatus, { mark: string; label: string }> = {
   VOID: { mark: "■", label: "Void" },
   RUNNING: {
     mark: "◐",
-    label: "Running on testnet",
+    label: "Running",
   },
   NOT_LIVE: {
     mark: "○",

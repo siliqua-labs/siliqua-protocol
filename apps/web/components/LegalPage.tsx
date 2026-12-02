@@ -18,8 +18,7 @@ export function LegalPage({
       </h1>
       <div style={{ marginTop: 24 }}>
         <Notice>
-          Draft text. It has not been reviewed by counsel and is not legal
-          advice.
+          This text is not legal advice.
         </Notice>
       </div>
       {sections.map((s, i) => (

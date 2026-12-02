@@ -6,7 +6,7 @@ import ui from "../../components/ui.module.css";
 export const metadata: Metadata = {
   title: "Docs",
   description:
-    "How to read the Siliqua indexes, trade a testnet market and verify an oracle value.",
+    "How to read the Siliqua indexes, trade a market and verify an oracle value.",
 };
 
 const REPO = "https://github.com/siliqua-labs/siliqua-protocol";
@@ -34,9 +34,8 @@ export default function DocsPage() {
         How to read the indexes, use a market and check the numbers yourself.
       </p>
       <Notice>
-        Siliqua runs on Robinhood Chain Testnet (chain ID 46630). Test tokens
-        have no value. The contracts are not audited and mainnet is not
-        deployed.
+        Siliqua runs on Robinhood Chain (chain ID 4663). Markets use USDG, and a
+        stake can be lost, so only put in what you can afford to lose.
       </Notice>
 
       <nav aria-label="On this page" className={ui.toc}>
@@ -75,18 +74,13 @@ export default function DocsPage() {
       <ol className={ui.list}>
         <li>
           Install a browser wallet. Connect it with the button in the header and
-          accept the switch to Robinhood Chain Testnet.
+          accept the switch to Robinhood Chain.
         </li>
         <li>
-          Get a little testnet ETH for gas from the{" "}
-          <a href="https://faucet.testnet.chain.robinhood.com/">
-            Robinhood Chain faucet
-          </a>
-          .
+          Keep a little ETH in the wallet for gas, and some USDG to buy with.
         </li>
         <li>
-          Open a market on <Link href="/markets">Markets</Link>. In the ticket,
-          use the button that gives free test tUSDG if your balance is empty.
+          Open a market on <Link href="/markets">Markets</Link>.
         </li>
         <li>
           Choose YES or NO, enter an amount and buy. A first buy asks for two
@@ -98,7 +92,7 @@ export default function DocsPage() {
         </li>
       </ol>
       <p>
-        Each address has a cap per market across both sides (1,000 tUSDG in the
+        Each address has a cap per market across both sides (20 USDG in the
         current template). The estimated payout in the ticket changes as the
         pools change. The final payout is known only at settlement.
       </p>
@@ -200,7 +194,7 @@ twap(indexId, from, to)         // (value, usedSlots, staleSlots)`}</code>
         </li>
         <li>
           <a href={`${REPO}/blob/main/contracts/announcement.md`}>
-            Testnet contract addresses and trust boundaries
+            Contract addresses and trust boundaries
           </a>
         </li>
       </ul>

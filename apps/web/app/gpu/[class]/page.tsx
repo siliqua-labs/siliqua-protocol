@@ -78,7 +78,7 @@ export default async function GpuPage({ params }: { params: Promise<Params> }) {
       </div>
       <p style={{ marginTop: 16 }}>
         <StatusChip status={i.status} /> &nbsp; Updated {formatUtc(i.updatedAt)}{" "}
-        · Methodology v{d.methodologyVersion} DRAFT
+        · Methodology v{d.methodologyVersion}
       </p>
       {i.status === "STALE" && (
         <Notice>
