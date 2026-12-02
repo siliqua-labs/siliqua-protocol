@@ -26,7 +26,7 @@ import { StatusText } from "./StatusText";
 import ui from "./ui.module.css";
 
 const CLOSED_TEXT = "Betting is closed for this market.";
-const QUICK_AMOUNTS = ["1", "10", "50", "100"];
+const QUICK_AMOUNTS = ["1", "5", "10", "15", "20"];
 
 async function readOpen(
   client: Awaited<ReturnType<typeof walletClients>>["publicClient"],
@@ -147,15 +147,17 @@ export function LiveTicket({
   let blocker: string | null = null;
   if (stake === null) {
     blocker = `Enter an amount with up to ${config.decimals} decimals.`;
-  } else if (position) {
-    if (!position.open) blocker = CLOSED_TEXT;
-    else if (position.paused) blocker = "Buying is paused.";
-    else if (stake > room) {
-      blocker = `Over your remaining cap of ${formatUnitsText(room, config.decimals)} ${symbol}.`;
-    } else if (stake > position.balance) {
-      blocker = `Not enough ${symbol}. Your balance is ${formatUnitsText(position.balance, config.decimals)}.`;
-    }
+  } else if (position && !position.open) {
+    blocker = CLOSED_TEXT;
+  } else if (position?.paused) {
+    blocker = "Buying is paused.";
+  } else if (stake > room) {
+    blocker = `Over your remaining cap of ${formatUnitsText(room, config.decimals)} ${symbol}.`;
+  } else if (position && stake > position.balance) {
+    blocker = `Not enough ${symbol}. Your balance is ${formatUnitsText(position.balance, config.decimals)}.`;
   }
+
+  const overCap = stake !== null && stake > room;
 
   async function buy() {
     if (!account || stake === null) return;
@@ -309,12 +311,15 @@ export function LiveTicket({
             autoComplete="off"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
-            aria-invalid={stake === null}
+            aria-invalid={stake === null || overCap}
           />
           <span>{symbol}</span>
         </div>
         <div className={styles.quick}>
-          {QUICK_AMOUNTS.map((quick) => (
+          {QUICK_AMOUNTS.filter((quick) => {
+            const value = parseStake(quick, config.decimals);
+            return value !== null && value <= room;
+          }).map((quick) => (
             <button
               key={quick}
               type="button"
@@ -334,6 +339,12 @@ export function LiveTicket({
             </button>
           ) : null}
         </div>
+        {overCap ? (
+          <p className={styles.blocker} role="alert">
+            Over the bet cap. You can put in at most {fmt(room)} {symbol} on
+            this market.
+          </p>
+        ) : null}
       </div>
 
       <div className={styles.receipt} data-side={side} aria-live="polite">
@@ -421,7 +432,7 @@ export function LiveTicket({
                 ? "Approve and buy"
                 : `Buy ${side}`}
         </button>
-        {account && blocker ? (
+        {account && blocker && !overCap ? (
           <p className={styles.blocker}>{blocker}</p>
         ) : null}
         <p className={ui.status} role="status">
