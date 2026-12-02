@@ -6,7 +6,7 @@
 
 _The price of a GPU hour, computed by published rules._
 
-[Website](https://siliqua.tech) &nbsp;·&nbsp; [X](https://x.com/SiliquaCompute) &nbsp;·&nbsp; [Contracts](contracts/announcement.md) &nbsp;·&nbsp; Status: **running on Robinhood Chain Testnet, not audited**
+[Website](https://siliqua.tech) &nbsp;·&nbsp; [X](https://x.com/SiliquaCompute) &nbsp;·&nbsp; [Contracts](contracts/announcement.md) &nbsp;·&nbsp; Status: **live on Robinhood Chain mainnet, contracts not audited**
 
 </div>
 
@@ -16,25 +16,25 @@ Siliqua computes two indexes and runs a weekly YES/NO market on top of the GPU r
 
 - **GRI (GPU Rent Index)** is the median on-demand rental price of a GPU class, in USD per GPU-hour, with 6 decimals. Classes: H100 80GB SXM, H200 SXM, B200, A100 80GB, RTX 4090 24GB. Signed values are stored on chain.
 - **CMI (compute narrative share)** is the share of social attention held by each compute narrative, from 0 to 10,000 bps. It is computed daily and served by the API. It is not published on chain.
-- **Market**: a weekly parimutuel market in test USDG. It closes 24 hours before a 24-hour TWAP window of the hourly GRI, and the TWAP settles it.
+- **Market**: a weekly parimutuel market in USDG. It closes 24 hours before a 24-hour TWAP window of the hourly GRI, and the TWAP settles it.
 
 Siliqua indexes are published data, not investment advice. Nothing here is a statement of fact about any provider, and no provider endorses it.
 
 ## Status
 
-Testnet only (chain ID 46630). Test tokens have no value. Mainnet is not deployed.
+Live on Robinhood Chain mainnet (chain ID 4663) since 2026-12-02. Markets use real USDG, with a bet cap of 20 USDG. The contracts have not had an external audit. The earlier testnet deployment (46630) is listed in [contracts/announcement.md](contracts/announcement.md).
 
-| Part                                     | State                                                                                                                                         |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Website (`apps/web`)                     | Live on Vercel: indexes, narratives, markets, portfolio, methodology, oracle, data, docs, whitepaper and FAQ pages. Wallet connect and buy on testnet. Claim and refund are built but not yet run: no market has settled |
-| API (`services/api`)                     | Live. Indexes, narratives, markets and oracle status, rate limited                                                                            |
-| Price collectors, index engine, watchdog | Running. A class is published only with at least 5 valid sources after the outlier filter; otherwise the hour is marked and not published     |
-| CMI                                      | Farcaster and Bluesky, keyword classifier. X is off. The 500-post evaluation of the classifier is not done                                    |
-| Oracle contract and 3 operator nodes     | Running on testnet                                                                                                                            |
-| Relayer, indexer, market keeper          | Running on testnet                                                                                                                            |
-| Market contracts and fee router          | Deployed on testnet                                                                                                                           |
-| Contract audit, legal review             | Not done. Both are gates before mainnet                                                                                                       |
-| Mainnet admin (multisig and timelock)    | Not built. One key stands in on testnet                                                                                                       |
+| Part                                     | State |
+| ---------------------------------------- | --- |
+| Website (`apps/web`)                     | Live on Vercel: indexes, narratives, markets, portfolio, methodology, oracle, data, docs, whitepaper and FAQ pages. Wallet connect and buy on mainnet. Claim and refund were run on testnet; no mainnet market has settled yet |
+| API (`services/api`)                     | Live. Indexes, narratives, markets and oracle status, rate limited |
+| Price collectors, index engine, watchdog | Running. A class is published only with at least 5 valid sources after the outlier filter; otherwise the hour is marked and not published |
+| CMI                                      | Farcaster and Bluesky, keyword classifier. X is off. The 500-post evaluation of the classifier is not done |
+| Oracle contract and 3 operator nodes     | Running on mainnet |
+| Relayer, indexer, market keeper          | Running on mainnet |
+| Market contracts and fee router          | Deployed on mainnet, source verified on Sourcify and Blockscout (markets after the first four are not verified automatically) |
+| Admin                                    | 2 of 3 Safe and a timelock with a 1 hour delay. The Safe pauses buying and removes an operator without the delay |
+| Contract audit                           | Not done |
 
 Addresses, deploy transactions, source verification status and trust boundaries are listed in [contracts/announcement.md](contracts/announcement.md). The methodology is still a draft: [GRI](docs/methodology/gri-v1.0.md) with its [amendments](docs/methodology/gri-v1.0-amendments.md) (GRI uses the median, not the mean in the original text), [CMI](docs/methodology/cmi-v1.0.md).
 
@@ -127,7 +127,7 @@ cd contracts && forge test
 - [Oracle spec](docs/spec/oracle-v1.md) and [market spec](docs/spec/market-v1.md)
 - [Reading GRI from a contract or the API](docs/consuming-the-index.md)
 - [Data sources and terms](docs/sources.md)
-- [Testnet deploy](docs/testnet-deploy.md) and [mainnet cutover checklist](docs/mainnet-cutover.md)
+- [Testnet deploy](docs/testnet-deploy.md), [testnet sign-off](docs/testnet-signoff.md) and [mainnet cutover checklist](docs/mainnet-cutover.md)
 
 ## Out of scope
 
