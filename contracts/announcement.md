@@ -86,7 +86,7 @@ Source verification:
 
 - SiliquaOracle, OracleRegistry, FeeRouter, MarketFactory and TimelockController: verified on Sourcify (creation and runtime code match). https://repo.sourcify.dev/4663/<address>
 - All five are also verified on Blockscout.
-- RangeMarket markets are created by the factory, so each one is verified separately. The first four are verified on Sourcify (creation and runtime code match): GRI-B200 0x12ef53b622a5e8ecee3f1ab5284aa9dd91781241, GRI-H100 0x3fac2b83f4506f42e6937d335fac269956a26604, GRI-A100 0x7b8fe1cab878147477c4873dd9bb3224216ab11f, GRI-4090 0xaf83f568e2e5c0087596c8317cfb81306bd9738b. Later markets are not verified automatically yet.
+- RangeMarket markets are created by the factory, so each one is verified separately. The first four are verified on Sourcify (creation and runtime code match) and on Blockscout: GRI-B200 0x12ef53b622a5e8ecee3f1ab5284aa9dd91781241, GRI-H100 0x3fac2b83f4506f42e6937d335fac269956a26604, GRI-A100 0x7b8fe1cab878147477c4873dd9bb3224216ab11f, GRI-4090 0xaf83f568e2e5c0087596c8317cfb81306bd9738b. Later markets are not verified automatically yet.
 
 Build settings: Solidity 0.8.28, EVM shanghai, optimizer 200 runs, bytecode hash none.
 
