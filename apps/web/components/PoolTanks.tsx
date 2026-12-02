@@ -6,6 +6,9 @@ import { ThreeScene } from "./three/ThreeScene";
 // Coins in the drawing. Together they stand for the whole pool.
 const COINS = 20;
 
+// What an empty market draws, so the table is not bare. It is an example, not data.
+const EXAMPLE = { yes: 60n, no: 40n };
+
 export function PoolTanks({
   yes,
   no,
@@ -22,7 +25,10 @@ export function PoolTanks({
   voided: boolean;
   winner?: Side;
 }) {
-  const plan = coinPlan(yes, no, COINS, voided, winner);
+  const empty = yes + no === 0n;
+  const plan = empty
+    ? coinPlan(EXAMPLE.yes, EXAMPLE.no, COINS, false)
+    : coinPlan(yes, no, COINS, voided, winner);
   const flows = plan.winners !== null;
   const phases: Side[] = winner ? [winner] : ["YES", "NO"];
   const outcomes = phases.map((side) => ({
@@ -32,7 +38,6 @@ export function PoolTanks({
         ? outcomeText(yes, no, feeBps, symbol)
         : outcomeText(no, yes, feeBps, symbol),
   }));
-  const empty = yes + no === 0n;
   const yesShown = yesPercent(yes, no);
   const percent = { YES: yesShown, NO: 100 - yesShown };
 
@@ -44,20 +49,25 @@ export function PoolTanks({
         className={styles.scene}
         label={
           empty
-            ? "An empty table for the YES and NO pools"
+            ? "An example of two coin stacks, YES 60 percent and NO 40 percent. No stakes are in this market yet."
             : `Two coin stacks: the YES pool holds ${percent.YES} percent and the NO pool ${percent.NO} percent. At settlement the losing stack moves to the winning stack, less the fee.`
         }
       />
       <p className={styles.names}>
         {(["YES", "NO"] as const).map((side) => (
           <b key={side} className={styles[side]}>
-            {side} {empty ? "empty" : `${percent[side]}%`}
+            {side} {empty ? "example" : `${percent[side]}%`}
           </b>
         ))}
         {flows ? <span>{feeBps / 100}% fee</span> : null}
       </p>
       <figcaption>
-        {voided ? (
+        {empty ? (
+          <p className={styles.outcome}>
+            No stakes yet. The drawing is an example of a 60/40 pool: the losing
+            stack moves to the winning stack, less the fee.
+          </p>
+        ) : voided ? (
           <p className={styles.outcome}>
             This market is void. Every stake is refunded.
           </p>
@@ -72,7 +82,7 @@ export function PoolTanks({
             </p>
           ))
         )}
-        {!voided && !winner ? (
+        {!empty && !voided && !winner ? (
           <span className={styles.note}>
             Stacks start at the current pools, then play each result. Later
             stakes change it.
