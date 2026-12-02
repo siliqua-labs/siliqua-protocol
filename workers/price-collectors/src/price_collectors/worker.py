@@ -24,12 +24,25 @@ def run_once(
     now: datetime,
     collector_version: str,
 ) -> list[CollectionResult]:
-    results = collect_enabled(providers, environ, client, now)
+    due = [p for p in providers if not _collected_recently(conn, p, now)]
+    results = collect_enabled(due, environ, client, now)
     observations = [o for result in results for o in result.observations]
     saved = save_observations(conn, observations, collector_version)
     failed = [r.provider for r in results if r.error is not None]
     log.info("run done: %d observations saved, failed providers: %s", saved, failed or "none")
     return results
+
+
+def _collected_recently(conn: psycopg.Connection, provider: Provider, now: datetime) -> bool:
+    if provider.min_interval is None:
+        return False
+    last = conn.execute(
+        "select max(observed_at) from price_observations where source_id = %s", (provider.name,)
+    ).fetchone()[0]
+    if last is None or now - last >= provider.min_interval:
+        return False
+    log.info("%s: collected at %s, next call after %s", provider.name, last, provider.min_interval)
+    return True
 
 
 def main(argv: Sequence[str]) -> None:

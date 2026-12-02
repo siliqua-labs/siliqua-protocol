@@ -1,7 +1,7 @@
 import logging
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import httpx
 
@@ -20,6 +20,8 @@ class Provider:
     api_key_env: str | None
     fetch: Callable[[httpx.Client, str | None], bytes]
     parse: Callable[[bytes, datetime], list[Observation]]
+    # For sources with a request quota: skip the run when the last stored observation is newer.
+    min_interval: timedelta | None = None
 
 
 @dataclass(frozen=True)

@@ -10,7 +10,7 @@ class is the median of its qualifying offers, in micro-USD per GPU-hour.
 
 import json
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 import httpx
@@ -37,6 +37,11 @@ CLASS_RULES = {
 # "Reliable" is not defined in PLAN B1. The docs use 0.99 in one example; 0.95 keeps most
 # verified offers so thin classes such as H100 SXM still have a sample. Owner to confirm.
 MIN_RELIABILITY = Decimal("0.95")
+
+# The API returned 429 from about 17:40 UTC until midnight on several days at one call per
+# 10 minutes (about 107 calls a day), so a daily quota is likely; the limit is undocumented.
+# Two calls per hour use about 48 and leave one retry per hour inside the GRI hour.
+MIN_INTERVAL = timedelta(minutes=30)
 
 log = logging.getLogger(__name__)
 
