@@ -183,6 +183,13 @@
   font-size: 15px;
 }
 
+/* The issuer's token icon, shown only for the real USDG. */
+.receipt .token {
+  margin-right: 6px;
+  border-radius: 50%;
+  vertical-align: -4px;
+}
+
 /* The payout as one bar: the stake, then what is won on top of it. */
 .meter {
   display: flex;

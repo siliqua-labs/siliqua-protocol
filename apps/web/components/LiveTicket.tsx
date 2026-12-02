@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import type { Address } from "viem";
 import { takesBets } from "../lib/holding";
@@ -356,7 +357,18 @@ export function LiveTicket({
               Estimated payout if {side} wins
             </span>
             <strong>
-              {fmt(estimate)} <small>{symbol}</small>
+              {fmt(estimate)}{" "}
+              {symbol === "USDG" ? (
+                <Image
+                  className={styles.token}
+                  src="/usdg.png"
+                  alt=""
+                  aria-hidden="true"
+                  width={24}
+                  height={24}
+                />
+              ) : null}
+              <small>{symbol}</small>
             </strong>
             <div className={styles.meter} aria-hidden="true">
               <i
