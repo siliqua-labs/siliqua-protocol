@@ -84,7 +84,6 @@ export function NarrativeShowcase({ bps }: { bps: Record<Narrative, number> }) {
           {ranked.map((name, i) => (
             <span
               key={name}
-              title={`${name} ${formatInt(share(name))} bps`}
               style={
                 {
                   flex: `${share(name)} 1 0`,

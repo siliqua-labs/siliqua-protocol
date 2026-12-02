@@ -28,7 +28,7 @@ export function WalletCard({
       </span>
       <div className={styles.identity}>
         <span className={styles.caption}>Connected wallet</span>
-        <b title={address}>{shortAddress(address)}</b>
+        <b>{shortAddress(address)}</b>
       </div>
       <dl className={styles.facts}>
         <div>
