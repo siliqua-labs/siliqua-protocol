@@ -1,6 +1,6 @@
 # Mainnet cutover checklist
 
-What changes when the same deployment moves from the testnet (46630) to Robinhood Chain mainnet (4663). Contract addresses are not looked up anywhere: they are the output of the mainnet deploy. Nothing here has been run. Steps that need the owner are marked.
+What changes when the same deployment moves from the testnet (46630) to Robinhood Chain mainnet (4663). Contract addresses are not looked up anywhere: they are the output of the mainnet deploy. The deploy ran on 2026-12-02; the addresses are in `contracts/announcement.md`. Steps that need the owner are marked.
 
 ## 1. Before the deploy
 
@@ -8,7 +8,7 @@ What changes when the same deployment moves from the testnet (46630) to Robinhoo
 - The Safe is `0x27cF1455E761eBcEbD8dd7354e16Ff36673fD11D` on 4663: SafeL2 1.5.0 (code hash matches `safe-global/safe-deployments`), threshold 2 of 3, no modules (checked 2026-11-27). Confirm the three owners before the deploy.
 - The deploy script creates the timelock: OpenZeppelin `TimelockController` v5.7.0, 1 hour delay (owner decision 2026-11-27), the Safe as only proposer, canceller and executor, no outside admin. An admin change is a `schedule` transaction, then an `execute` transaction an hour later. Pause and operator removal are immediate; unpause waits the hour. Clone with `git submodule update --init`.
 - Match the mainnet USDG address and the explorer URL against `docs.robinhood.com/chain`. `packages/chain` already marks them verified, from the contracts page and the mainnet RPC; the owner confirms that once more before the deploy (CLAUDE.md, chain decisions).
-- Fresh keys for the three operators, the relayer and the keeper. Do not reuse testnet keys.
+- Operators and keeper: the owner decided on 2026-12-02 to reuse the testnet addresses. The relayer key is new (the testnet one leaked). Check that each key derives the address registered on chain before starting the services.
 - Decide `FEE_BUYBACK`, `FEE_TREASURY` and `FEE_OPERATORS`. `FeeRouter` is immutable.
 
 ## 2. Deploy
@@ -38,7 +38,7 @@ The five addresses, the deploy blocks and the transaction hashes go into the MAI
 
 ## 3. Verify source
 
-Do all five contracts, then the first market, on Sourcify. Blockscout failed on contracts with immutables during the testnet deploy, so do not rely on it alone. The constructor arguments of a market are read from its public immutables. The testnet commands are in the git history of `contracts/announcement.md`.
+Do all five contracts, then the first market, on Sourcify. Blockscout failed on contracts with immutables during the testnet deploy, so do not rely on it alone. For manual verification, the standard JSON input files and the command for constructor arguments are in `contracts/verify/`. The testnet commands are in the git history of `contracts/announcement.md`.
 
 ## 4. Variables
 
@@ -60,7 +60,25 @@ The oracle address on the web is read from the factory, so there is no `ORACLE_A
 
 ## 5. Data
 
-Chain data (markets, oracle events, reports) is replaced at the cutover; index and price history is kept (`memory: testnet-mainnet-single-deployment`). Clear the chain tables before the indexer starts on the new chain, or it will mix testnet rows with mainnet rows. Set `INDEXER_START_BLOCK` first.
+Chain data (markets, oracle events, reports) is replaced at the cutover; index and price history is kept. Clear the chain tables before the indexer starts on the new chain, or it will mix testnet rows with mainnet rows. The deletion cannot be undone in the database.
+
+Do this after the deploy and before changing any variable in step 4:
+
+1. Stop the `api` service (it runs the indexer, relayer and keeper) and the three operator services.
+2. Count the rows. Nothing changes:
+
+   ```
+   pnpm --filter @siliqua/db cutover
+   ```
+
+3. Export and clear:
+
+   ```
+   pnpm --filter @siliqua/db cutover --apply
+   ```
+
+   It reads `SUPABASE_DATABASE_URL` from `.env` (another variable name can be given as an argument), writes one JSON lines file per table to `backups/testnet-chain-<time>/` (git-ignored; copy it somewhere safe), and empties the eleven chain tables in one transaction. It refuses when the indexer cursor is not for chain 46630, so it cannot clear mainnet data later.
+4. Set `INDEXER_START_BLOCK` and the other variables, then start the services.
 
 ## 6. What changes by itself
 
