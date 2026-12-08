@@ -67,7 +67,7 @@ def run_once(
                     client, api_key, read_after(conn, farcaster.PLATFORM, now, settings), budget
                 ),
             )
-            stored[farcaster.PLATFORM] = _save(conn, collected, settings)
+            stored[farcaster.PLATFORM] = _save(conn, collected, settings, now)
 
     if bluesky_session is not None:
         collected = _guarded(
@@ -76,7 +76,7 @@ def run_once(
                 bluesky_session, read_after(conn, bluesky.PLATFORM, now, settings)
             ),
         )
-        stored[bluesky.PLATFORM] = _save(conn, collected, settings)
+        stored[bluesky.PLATFORM] = _save(conn, collected, settings, now)
 
     store.refresh_platform_days(conn, day_start - timedelta(days=1))
     deleted = store.delete_expired(conn, now)
@@ -92,7 +92,20 @@ def _guarded(platform: str, collect) -> list[SocialPost]:
         return []
 
 
-def _save(conn: psycopg.Connection, posts: Sequence[SocialPost], settings: Settings) -> int:
+def drop_future_dated(posts: Sequence[SocialPost], now: datetime) -> list[SocialPost]:
+    """The author's client sets a post's time. Stored, a future one becomes the point the next run
+    reads from, and every real post before it is never collected.
+    """
+    kept = [post for post in posts if post.created_at <= now + OVERLAP]
+    if len(kept) < len(posts):
+        log.warning("dropped %d posts dated in the future", len(posts) - len(kept))
+    return kept
+
+
+def _save(
+    conn: psycopg.Connection, posts: Sequence[SocialPost], settings: Settings, now: datetime
+) -> int:
+    posts = drop_future_dated(posts, now)
     scored = [score_post(post, settings.entry_threshold_bps) for post in posts]
     kept = [s for s in scored if s is not None]
     if len(kept) < len(scored):

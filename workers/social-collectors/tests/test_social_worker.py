@@ -9,7 +9,8 @@ import psycopg
 import pytest
 from social_collectors import bluesky
 from social_collectors.config import ConfigError, load_settings
-from social_collectors.worker import is_enabled, run_once
+from social_collectors.post import SocialPost
+from social_collectors.worker import drop_future_dated, is_enabled, run_once
 
 DATABASE_URL = os.environ.get("DATABASE_URL")
 NOW = datetime.now(UTC).replace(microsecond=0)
@@ -116,3 +117,15 @@ def test_settings_reject_a_bad_interval():
         load_settings({"DATABASE_URL": "x", "SOCIAL_INTERVAL_SECONDS": "30"})
     with pytest.raises(ConfigError):
         load_settings({})
+
+
+def test_a_post_dated_in_the_future_is_not_stored():
+    def post(post_id, created_at):
+        return SocialPost("bluesky", post_id, "a", created_at, None, None, "gpu rental")
+
+    posts = [
+        post("past", NOW - timedelta(hours=1)),
+        post("clock skew", NOW + timedelta(minutes=1)),
+        post("future", NOW + timedelta(days=4)),
+    ]
+    assert [p.post_id for p in drop_future_dated(posts, NOW)] == ["past", "clock skew"]
