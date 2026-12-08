@@ -1,4 +1,4 @@
-"""The fixture is the recorded public pricing page (read 2026-11-23) with script, style and
+"""The fixture is the recorded public pricing page (read 2026-12-08) with script, style and
 svg removed."""
 
 from datetime import UTC, datetime
@@ -19,7 +19,9 @@ def parse(html: str):
 
 
 def row(name, vram, price, pcpus=24, ram=240):
-    return f"<tr><td>{name}</td><td>{vram}</td><td>{pcpus}</td><td>{ram}</td><td>${price}</td></tr>"
+    vendor, model = name.split(" ", 1)
+    cells = (vendor, model, vram, pcpus, ram, f"${price}")
+    return "<tr>" + "".join(f"<td>{cell}</td>" for cell in cells) + "</tr>"
 
 
 def page(*rows):
@@ -28,7 +30,7 @@ def page(*rows):
 
 def test_recorded_page_gives_the_four_sxm_classes():
     prices = {o.gpu_class: o.price_micro_usd for o in parse(PAGE)}
-    assert prices == {"h200": 3_990_000, "h100": 3_200_000, "a100": 1_600_000, "b200": 6_000_000}
+    assert prices == {"h200": 5_000_000, "h100": 3_840_000, "a100": 1_750_000, "b200": 7_000_000}
 
 
 def test_nvlink_and_pcie_variants_are_not_the_sku():
@@ -53,7 +55,7 @@ def test_missing_header_fails_clearly():
 
 def test_a_row_without_a_price_fails_clearly():
     html = page(
-        "<tr><td>NVIDIA B200</td><td>192</td><td>31</td><td>256</td><td>Contact us</td></tr>"
+        "<tr><td>NVIDIA</td><td>B200</td><td>192</td><td>31</td><td>256</td><td>Contact us</td></tr>"
     )
     with pytest.raises(ValueError, match="layout changed at row"):
         parse(html)

@@ -28,13 +28,18 @@ CLASS_BY_ROW = {
     ("NVIDIA B200", 192): "b200",
 }
 
-# The on-demand GPU table: a header of these five cells, then one five-cell row per GPU.
+# The on-demand GPU table as visible text: line breaks inside the header cells split them, and
+# each row is six tokens because the vendor and the model are separate.
 HEADER = [
-    "GPU Model",
-    "VRAM (GB)",
-    "Max pCPUs per GPU",
-    "Max RAM (GB) per GPU",
-    "Pricing Per Hour",
+    "GPU MODEL",
+    "VRAM",
+    "(GB)",
+    "Max pCPUs",
+    "per GPU",
+    "Max RAM",
+    "(GB) per GPU",
+    "Pricing",
+    "Per Hour",
 ]
 INTEGER = re.compile(r"^\d+$")
 PRICE = re.compile(r"^\$(\d+(?:\.\d+)?)$")
@@ -76,17 +81,18 @@ def _gpu_rows(tokens: list[str]) -> dict[tuple[str, int], Decimal]:
         raise ValueError("hyperstack pricing layout changed: on-demand GPU header not found")
     rows: dict[tuple[str, int], Decimal] = {}
     position = start + len(HEADER)
-    while position + 5 <= len(tokens):
-        name, vram, pcpus, ram, price = tokens[position : position + 5]
-        if not (name.startswith("NVIDIA") and INTEGER.match(vram)):
+    while position + 6 <= len(tokens):
+        vendor, model, vram, pcpus, ram, price = tokens[position : position + 6]
+        if not (vendor == "NVIDIA" and INTEGER.match(vram)):
             break
+        name = f"{vendor} {model}"
         if not (INTEGER.match(pcpus) and INTEGER.match(ram)) or PRICE.match(price) is None:
             raise ValueError(f"hyperstack pricing layout changed at row {name!r}")
         key = (name, int(vram))
         value = Decimal(PRICE.match(price).group(1))
         if rows.setdefault(key, value) != value:
             raise ValueError(f"hyperstack lists {key} at two different prices")
-        position += 5
+        position += 6
     if not rows:
         raise ValueError("hyperstack pricing layout changed: no GPU rows after the header")
     return rows
