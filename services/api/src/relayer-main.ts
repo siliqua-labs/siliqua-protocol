@@ -44,15 +44,13 @@ const log = {
   info: (fields: object, message: string) => emit("info", message, fields),
   warn: (fields: object, message: string) => emit("warn", message, fields),
 };
-const alerted = new Set<string>();
+const checked = new Set<string>();
 
 for (;;) {
   try {
     await relayOnce(pool, chain, config, log);
-    for (const slot of await unfinalizedSlots(pool, chain, config.now())) {
-      const key = `${slot.indexId}:${slot.timestamp}`;
-      if (alerted.has(key)) continue;
-      alerted.add(key);
+    const missing = await unfinalizedSlots(pool, chain, config.now(), checked);
+    for (const slot of missing) {
       emit("error", "slot not finalized after its late window", {
         indexId: slot.indexId,
         timestamp: String(slot.timestamp),

@@ -189,11 +189,11 @@ test("a relayed slot that the oracle did not finalize is reported after its wind
   const pool = fakePool(rows);
   await relayOnce(pool, chain, at(OPENS + STRAGGLER_GRACE_SECONDS), silent);
   assert.deepEqual(
-    await unfinalizedSlots(pool, chain, CLOSES),
+    await unfinalizedSlots(pool, chain, CLOSES, new Set()),
     [],
     "window still open",
   );
-  const missing = await unfinalizedSlots(pool, chain, CLOSES + 1);
+  const missing = await unfinalizedSlots(pool, chain, CLOSES + 1, new Set());
   assert.equal(missing.length, 1);
   assert.equal(missing[0]?.timestamp, BigInt(SLOT));
 });
@@ -203,5 +203,17 @@ test("a finalized slot raises no alert", async () => {
   const { chain } = fakeChain({ finalized: true });
   const pool = fakePool(rows);
   await relayOnce(pool, chain, at(OPENS + STRAGGLER_GRACE_SECONDS), silent);
-  assert.deepEqual(await unfinalizedSlots(pool, chain, CLOSES + 1), []);
+  let reads = 0;
+  const counting: OracleChain = {
+    ...chain,
+    slotFinalized: (indexId, timestamp) => {
+      reads += 1;
+      return chain.slotFinalized(indexId, timestamp);
+    },
+  };
+  const checked = new Set<string>();
+  for (const now of [CLOSES + 1, CLOSES + 31]) {
+    assert.deepEqual(await unfinalizedSlots(pool, counting, now, checked), []);
+  }
+  assert.equal(reads, 1, "a closed slot is read from the chain once");
 });

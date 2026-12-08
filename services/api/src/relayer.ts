@@ -131,12 +131,15 @@ export async function relayOnce(
 
 /**
  * Slots we relayed whose late window is over and that the oracle did not finalize. Returned so
- * the caller can raise an alert; the chain is the authority on what finalized.
+ * the caller can raise an alert; the chain is the authority on what finalized. A slot cannot
+ * change after its late window, so `checked` keeps each one to a single read and a single alert.
+ * Reading a day of slots again on every pass ran into the RPC rate limit.
  */
 export async function unfinalizedSlots(
   pool: Pool,
   chain: OracleChain,
   now: number,
+  checked: Set<string>,
   lookbackSeconds = 24 * 3600,
 ): Promise<Array<{ indexId: Hex; timestamp: bigint }>> {
   const relayed = await pool.query<{ index_id: Hex; slot_ts: string }>(
@@ -146,6 +149,8 @@ export async function unfinalizedSlots(
   );
   const missing = [];
   for (const row of relayed.rows) {
+    const key = `${row.index_id}:${row.slot_ts}`;
+    if (checked.has(key)) continue;
     const timestamp = BigInt(row.slot_ts);
     const period = await chain.indexPeriod(row.index_id);
     const closesAt = Number(timestamp) + period + LATE_WINDOW_SECONDS;
@@ -153,6 +158,7 @@ export async function unfinalizedSlots(
     if (!(await chain.slotFinalized(row.index_id, timestamp))) {
       missing.push({ indexId: row.index_id, timestamp });
     }
+    checked.add(key);
   }
   return missing;
 }
