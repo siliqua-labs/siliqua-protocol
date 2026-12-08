@@ -1,4 +1,3 @@
-import { Notice } from "./primitives";
 import ui from "./ui.module.css";
 
 export type LegalSection = { heading: string; paragraphs: string[] };
@@ -16,11 +15,6 @@ export function LegalPage({
         {title}
         <span style={{ color: "var(--em)" }}>.</span>
       </h1>
-      <div style={{ marginTop: 24 }}>
-        <Notice>
-          This text is not legal advice.
-        </Notice>
-      </div>
       {sections.map((s, i) => (
         <div key={s.heading}>
           <h3 style={{ margin: "32px 0 8px", fontSize: 18 }}>
