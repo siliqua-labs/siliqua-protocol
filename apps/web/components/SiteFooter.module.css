@@ -116,6 +116,11 @@
   color: #fff;
 }
 
+/* Takes no space while no token address is configured. */
+.token:not(:empty) {
+  margin: 0 12px 18px 0;
+}
+
 .footer .social {
   width: 40px;
   height: 40px;

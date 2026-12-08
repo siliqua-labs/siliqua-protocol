@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Logo } from "./Logo";
 import styles from "./SiteFooter.module.css";
+import { TokenAddress } from "./TokenAddress";
 import { XLink } from "./XLink";
 
 const columns = [
@@ -40,6 +41,9 @@ export function SiteFooter() {
             SILIQUA
           </Link>
           <p className={styles.tagline}>Onchain Wealth. With Discipline.</p>
+          <div className={styles.token}>
+            <TokenAddress onDark />
+          </div>
           <XLink className={styles.social} />
         </div>
         {columns.map(([title, items]) => (

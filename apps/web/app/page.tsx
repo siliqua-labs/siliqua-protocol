@@ -8,6 +8,7 @@ import { PhaseRoadmap } from "../components/PhaseRoadmap";
 import { ButtonLink, SampleTag } from "../components/primitives";
 import { Reveal } from "../components/Reveal";
 import { Tape } from "../components/Tape";
+import { TokenAddress } from "../components/TokenAddress";
 import { CoinFallback } from "../components/three/CoinFallback";
 import { ThreeScene } from "../components/three/ThreeScene";
 import ui from "../components/ui.module.css";
@@ -109,6 +110,9 @@ export default async function Home() {
               <br />
               of <i>compute.</i>
             </h1>
+            <div className={styles.token}>
+              <TokenAddress />
+            </div>
             <p style={{ marginTop: 24, fontSize: 18 }}>
               Indexes for GPU rental prices and compute narratives. GPU prices
               are published on-chain. Trade the price of a GPU hour.

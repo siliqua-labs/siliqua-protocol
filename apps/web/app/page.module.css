@@ -19,6 +19,10 @@ section.heroSection {
   align-items: center;
 }
 
+.token:not(:empty) {
+  margin-top: 20px;
+}
+
 .coin {
   position: absolute;
   inset: 0;
