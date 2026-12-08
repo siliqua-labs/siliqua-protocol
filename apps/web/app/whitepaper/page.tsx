@@ -36,7 +36,7 @@ export default function WhitepaperPage() {
         market on the rent index. Updated 2 December 2026.
       </p>
       <Notice>
-        It is not an offer, and not investment, legal or tax advice.
+        This paper is not an offer, and not investment, legal or tax advice.
       </Notice>
 
       <nav aria-label="Contents" className={ui.toc}>
