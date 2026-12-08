@@ -32,6 +32,12 @@ export type PassResult = {
   reorgedTo: bigint | null;
 };
 
+// A pass that did not fill its range reached the head. Waiting for a pass that finds no new
+// block would never pause on a chain with several blocks a second, and the RPC answers 429.
+export function caughtUp(pass: PassResult, maxRange: bigint): boolean {
+  return pass.to - pass.from + 1n < maxRange;
+}
+
 type State = { block_number: string; block_hash: Hex };
 
 const EVENT_TABLES = [

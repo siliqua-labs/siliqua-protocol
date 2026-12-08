@@ -7,7 +7,12 @@ import type { IndexedLog, MarketEvent, OracleEvent } from "./events.ts";
 
 type AnyEvent = OracleEvent | MarketEvent;
 
-import { type IndexerChain, type IndexerConfig, indexOnce } from "./indexer.ts";
+import {
+  caughtUp,
+  type IndexerChain,
+  type IndexerConfig,
+  indexOnce,
+} from "./indexer.ts";
 
 // Runs against a local Postgres in a private schema that is dropped afterwards:
 //   DATABASE_URL=postgresql://... node --test src/
@@ -403,4 +408,16 @@ test("a reorg removes market rows of the abandoned blocks", {
   await indexOnce(pool, chain, cfg, silent);
   assert.equal(await count("markets"), 1);
   assert.equal(await count("market_bets"), 0);
+});
+
+test("pauses once the head is reached and keeps going through a backlog", () => {
+  const pass = (from: bigint, to: bigint) => ({
+    from,
+    to,
+    events: 0,
+    reorgedTo: null,
+  });
+  assert.equal(caughtUp(pass(1n, 1000n), 1000n), false);
+  assert.equal(caughtUp(pass(1001n, 1047n), 1000n), true);
+  assert.equal(caughtUp(pass(1048n, 1047n), 1000n), true);
 });

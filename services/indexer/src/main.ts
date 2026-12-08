@@ -1,6 +1,6 @@
 import pg from "pg";
 import { oracleLogs } from "./chain.ts";
-import { indexOnce } from "./indexer.ts";
+import { caughtUp, indexOnce } from "./indexer.ts";
 
 function requireEnv(name: string): string {
   const value = process.env[name];
@@ -73,7 +73,7 @@ for (;;) {
     // Keep going while there is a backlog; sleep only once caught up.
     for (;;) {
       const pass = await indexOnce(pool, chain, config, log);
-      if (pass.to < pass.from) break;
+      if (caughtUp(pass, config.maxRange)) break;
     }
   } catch (error) {
     emit("error", "indexer pass failed", {
