@@ -38,8 +38,8 @@ export function NarrativeExplorer({ days }: { days: NarrativeDay[] }) {
           <NarrativeTreemap bps={day.bps} />
         ) : (
           <Notice>
-            ▲ STALE · Total raw weight was zero on this day. No CMI is published
-            for it.
+            ▲ STALE · Not enough data was collected for this day. No CMI is
+            published for it.
           </Notice>
         )}
       </div>
