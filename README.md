@@ -101,7 +101,7 @@ API_BASE_URL=http://127.0.0.1:8080 pnpm --filter @siliqua/web dev
 
 Without `API_BASE_URL` the pages show labelled sample data. Markets are live only when `CHAIN_ENV`, `RPC_URL` and `FACTORY_ADDRESS` are set as well.
 
-Providers are off by default. Set `COLLECTOR_<NAME>_ENABLED=true` and the key where one is needed. Several providers need written permission before their prices may feed a published index. Read [docs/sources.md](docs/sources.md) before enabling any of them.
+Providers are off by default. Set `COLLECTOR_<NAME>_ENABLED=true` and the key where one is needed. Several providers need written permission before their prices may feed a published index. Check each provider's terms before enabling it.
 
 Export a month and recompute it without a database (replace the month):
 
@@ -122,12 +122,8 @@ cd contracts && forge test
 
 ## Documents
 
-- [Developer brief](docs/brief/Siliqua%20Developer%20Brief.md)
-- [Implementation plan](docs/PLAN.md) and [roadmap](docs/ROADMAP.md)
 - [Oracle spec](docs/spec/oracle-v1.md) and [market spec](docs/spec/market-v1.md)
 - [Reading GRI from a contract or the API](docs/consuming-the-index.md)
-- [Data sources and terms](docs/sources.md)
-- [Testnet deploy](docs/testnet-deploy.md), [testnet sign-off](docs/testnet-signoff.md) and [mainnet cutover checklist](docs/mainnet-cutover.md)
 
 ## Out of scope
 

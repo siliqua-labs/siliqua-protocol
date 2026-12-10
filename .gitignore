@@ -16,9 +16,20 @@ broadcast/
 *.log
 .hypothesis/
 *.tsbuildinfo
-.claude/settings.local.json
+.claude/
+CLAUDE.md
 docs/references/
-.claude/skills/
 
 # teaser video sources and renders
 Video/
+
+# internal documents, kept locally and out of the public repository
+docs/brief/
+docs/PLAN.md
+docs/ROADMAP.md
+docs/progres.md
+docs/sources.md
+docs/deploy-railway.md
+docs/mainnet-cutover.md
+docs/testnet-deploy.md
+docs/testnet-signoff.md
