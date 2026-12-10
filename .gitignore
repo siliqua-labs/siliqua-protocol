@@ -18,6 +18,7 @@ broadcast/
 *.tsbuildinfo
 .claude/
 CLAUDE.md
+.githooks/
 docs/references/
 
 # teaser video sources and renders
