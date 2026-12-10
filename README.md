@@ -10,6 +10,14 @@ _The price of a GPU hour, computed by published rules._
 
 [Website](https://siliqua.tech) &nbsp;·&nbsp; [X](https://x.com/SiliquaCompute) &nbsp;·&nbsp; [Contracts](contracts/announcement.md) &nbsp;·&nbsp; Status: **live on Robinhood Chain mainnet, contracts not audited**
 
+### $SILQ contract address
+
+```
+0xa2025b907c4fef3f884fc915bef2d159c8e28943
+```
+
+<sub>Robinhood Chain (4663) &nbsp;·&nbsp; <a href="https://robinhoodchain.blockscout.com/token/0xa2025b907c4fef3f884fc915bef2d159c8e28943">View on Blockscout</a> &nbsp;·&nbsp; Check every character before you use it</sub>
+
 ![Indexes](https://img.shields.io/badge/Indexes-GRI_%C2%B7_CMI-6d001a)
 ![Chain](https://img.shields.io/badge/Chain-Robinhood_4663-1a1a1a)
 ![Runtime](https://img.shields.io/badge/Runtime-Next.js_%C2%B7_TypeScript_%C2%B7_Python-f6f2ec)

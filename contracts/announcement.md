@@ -36,6 +36,10 @@ https://robinhoodchain.blockscout.com/tx/0x6d531a0fbd59f24365c141fecc589be95c7db
 Token: USDG (6 decimals), the stablecoin the markets use. Not deployed by Siliqua.
 https://robinhoodchain.blockscout.com/address/0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168
 
+$SILQ: the Siliqua token (18 decimals). It is not part of this repository, and none of the contracts above reference it.
+0xa2025b907c4fef3f884fc915bef2d159c8e28943
+https://robinhoodchain.blockscout.com/token/0xa2025b907c4fef3f884fc915bef2d159c8e28943
+
 ### GOVERNANCE & TRUST BOUNDARIES
 
 Admin: TimelockController (OpenZeppelin v5.7.0) with a 1 hour delay. It is the oracle admin, the factory owner and the registry admin. The Safe is its only proposer, canceller and executor. An admin change is a schedule transaction, then an execute transaction an hour later.
