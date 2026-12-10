@@ -16,6 +16,9 @@ class Settings:
     window: timedelta
     source_max_age: timedelta
     alert_webhook_url: str | None
+    rpc_url: str | None
+    relayer_address: str | None
+    min_relayer_wei: int
 
 
 def _positive_int(environ: Mapping[str, str], name: str, default: int, minimum: int = 1) -> int:
@@ -44,4 +47,8 @@ def load_settings(environ: Mapping[str, str]) -> Settings:
             seconds=_positive_int(environ, "WATCHDOG_SOURCE_MAX_AGE_SECONDS", 1800)
         ),
         alert_webhook_url=environ.get("ALERT_WEBHOOK_URL") or None,
+        rpc_url=environ.get("RPC_URL") or None,
+        relayer_address=environ.get("RELAYER_ADDRESS") or None,
+        # 0.0025 ETH, about three days at the 0.0008 ETH a day measured on mainnet.
+        min_relayer_wei=_positive_int(environ, "WATCHDOG_MIN_RELAYER_WEI", 2_500_000_000_000_000),
     )

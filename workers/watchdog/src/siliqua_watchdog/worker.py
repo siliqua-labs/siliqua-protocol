@@ -10,6 +10,7 @@ from price_collectors.registry import PROVIDERS
 from price_collectors.runner import is_enabled
 
 from siliqua_watchdog.alert import AlertError, send_alert
+from siliqua_watchdog.chain import latest_slots, low_balance, stale_values
 from siliqua_watchdog.checks import Finding, coverage_gaps, stale_sources
 from siliqua_watchdog.config import Settings, load_settings
 from siliqua_watchdog.store import (
@@ -55,7 +56,14 @@ def main(argv: Sequence[str]) -> int:
         while True:
             started = time.monotonic()
             findings = run_checks(conn, settings, os.environ, datetime.now(UTC))
+            findings += stale_values(latest_slots(conn), datetime.now(UTC))
             conn.rollback()
+            if settings.rpc_url and settings.relayer_address:
+                findings += low_balance(
+                    client, settings.rpc_url, settings.relayer_address, settings.min_relayer_wei
+                )
+            else:
+                log.warning("RPC_URL or RELAYER_ADDRESS is not set; relayer balance not checked")
             for finding in findings:
                 log.error("%s", finding.message)
             if not findings:
