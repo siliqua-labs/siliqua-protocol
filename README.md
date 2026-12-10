@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/assets/banner.png" alt="Siliqua: the price of a GPU hour, recomputable by anyone" width="100%">
+
 # SILIQUA
 
 **On-chain compute indexes and a weekly prediction market**
@@ -7,6 +9,12 @@
 _The price of a GPU hour, computed by published rules._
 
 [Website](https://siliqua.tech) &nbsp;·&nbsp; [X](https://x.com/SiliquaCompute) &nbsp;·&nbsp; [Contracts](contracts/announcement.md) &nbsp;·&nbsp; Status: **live on Robinhood Chain mainnet, contracts not audited**
+
+![Indexes](https://img.shields.io/badge/Indexes-GRI_%C2%B7_CMI-6d001a)
+![Chain](https://img.shields.io/badge/Chain-Robinhood_4663-1a1a1a)
+![Runtime](https://img.shields.io/badge/Runtime-Next.js_%C2%B7_TypeScript_%C2%B7_Python-f6f2ec)
+![Contracts](https://img.shields.io/badge/Contracts-Solidity_%C2%B7_Foundry-1a1a1a)
+![Audit](https://img.shields.io/badge/Audit-not_done-a1500b)
 
 </div>
 
@@ -70,7 +78,7 @@ workers/watchdog           Coverage and freshness alerts
 contracts                  Solidity contracts and Foundry tests
 db/migrations              Plain SQL migrations
 test-vectors               Golden vectors shared by every consumer
-docs                       Brief, plan, specs, methodology, sources, runbooks
+docs                       Specs, methodology and the integration guide
 ```
 
 Stack: TypeScript (Next.js, Fastify, viem), Python 3.12, Postgres, Solidity with Foundry. Workspaces are pnpm for TypeScript and uv for Python.
