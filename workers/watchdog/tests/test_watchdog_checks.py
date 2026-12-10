@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
-from siliqua_watchdog.alert import send_alert
+from siliqua_watchdog.alert import AlertError, send_alert
 from siliqua_watchdog.checks import Finding, coverage_gaps, stale_sources
 from siliqua_watchdog.config import ConfigError, load_settings
 from siliqua_watchdog.worker import new_findings
@@ -67,7 +67,7 @@ def test_alert_posts_text_and_fails_on_error_status():
     with httpx.Client(transport=httpx.MockTransport(handler)) as client:
         send_alert(client, "https://example.test/hook", [Finding("k", "runpod stale")])
         assert "runpod stale" in seen[0]["text"]
-        with pytest.raises(httpx.HTTPStatusError):
+        with pytest.raises(AlertError, match="status 500"):
             send_alert(client, "https://example.test/hook", [Finding("k", "x")])
 
 

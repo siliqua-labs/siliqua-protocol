@@ -9,7 +9,7 @@ import psycopg
 from price_collectors.registry import PROVIDERS
 from price_collectors.runner import is_enabled
 
-from siliqua_watchdog.alert import send_alert
+from siliqua_watchdog.alert import AlertError, send_alert
 from siliqua_watchdog.checks import Finding, coverage_gaps, stale_sources
 from siliqua_watchdog.config import Settings, load_settings
 from siliqua_watchdog.store import (
@@ -64,10 +64,10 @@ def main(argv: Sequence[str]) -> int:
             if fresh and settings.alert_webhook_url:
                 try:
                     send_alert(client, settings.alert_webhook_url, fresh)
-                except httpx.HTTPError:
+                except AlertError as error:
                     # Keep the keys unsent so the next round tries again.
                     already_sent.difference_update(finding.key for finding in fresh)
-                    log.exception("alert delivery failed")
+                    log.error("alert delivery failed: %s", error)
             elif fresh:
                 log.warning("ALERT_WEBHOOK_URL is not set; findings are logged only")
             if once:
