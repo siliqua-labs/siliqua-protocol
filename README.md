@@ -34,7 +34,7 @@ Live on Robinhood Chain mainnet (chain ID 4663) since 2026-12-02. Markets use re
 
 | Part                                     | State |
 | ---------------------------------------- | --- |
-| Website (`apps/web`)                     | Live on Vercel: indexes, narratives, markets, portfolio, methodology, oracle, data, docs, whitepaper and FAQ pages. Wallet connect and buy on mainnet. Claim and refund were run on testnet; no mainnet market has settled yet |
+| Website (`apps/web`)                     | Live at [siliqua.tech](https://siliqua.tech): indexes, narratives, markets, portfolio, methodology, oracle, data, docs, whitepaper and FAQ pages. Wallet connect, buy and the refund of a void market on mainnet. No mainnet market has settled yet, so claim has been run on testnet only |
 | API (`services/api`)                     | Live. Indexes, narratives, markets and oracle status, rate limited |
 | Price collectors, index engine, watchdog | Running. A class is published only with at least 5 valid sources after the outlier filter; otherwise the hour is marked and not published |
 | CMI                                      | Farcaster and Bluesky, keyword classifier. X is off. The 500-post evaluation of the classifier is not done |
