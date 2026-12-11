@@ -22,6 +22,7 @@ API_KEY_ENV = None
 PAGE_URL = "https://nebius.com/prices"
 
 CLASS_BY_ROW = {
+    "NVIDIA HGX B300": "b300",
     "NVIDIA HGX B200": "b200",
     "NVIDIA HGX H200": "h200",
     "NVIDIA HGX H100": "h100",

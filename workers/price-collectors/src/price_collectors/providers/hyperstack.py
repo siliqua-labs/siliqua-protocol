@@ -26,6 +26,7 @@ CLASS_BY_ROW = {
     ("NVIDIA A100 SXM", 80): "a100",
     ("NVIDIA H200 SXM", 141): "h200",
     ("NVIDIA B200", 192): "b200",
+    ("NVIDIA B300", 288): "b300",
 }
 
 # The on-demand GPU table as visible text: line breaks inside the header cells split them, and

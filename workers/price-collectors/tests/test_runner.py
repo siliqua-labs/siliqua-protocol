@@ -37,7 +37,7 @@ def test_enabled_provider_returns_observations_and_sends_the_key():
     client = client_returning(httpx.Response(200, content=PAYLOAD), calls)
     [result] = collect_enabled(PROVIDERS, ENABLED, client, NOW)
     assert result.error is None
-    assert len(result.observations) == 5
+    assert len(result.observations) == 6
     assert calls[0].headers["Authorization"] == "Bearer test-key"
 
 

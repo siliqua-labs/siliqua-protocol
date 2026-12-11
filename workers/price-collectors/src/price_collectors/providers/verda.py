@@ -27,6 +27,7 @@ INSTANCE_TYPES_URL = "https://api.verda.com/v1/instance-types"
 
 GPU_CLASS_BY_NAME = {
     "B200 SXM6 180GB": "b200",
+    "B300 SXM6 268GB": "b300",
     "H200 SXM5 141GB": "h200",
     "H100 SXM5 80GB": "h100",
     "A100 SXM4 80GB": "a100",

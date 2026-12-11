@@ -24,6 +24,8 @@ GPU_CLASS_BY_ID = {
     "NVIDIA H100 80GB HBM3": "h100",
     "NVIDIA H200": "h200",
     "NVIDIA B200": "b200",
+    # The "PC" id is the same GPU at the same price; mapping both would count RunPod twice.
+    "NVIDIA B300 SXM6 AC": "b300",
     "NVIDIA A100-SXM4-80GB": "a100",
     "NVIDIA GeForce RTX 4090": "4090",
 }

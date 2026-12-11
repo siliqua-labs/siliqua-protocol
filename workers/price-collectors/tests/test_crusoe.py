@@ -30,8 +30,9 @@ H200 = ("NVIDIA H200", "141GB", "HGX")
 H100 = ("NVIDIA H100", "80GB", "HGX")
 
 
-def test_recorded_page_gives_only_the_h200_price():
-    assert [(o.gpu_class, o.price_micro_usd) for o in parse(PAGE)] == [("h200", 5_400_000)]
+def test_recorded_page_gives_the_two_approved_classes():
+    prices = {o.gpu_class: o.price_micro_usd for o in parse(PAGE)}
+    assert prices == {"h200": 5_400_000, "b300": 9_900_000}
 
 
 def test_a_card_without_a_list_price_keeps_the_others_aligned():

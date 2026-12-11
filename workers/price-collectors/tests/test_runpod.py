@@ -22,6 +22,7 @@ def test_parse_keeps_only_v1_classes_at_secure_price():
         "h100": 4_390_000,
         "h200": 5_290_000,
         "b200": 7_990_000,
+        "b300": 8_990_000,
         "a100": 2_190_000,
     }
 

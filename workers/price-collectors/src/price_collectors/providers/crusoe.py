@@ -21,8 +21,11 @@ NAME = "crusoe"
 API_KEY_ENV = None
 PAGE_URL = "https://www.crusoe.ai/cloud/pricing"
 
-# (name, memory, form factor) -> class. Only H200 was approved as a Crusoe class.
-CLASS_BY_CARD = {("NVIDIA H200", "141GB", "HGX"): "h200"}
+# (name, memory, form factor) -> class. Only the classes the owner approved for Crusoe.
+CLASS_BY_CARD = {
+    ("NVIDIA H200", "141GB", "HGX"): "h200",
+    ("NVIDIA B300", "288GB", "HGX"): "b300",
+}
 
 HEADER = ["GPU model", "On-demand"]
 MEMORY = re.compile(r"^\d+GB$")

@@ -28,9 +28,15 @@ def page(*rows):
     return f"<table><tr>{HEADER}</tr>{''.join(rows)}</table>"
 
 
-def test_recorded_page_gives_the_four_sxm_classes():
+def test_recorded_page_gives_the_five_sxm_classes():
     prices = {o.gpu_class: o.price_micro_usd for o in parse(PAGE)}
-    assert prices == {"h200": 5_000_000, "h100": 3_840_000, "a100": 1_750_000, "b200": 7_000_000}
+    assert prices == {
+        "h200": 5_000_000,
+        "h100": 3_840_000,
+        "a100": 1_750_000,
+        "b200": 7_000_000,
+        "b300": 10_000_000,
+    }
 
 
 def test_nvlink_and_pcie_variants_are_not_the_sku():
