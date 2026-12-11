@@ -2,6 +2,12 @@ import rateLimit from "@fastify/rate-limit";
 import Fastify, { type FastifyInstance } from "fastify";
 import type { Pool } from "pg";
 import { type ReportBoardConfig, registerReportBoard } from "./board.ts";
+import {
+  DEFAULT_LIMIT,
+  historyStore,
+  MAX_LIMIT,
+  parseTime,
+} from "./historyView.ts";
 import { findMarket, listMarkets, listPayouts } from "./marketView.ts";
 import { isoSeconds, medianMicro } from "./money.ts";
 import { loadNarratives } from "./narrativesView.ts";
@@ -52,6 +58,12 @@ export async function buildApp(
   await app.register(rateLimit, {
     max: options.rateLimitPerMinute ?? 60,
     timeWindow: "1 minute",
+    // Behind Railway the socket address is the proxy's, which would make every visitor share one
+    // allowance. Railway sets X-Real-IP to the caller's address.
+    keyGenerator: (request) => {
+      const real = request.headers["x-real-ip"];
+      return typeof real === "string" ? real : request.ip;
+    },
     errorResponseBuilder: (_request, context) =>
       Object.assign(new Error(`Too many requests, retry in ${context.after}`), {
         statusCode: 429,
@@ -179,6 +191,46 @@ export async function buildApp(
       return body;
     },
   );
+
+  const history = historyStore(pool);
+  let gpuSlugs = new Set<string>();
+  app.get<{
+    Params: { slug: string };
+    Querystring: { from?: string; to?: string; limit?: string };
+  }>("/v1/indexes/:slug/history", async (request, reply) => {
+    const { slug } = request.params;
+    const query = request.query;
+    const from = query.from === undefined ? 0 : parseTime(query.from);
+    const to =
+      query.to === undefined ? Number.MAX_SAFE_INTEGER : parseTime(query.to);
+    const limit =
+      query.limit === undefined ? DEFAULT_LIMIT : Number(query.limit);
+    if (
+      from === null ||
+      to === null ||
+      to <= from ||
+      !Number.isInteger(limit) ||
+      limit < 1 ||
+      limit > MAX_LIMIT
+    ) {
+      return reply
+        .code(400)
+        .send(
+          errorBody(
+            "bad_request",
+            `from and to are ISO times with a zone or unix seconds, from before to; limit is 1 to ${MAX_LIMIT}`,
+          ),
+        );
+    }
+    if (!gpuSlugs.has(slug)) {
+      gpuSlugs = new Set((await listGpuClasses(pool)).map((c) => c.id));
+      if (!gpuSlugs.has(slug)) {
+        return reply.code(404).send(errorBody("not_found", "Unknown index"));
+      }
+    }
+    reply.header("cache-control", "public, max-age=60");
+    return history(`GRI-${slug.toUpperCase()}`, from, to, limit);
+  });
 
   app.get("/v1/narratives", () => loadNarratives(pool));
 

@@ -22,3 +22,5 @@ Rules to follow:
 ## From HTTP
 
 `GET /v1/indexes` and `GET /v1/indexes/{slug}` give the latest value, history and per-source prices. `GET /v1/oracle` gives the operator values and rejected reports. Every response names its methodology version.
+
+For every finalized hour, paged, see [history-api.md](history-api.md).
