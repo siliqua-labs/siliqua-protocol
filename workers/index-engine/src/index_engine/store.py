@@ -63,6 +63,24 @@ def load_observations(
     return grouped
 
 
+def first_missing_hour(
+    conn: psycopg.Connection, start: datetime, end: datetime, index_ids: Sequence[str]
+) -> datetime | None:
+    """Oldest hour in [start, end] that lacks a value for any of `index_ids`.
+
+    The database does the search and returns one value: reading the whole history on every run
+    was most of the database egress.
+    """
+    row = conn.execute(
+        "select min(wanted.hour) from generate_series(%s::timestamptz, %s::timestamptz,"
+        " interval '1 hour') as wanted(hour)"
+        " where (select count(*) from gri_hourly g"
+        " where g.hour = wanted.hour and g.index_id = any(%s)) < %s",
+        (start, end, list(index_ids), len(index_ids)),
+    ).fetchone()
+    return None if row[0] is None else row[0].astimezone(UTC)
+
+
 def existing_hours(
     conn: psycopg.Connection, start: datetime, end: datetime
 ) -> set[tuple[str, datetime]]:

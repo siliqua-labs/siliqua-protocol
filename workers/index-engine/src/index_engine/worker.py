@@ -13,6 +13,7 @@ from index_engine.config import load_settings
 from index_engine.store import (
     ensure_methodology,
     existing_hours,
+    first_missing_hour,
     first_observation,
     floor_hour,
     gpu_classes,
@@ -49,6 +50,9 @@ def process(
         return 0
 
     classes = gpu_classes(conn)
+    first_hour = first_missing_hour(conn, first_hour, last_hour, [index_id_for(c) for c in classes])
+    if first_hour is None:
+        return 0
     observed = load_observations(conn, first_hour, last_hour + HOUR)
     present = existing_hours(conn, first_hour, last_hour)
     records = []

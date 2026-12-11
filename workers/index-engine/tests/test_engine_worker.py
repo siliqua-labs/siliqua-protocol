@@ -59,6 +59,15 @@ def test_complete_hours_are_computed_for_every_class(conn):
     assert len(hourly(conn, "gri-4090")) == 3
 
 
+def test_only_hours_without_a_value_are_computed_and_a_hole_is_filled(conn):
+    assert process(conn, NOW, start=START) == 15
+    assert process(conn, NOW, start=START) == 0
+    hole = H10 + timedelta(hours=1)
+    conn.execute("delete from gri_hourly where index_id = 'gri-h100' and hour = %s", (hole,))
+    assert process(conn, NOW, start=START) == 1
+    assert hole in hourly(conn)
+
+
 def test_the_current_incomplete_hour_is_not_computed(conn):
     observe(conn, "a", "h100", datetime(2027, 5, 10, 13, 5, tzinfo=UTC), "2.00")
     process(conn, NOW, start=START)
