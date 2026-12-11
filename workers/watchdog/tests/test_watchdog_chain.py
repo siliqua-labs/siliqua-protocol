@@ -27,9 +27,9 @@ def test_a_value_is_stale_only_after_three_hours():
     ("response", "key"),
     [
         (httpx.Response(200, json={"result": hex(10)}), None),
-        (httpx.Response(200, json={"result": hex(9)}), "relayer:balance"),
-        (httpx.Response(200, json={"error": {}}), "relayer:rpc"),
-        (httpx.Response(500), "relayer:rpc"),
+        (httpx.Response(200, json={"result": hex(9)}), "relayer:balance:0xabc"),
+        (httpx.Response(200, json={"error": {}}), "relayer:rpc:0xabc"),
+        (httpx.Response(500), "relayer:rpc:0xabc"),
     ],
 )
 def test_the_balance_check_reports_and_never_raises(response, key):

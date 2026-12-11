@@ -60,12 +60,12 @@ def low_balance(
     except (httpx.HTTPError, httpx.InvalidURL, KeyError, TypeError, ValueError) as error:
         # The type only: an RPC URL can carry a key.
         reason = type(error).__name__
-        return [Finding("relayer:rpc", f"relayer balance could not be read ({reason})")]
+        return [Finding(f"relayer:rpc:{address}", f"relayer balance could not be read ({reason})")]
     if balance >= minimum_wei:
         return []
     return [
         Finding(
-            "relayer:balance",
+            f"relayer:balance:{address}",
             f"relayer {address} holds {balance / 10**18:.4f} ETH, below"
             f" {minimum_wei / 10**18:.4f}. Top it up.",
         )

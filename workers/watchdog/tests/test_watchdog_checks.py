@@ -6,7 +6,7 @@ import pytest
 from siliqua_watchdog.alert import AlertError, send_alert
 from siliqua_watchdog.checks import Finding, coverage_gaps, stale_sources
 from siliqua_watchdog.config import ConfigError, load_settings
-from siliqua_watchdog.worker import new_findings
+from siliqua_watchdog.worker import due_findings
 
 T0 = datetime(2027, 5, 10, 0, 0, tzinfo=UTC)
 
@@ -47,14 +47,24 @@ def test_source_not_expected_is_ignored():
     assert stale_sources({"old": T0}, set(), now, timedelta(minutes=30)) == []
 
 
-def test_findings_alert_once_and_again_after_they_resolve():
-    sent: set[str] = set()
-    a, b = Finding("a", "A"), Finding("b", "B")
-    assert new_findings([a], sent) == [a]
-    assert new_findings([a, b], sent) == [b]
-    assert new_findings([a, b], sent) == []
-    assert new_findings([b], sent) == []
-    assert new_findings([a, b], sent) == [a]
+def test_open_findings_repeat_and_resolved_ones_alert_again():
+    a, b = Finding("a", "a"), Finding("b", "b")
+    sent: dict[str, datetime] = {}
+    start = datetime(2027, 1, 1, tzinfo=UTC)
+    hour = timedelta(hours=1)
+    repeat = 6 * hour
+
+    assert due_findings([a], sent, start, repeat) == [a]
+    assert due_findings([a, b], sent, start + hour, repeat) == [b]
+    assert due_findings([a, b], sent, start + 5 * hour, repeat) == []
+    assert due_findings([a, b], sent, start + 6 * hour, repeat) == [a]
+    assert due_findings([b], sent, start + 7 * hour, repeat) == [b]
+    assert due_findings([a, b], sent, start + 8 * hour, repeat) == [a]
+
+
+def test_relayer_addresses_are_split_on_commas():
+    settings = load_settings({"DATABASE_URL": "x", "RELAYER_ADDRESS": "0x1, 0x2"})
+    assert settings.relayer_addresses == ("0x1", "0x2")
 
 
 def test_alert_posts_text_and_fails_on_error_status():

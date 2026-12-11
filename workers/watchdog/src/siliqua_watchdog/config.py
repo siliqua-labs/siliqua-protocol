@@ -17,8 +17,9 @@ class Settings:
     source_max_age: timedelta
     alert_webhook_url: str | None
     rpc_url: str | None
-    relayer_address: str | None
+    relayer_addresses: tuple[str, ...]
     min_relayer_wei: int
+    alert_repeat: timedelta
 
 
 def _positive_int(environ: Mapping[str, str], name: str, default: int, minimum: int = 1) -> int:
@@ -48,7 +49,13 @@ def load_settings(environ: Mapping[str, str]) -> Settings:
         ),
         alert_webhook_url=environ.get("ALERT_WEBHOOK_URL") or None,
         rpc_url=environ.get("RPC_URL") or None,
-        relayer_address=environ.get("RELAYER_ADDRESS") or None,
+        # Comma separated, one per relayer.
+        relayer_addresses=tuple(
+            a.strip() for a in environ.get("RELAYER_ADDRESS", "").split(",") if a.strip()
+        ),
+        alert_repeat=timedelta(
+            seconds=_positive_int(environ, "WATCHDOG_ALERT_REPEAT_SECONDS", 6 * 3600)
+        ),
         # 0.0025 ETH, about three days at the 0.0008 ETH a day measured on mainnet.
         min_relayer_wei=_positive_int(environ, "WATCHDOG_MIN_RELAYER_WEI", 2_500_000_000_000_000),
     )

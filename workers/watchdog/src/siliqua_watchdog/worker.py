@@ -2,7 +2,7 @@ import logging
 import os
 import time
 from collections.abc import Mapping, Sequence
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import psycopg
@@ -38,43 +38,51 @@ def run_checks(
     )
 
 
-def new_findings(findings: Sequence[Finding], already_sent: set[str]) -> list[Finding]:
-    """Findings not yet alerted. `already_sent` is updated, and drops keys that resolved."""
+def due_findings(
+    findings: Sequence[Finding], sent_at: dict[str, datetime], now: datetime, repeat: timedelta
+) -> list[Finding]:
+    """Findings never alerted, or last alerted at least `repeat` ago and still open.
+
+    `sent_at` is updated, and drops keys that resolved.
+    """
     keys = {finding.key for finding in findings}
-    already_sent.intersection_update(keys)
-    fresh = [finding for finding in findings if finding.key not in already_sent]
-    already_sent.update(finding.key for finding in fresh)
-    return fresh
+    for resolved in sent_at.keys() - keys:
+        del sent_at[resolved]
+    due = [f for f in findings if f.key not in sent_at or now - sent_at[f.key] >= repeat]
+    sent_at.update((finding.key, now) for finding in due)
+    return due
 
 
 def main(argv: Sequence[str]) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     settings = load_settings(os.environ)
     once = "--once" in argv
-    already_sent: set[str] = set()
+    sent_at: dict[str, datetime] = {}
     with psycopg.connect(settings.database_url) as conn, httpx.Client() as client:
         while True:
             started = time.monotonic()
             findings = run_checks(conn, settings, os.environ, datetime.now(UTC))
             findings += stale_values(latest_slots(conn), datetime.now(UTC))
             conn.rollback()
-            if settings.rpc_url and settings.relayer_address:
-                findings += low_balance(
-                    client, settings.rpc_url, settings.relayer_address, settings.min_relayer_wei
-                )
+            if settings.rpc_url and settings.relayer_addresses:
+                for address in settings.relayer_addresses:
+                    findings += low_balance(
+                        client, settings.rpc_url, address, settings.min_relayer_wei
+                    )
             else:
                 log.warning("RPC_URL or RELAYER_ADDRESS is not set; relayer balance not checked")
             for finding in findings:
                 log.error("%s", finding.message)
             if not findings:
                 log.info("all checks passed")
-            fresh = new_findings(findings, already_sent)
+            fresh = due_findings(findings, sent_at, datetime.now(UTC), settings.alert_repeat)
             if fresh and settings.alert_webhook_url:
                 try:
                     send_alert(client, settings.alert_webhook_url, fresh)
                 except AlertError as error:
-                    # Keep the keys unsent so the next round tries again.
-                    already_sent.difference_update(finding.key for finding in fresh)
+                    # Forget the attempt so the next round tries again.
+                    for finding in fresh:
+                        sent_at.pop(finding.key, None)
                     log.error("alert delivery failed: %s", error)
             elif fresh:
                 log.warning("ALERT_WEBHOOK_URL is not set; findings are logged only")
