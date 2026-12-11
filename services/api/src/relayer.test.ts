@@ -217,3 +217,18 @@ test("a finalized slot raises no alert", async () => {
   }
   assert.equal(reads, 1, "a closed slot is read from the chain once");
 });
+
+test("a backup relayer waits its delay even when every operator has reported", async () => {
+  const rows = [row(1), row(2), row(3)];
+  const { chain, sent } = fakeChain();
+  const config = (now: number) => ({
+    expectedOperators: 3,
+    backupDelaySeconds: 1200,
+    now: () => now,
+  });
+
+  await relayOnce(fakePool(rows), chain, config(OPENS + 1199), silent);
+  assert.equal(sent.length, 0);
+  await relayOnce(fakePool(rows), chain, config(OPENS + 1200), silent);
+  assert.equal(sent.length, 1);
+});

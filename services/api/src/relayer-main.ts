@@ -19,6 +19,15 @@ if (!Number.isInteger(intervalSeconds) || intervalSeconds <= 0) {
   throw new Error("RELAYER_INTERVAL_SECONDS must be a positive integer");
 }
 
+const backupDelaySeconds = Number(
+  process.env.RELAYER_BACKUP_DELAY_SECONDS ?? 0,
+);
+if (!Number.isInteger(backupDelaySeconds) || backupDelaySeconds < 0) {
+  throw new Error(
+    "RELAYER_BACKUP_DELAY_SECONDS must be zero or a positive integer",
+  );
+}
+
 const pool = new pg.Pool({
   connectionString: requireEnv("DATABASE_URL"),
   max: 2,
@@ -31,6 +40,7 @@ const chain = oracleChain({
 });
 const config = {
   expectedOperators: env.operators.length,
+  backupDelaySeconds,
   now: () => Math.floor(Date.now() / 1000),
 };
 

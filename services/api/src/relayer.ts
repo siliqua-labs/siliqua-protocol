@@ -18,6 +18,11 @@ export type OracleChain = {
 
 export type RelayerConfig = {
   expectedOperators: number;
+  /**
+   * 0 for the primary. A backup sends only what is still pending this long after the slot ended,
+   * so it costs no gas while the primary works.
+   */
+  backupDelaySeconds?: number;
   now: () => number; // unix seconds
 };
 
@@ -101,7 +106,10 @@ export async function relayOnce(
     const complete = slot.rows.length >= config.expectedOperators;
     const graceOver = now >= opensAt + STRAGGLER_GRACE_SECONDS;
     const lastChance = now >= closesAt - LAST_CHANCE_SECONDS;
-    if (now >= opensAt && (complete || graceOver || lastChance)) {
+    const due = config.backupDelaySeconds
+      ? now >= opensAt + config.backupDelaySeconds || lastChance
+      : complete || graceOver || lastChance;
+    if (now >= opensAt && due) {
       ready.push(...slot.rows);
     } else {
       waiting += slot.rows.length;
