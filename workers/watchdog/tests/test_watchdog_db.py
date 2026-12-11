@@ -55,3 +55,15 @@ def test_gaps_in_the_middle_and_at_the_end_are_reported(conn):
 def test_a_class_without_observations_is_one_gap(conn):
     end = T0 + timedelta(hours=7)
     assert gaps_for(conn, "b200", end) == [(T0, end)]
+
+
+def test_a_new_class_is_not_missing_before_its_first_observation(conn):
+    observe(conn, "a", "h200", T0 + timedelta(hours=20))
+    assert gaps_for(conn, "h200", T0 + timedelta(hours=21)) == []
+
+
+def test_a_class_quiet_since_before_the_window_is_reported(conn):
+    conn.execute("select ensure_price_observation_partition('2027-05-01')")
+    observe(conn, "a", "a100", T0 - timedelta(hours=1))
+    observe(conn, "a", "a100", T0 + timedelta(hours=8))
+    assert gaps_for(conn, "a100", T0 + timedelta(hours=8)) == [(T0, T0 + timedelta(hours=8))]

@@ -1,7 +1,16 @@
 import re
 from pathlib import Path
 
-from price_collectors.providers import crusoe, hyperstack, nebius, runpod, texel, vastai, verda
+from price_collectors.providers import (
+    crusoe,
+    empirio,
+    hyperstack,
+    nebius,
+    runpod,
+    texel,
+    vastai,
+    verda,
+)
 
 MIGRATIONS = Path(__file__).parents[3] / "db" / "migrations"
 
@@ -18,6 +27,7 @@ def listed_classes() -> set[str]:
 def test_every_mapped_class_has_a_row_in_the_database():
     mapped = {
         *crusoe.CLASS_BY_CARD.values(),
+        *empirio.CLASS_BY_CARD.values(),
         *hyperstack.CLASS_BY_ROW.values(),
         *nebius.CLASS_BY_ROW.values(),
         *runpod.GPU_CLASS_BY_ID.values(),
