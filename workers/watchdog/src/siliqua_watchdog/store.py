@@ -13,13 +13,16 @@ def observation_gaps(
     """Stretches longer than `max_gap` with no observation for a class.
 
     The window edges count as boundaries, so a class that is still quiet is reported while the gap
-    is open. The database does the search: sending every timestamp out cost too much egress.
+    is open. A class first observed inside the window is new, not quiet: it has no start edge. The database does the search: sending every timestamp out cost too much egress.
     """
     return conn.execute(
         "with seen as ("
         " select distinct gpu_class, observed_at from price_observations"
         " where observed_at >= %(start)s and observed_at <= %(end)s"
-        " union all select id, %(start)s::timestamptz from gpu_classes"
+        " union all select id, %(start)s::timestamptz from gpu_classes c"
+        " where exists (select 1 from price_observations p"
+        " where p.gpu_class = c.id and p.observed_at < %(start)s)"
+        " or not exists (select 1 from price_observations p where p.gpu_class = c.id)"
         " union all select id, %(end)s::timestamptz from gpu_classes)"
         " select gpu_class, previous, observed_at from ("
         " select gpu_class, observed_at,"

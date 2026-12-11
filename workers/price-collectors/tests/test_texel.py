@@ -23,12 +23,13 @@ def listing(name, vram, listed="1.00", texel_price="0.70"):
     )
 
 
-def test_recorded_page_gives_the_listed_price_for_all_five_classes():
+def test_recorded_page_gives_the_listed_price_for_all_six_classes():
     prices = {o.gpu_class: o.price_micro_usd for o in parse(PAGE)}
     assert prices == {
         "h100": 3_990_000,
         "h200": 5_290_000,
         "b200": 7_990_000,
+        "b300": 8_990_000,
         "a100": 1_790_000,
         "4090": 890_000,
     }

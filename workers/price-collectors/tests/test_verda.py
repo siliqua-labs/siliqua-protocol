@@ -15,8 +15,9 @@ def prices(raw):
 
 def test_recorded_payload_gives_the_median_location_price_per_gpu():
     # B200 locations 9.844, 9.844, 9.508; H200 7.184, 6.701, 6.701; the two H100 types and the
-    # A100 40GB, 8x, CC, B300 and L40S entries must not change anything.
+    # A100 40GB, 8x, CC and L40S entries must not change anything.
     assert prices(RECORDED) == {
+        "b300": 12_410_000,
         "b200": 9_844_000,
         "h200": 6_701_000,
         "h100": 5_241_000,

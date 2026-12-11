@@ -50,7 +50,7 @@ def hourly(conn, index_id="gri-h100"):
 def test_complete_hours_are_computed_for_every_class(conn):
     for source, price in FIVE_SOURCES.items():
         observe(conn, source, "h100", H10 + timedelta(minutes=5), price)
-    assert process(conn, NOW, start=START) == 15  # hours 10, 11, 12 for 5 classes
+    assert process(conn, NOW, start=START) == 18  # hours 10, 11, 12 for 6 classes
     rows = hourly(conn)
     assert rows[H10][1:] == (5, "LIVE")
     assert str(rows[H10][0]) == "2.000000"
@@ -60,7 +60,7 @@ def test_complete_hours_are_computed_for_every_class(conn):
 
 
 def test_only_hours_without_a_value_are_computed_and_a_hole_is_filled(conn):
-    assert process(conn, NOW, start=START) == 15
+    assert process(conn, NOW, start=START) == 18
     assert process(conn, NOW, start=START) == 0
     hole = H10 + timedelta(hours=1)
     conn.execute("delete from gri_hourly where index_id = 'gri-h100' and hour = %s", (hole,))

@@ -49,9 +49,9 @@ def test_month_bounds_reject_bad_input():
 def test_export_then_verify_reproduces_every_hour(conn, tmp_path: Path):
     manifest = export_month(conn, "2027-07", tmp_path)
     assert manifest["files"]["price_observations.csv"]["rows"] == 5
-    assert manifest["files"]["gri_hourly.csv"]["rows"] == 15
+    assert manifest["files"]["gri_hourly.csv"]["rows"] == 18
     checked, mismatches = verify(tmp_path, None)
-    assert (checked, mismatches) == (15, [])
+    assert (checked, mismatches) == (18, [])
     assert verify(tmp_path, 3)[0] == 3
 
 
@@ -81,6 +81,6 @@ def test_consistent_tampering_is_caught_by_recompute(conn, tmp_path: Path):
     manifest["files"]["gri_hourly.csv"]["sha256"] = hashlib.sha256(hourly.read_bytes()).hexdigest()
     manifest_path.write_text(json.dumps(manifest))
     checked, mismatches = verify(tmp_path, None)
-    assert checked == 15
+    assert checked == 18
     assert len(mismatches) == 1
     assert "value" in mismatches[0]

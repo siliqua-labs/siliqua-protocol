@@ -53,6 +53,7 @@ def test_a_failing_provider_does_not_block_the_others(conn):
         ("runpod", "4090"),
         ("runpod", "a100"),
         ("runpod", "b200"),
+        ("runpod", "b300"),
         ("runpod", "h100"),
         ("runpod", "h200"),
     ]
