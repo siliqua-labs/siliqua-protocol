@@ -45,6 +45,10 @@ function Record({ status }: { status: StatusResponse }) {
   return (
     <>
       <div style={{ marginTop: 24 }}>
+        <p>
+          Consecutive hours: hours published in a row since the last missing
+          hour.
+        </p>
         <DataTable caption="Indexes">
           <thead>
             <tr>
@@ -52,7 +56,7 @@ function Record({ status }: { status: StatusResponse }) {
               <th scope="col">State</th>
               <th scope="col">Latest hour</th>
               <th scope="col">Unbroken since</th>
-              <th scope="col">Hours without a gap</th>
+              <th scope="col">Consecutive hours</th>
             </tr>
           </thead>
           <tbody>
