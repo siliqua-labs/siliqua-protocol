@@ -4,35 +4,19 @@ from datetime import UTC, datetime, timedelta
 import httpx
 import pytest
 from siliqua_watchdog.alert import AlertError, send_alert
-from siliqua_watchdog.checks import Finding, coverage_gaps, stale_sources
+from siliqua_watchdog.checks import Finding, coverage_findings, stale_sources
 from siliqua_watchdog.config import ConfigError, load_settings
 from siliqua_watchdog.worker import due_findings
 
 T0 = datetime(2027, 5, 10, 0, 0, tzinfo=UTC)
 
 
-def hours(*offsets: float) -> list[datetime]:
-    return [T0 + timedelta(hours=h) for h in offsets]
-
-
-def test_gap_of_exactly_six_hours_is_allowed():
-    assert coverage_gaps({"h100": hours(0, 6, 12)}, T0, T0 + timedelta(hours=12)) == []
-
-
-def test_gap_over_six_hours_is_reported_with_its_start():
-    findings = coverage_gaps({"h100": hours(0, 7)}, T0, T0 + timedelta(hours=7))
-    assert [f.key for f in findings] == [f"coverage:h100:{T0.isoformat()}"]
-
-
-def test_open_gap_at_the_end_is_reported():
-    findings = coverage_gaps({"h100": hours(0, 1)}, T0, T0 + timedelta(hours=8))
-    assert len(findings) == 1
-    assert "h100" in findings[0].message
-
-
-def test_class_without_observations_is_reported_once_the_window_is_long_enough():
-    assert len(coverage_gaps({"b200": []}, T0, T0 + timedelta(hours=7))) == 1
-    assert coverage_gaps({"b200": []}, T0, T0 + timedelta(hours=6)) == []
+def test_a_gap_is_described_and_keyed_by_where_it_started():
+    (finding,) = coverage_findings([("h100", T0, T0 + timedelta(hours=7))])
+    assert finding.key == f"coverage:h100:{T0.isoformat()}"
+    assert finding.message == (
+        "h100: no observation from 2027-05-10 00:00 to 2027-05-10 07:00 UTC (7:00:00)"
+    )
 
 
 def test_stale_and_missing_sources():

@@ -1,5 +1,4 @@
-from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import psycopg
 
@@ -8,25 +7,27 @@ def first_observation(conn: psycopg.Connection) -> datetime | None:
     return conn.execute("select min(observed_at) from price_observations").fetchone()[0]
 
 
-def observation_times_by_class(
-    conn: psycopg.Connection, start: datetime, classes: list[str]
-) -> dict[str, list[datetime]]:
-    """Distinct observation times per class since `start`; every known class gets a key."""
-    grouped: dict[str, list[datetime]] = defaultdict(list)
-    for gpu_class in classes:
-        grouped[gpu_class] = []
-    rows = conn.execute(
-        "select gpu_class, observed_at from price_observations where observed_at >= %s"
-        " group by gpu_class, observed_at order by observed_at",
-        (start,),
-    )
-    for gpu_class, observed_at in rows:
-        grouped[gpu_class].append(observed_at)
-    return grouped
+def observation_gaps(
+    conn: psycopg.Connection, start: datetime, end: datetime, max_gap: timedelta
+) -> list[tuple[str, datetime, datetime]]:
+    """Stretches longer than `max_gap` with no observation for a class.
 
-
-def known_classes(conn: psycopg.Connection) -> list[str]:
-    return [row[0] for row in conn.execute("select id from gpu_classes order by id")]
+    The window edges count as boundaries, so a class that is still quiet is reported while the gap
+    is open. The database does the search: sending every timestamp out cost too much egress.
+    """
+    return conn.execute(
+        "with seen as ("
+        " select distinct gpu_class, observed_at from price_observations"
+        " where observed_at >= %(start)s and observed_at <= %(end)s"
+        " union all select id, %(start)s::timestamptz from gpu_classes"
+        " union all select id, %(end)s::timestamptz from gpu_classes)"
+        " select gpu_class, previous, observed_at from ("
+        " select gpu_class, observed_at,"
+        " lag(observed_at) over (partition by gpu_class order by observed_at) as previous"
+        " from seen) ordered"
+        " where observed_at - previous > %(max_gap)s order by gpu_class, observed_at",
+        {"start": start, "end": end, "max_gap": max_gap},
+    ).fetchall()
 
 
 def latest_by_source(conn: psycopg.Connection) -> dict[str, datetime]:

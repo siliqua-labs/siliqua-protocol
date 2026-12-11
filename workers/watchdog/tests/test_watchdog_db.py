@@ -5,8 +5,7 @@ from datetime import UTC, datetime, timedelta
 
 import psycopg
 import pytest
-from siliqua_watchdog.checks import coverage_gaps
-from siliqua_watchdog.store import observation_times_by_class
+from siliqua_watchdog.store import observation_gaps
 
 DATABASE_URL = os.environ.get("DATABASE_URL")
 pytestmark = pytest.mark.skipif(DATABASE_URL is None, reason="DATABASE_URL is not set")
@@ -32,12 +31,27 @@ def observe(conn, source, gpu_class, at):
     )
 
 
-def test_times_are_distinct_per_class_and_every_class_has_a_key(conn):
+def gaps_for(conn, gpu_class, end):
+    found = observation_gaps(conn, T0, end, timedelta(hours=6))
+    return [(before, after) for name, before, after in found if name == gpu_class]
+
+
+def test_a_gap_of_exactly_six_hours_is_allowed(conn):
+    for offset in (0, 6, 12):
+        observe(conn, "a", "h100", T0 + timedelta(hours=offset))
+    assert gaps_for(conn, "h100", T0 + timedelta(hours=12)) == []
+
+
+def test_gaps_in_the_middle_and_at_the_end_are_reported(conn):
     observe(conn, "a", "h100", T0)
     observe(conn, "b", "h100", T0)
     observe(conn, "a", "h100", T0 + timedelta(hours=8))
-    times = observation_times_by_class(conn, T0, ["h100", "b200"])
-    assert times["h100"] == [T0, T0 + timedelta(hours=8)]
-    assert times["b200"] == []
-    findings = coverage_gaps({"h100": times["h100"]}, T0, T0 + timedelta(hours=8))
-    assert len(findings) == 1
+    assert gaps_for(conn, "h100", T0 + timedelta(hours=15)) == [
+        (T0, T0 + timedelta(hours=8)),
+        (T0 + timedelta(hours=8), T0 + timedelta(hours=15)),
+    ]
+
+
+def test_a_class_without_observations_is_one_gap(conn):
+    end = T0 + timedelta(hours=7)
+    assert gaps_for(conn, "b200", end) == [(T0, end)]

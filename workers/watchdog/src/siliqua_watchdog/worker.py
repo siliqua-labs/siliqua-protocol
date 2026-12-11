@@ -11,13 +11,12 @@ from price_collectors.runner import is_enabled
 
 from siliqua_watchdog.alert import AlertError, send_alert
 from siliqua_watchdog.chain import latest_slots, low_balance, stale_values
-from siliqua_watchdog.checks import Finding, coverage_gaps, stale_sources
+from siliqua_watchdog.checks import MAX_COVERAGE_GAP, Finding, coverage_findings, stale_sources
 from siliqua_watchdog.config import Settings, load_settings
 from siliqua_watchdog.store import (
     first_observation,
-    known_classes,
     latest_by_source,
-    observation_times_by_class,
+    observation_gaps,
 )
 
 log = logging.getLogger(__name__)
@@ -31,9 +30,9 @@ def run_checks(
         return [Finding("empty", "no observations in the database yet")]
     # A new deployment has no history to be missing, so the window starts at the first row.
     window_start = max(first, now - settings.window)
-    times = observation_times_by_class(conn, window_start, known_classes(conn))
+    gaps = observation_gaps(conn, window_start, now, MAX_COVERAGE_GAP)
     expected = [provider.name for provider in PROVIDERS if is_enabled(provider, environ)]
-    return coverage_gaps(times, window_start, now) + stale_sources(
+    return coverage_findings(gaps) + stale_sources(
         latest_by_source(conn), expected, now, settings.source_max_age
     )
 
