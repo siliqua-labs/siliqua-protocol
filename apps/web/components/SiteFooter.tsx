@@ -19,6 +19,7 @@ const columns = [
     [
       ["Methodology", "/methodology"],
       ["Oracles", "/oracle"],
+      ["Status", "/status"],
     ],
   ],
   [

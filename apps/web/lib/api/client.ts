@@ -19,6 +19,7 @@ import type {
   MarketsResponse,
   NarrativesResponse,
   OracleResponse,
+  StatusResponse,
 } from "./types";
 
 // Single seam the pages read through. Index data comes from `api` when
@@ -164,4 +165,10 @@ export async function getMarketDetail(
 export async function getOracle(): Promise<OracleResponse | null> {
   if (!process.env.API_BASE_URL) return mockOracle();
   return fetchApi<OracleResponse>("/v1/oracle", [404, 503]);
+}
+
+/** null without a live api. There is no sample status: invented uptime would be a false claim. */
+export async function getStatus(): Promise<StatusResponse | null> {
+  if (!process.env.API_BASE_URL) return null;
+  return fetchApi<StatusResponse>("/v1/status");
 }

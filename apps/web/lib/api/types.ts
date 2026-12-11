@@ -172,3 +172,20 @@ export type OracleResponse = {
   slots: OracleSlot[];
   rejections: OracleRejection[];
 };
+
+export type StatusResponse = {
+  indexes: Array<{
+    indexLabel: string;
+    fresh: boolean;
+    latestSlot: string;
+    unbrokenSince: string;
+    unbrokenHours: number;
+    recordedSince: string;
+  }>;
+  incidents: Array<{
+    firstMissing: string;
+    lastMissing: string | null;
+    missingHours: number;
+    indexLabels: string[];
+  }>;
+};

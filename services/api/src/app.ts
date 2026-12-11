@@ -12,6 +12,7 @@ import {
   toHistoryPoints,
   twap24h,
 } from "./series.ts";
+import { loadStatus } from "./statusView.ts";
 import {
   currentMethodology,
   listGpuClasses,
@@ -186,6 +187,10 @@ export async function buildApp(
       (await listGpuClasses(pool)).map((c) => `GRI-${c.id.toUpperCase()}`),
     );
   const unixNow = () => Math.floor(Date.now() / 1000);
+
+  app.get("/v1/status", async () =>
+    loadStatus(pool, await marketLabels(), unixNow()),
+  );
 
   app.get("/v1/markets", async () => ({
     markets: await listMarkets(pool, await marketLabels(), unixNow()),
