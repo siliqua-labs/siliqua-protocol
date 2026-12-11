@@ -55,16 +55,27 @@ const log = {
   warn: (fields: object, message: string) => emit("warn", message, fields),
 };
 const checked = new Set<string>();
+// Its query returns every slot of the last two days, so it must not run on every pass.
+const UNFINALIZED_CHECK_SECONDS = 600;
+let nextUnfinalizedCheck = 0;
 
 for (;;) {
   try {
     await relayOnce(pool, chain, config, log);
-    const missing = await unfinalizedSlots(pool, chain, config.now(), checked);
-    for (const slot of missing) {
-      emit("error", "slot not finalized after its late window", {
-        indexId: slot.indexId,
-        timestamp: String(slot.timestamp),
-      });
+    if (config.now() >= nextUnfinalizedCheck) {
+      const missing = await unfinalizedSlots(
+        pool,
+        chain,
+        config.now(),
+        checked,
+      );
+      for (const slot of missing) {
+        emit("error", "slot not finalized after its late window", {
+          indexId: slot.indexId,
+          timestamp: String(slot.timestamp),
+        });
+      }
+      nextUnfinalizedCheck = config.now() + UNFINALIZED_CHECK_SECONDS;
     }
   } catch (error) {
     emit("error", "relayer pass failed", {

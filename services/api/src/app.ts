@@ -32,6 +32,8 @@ function errorBody(code: string, message: string): ApiError {
   return { error: { code, message } };
 }
 
+const WINDOW_CACHE_MS = 5 * 60 * 1000;
+
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 
 // Awaiting the plugin matters: rate-limit only covers routes added after it has loaded.
@@ -42,6 +44,7 @@ export async function buildApp(
     reportBoard?: ReportBoardConfig;
     // Per-index tolerance is on chain; the page needs the GRI value to mark dropped values.
     oracleToleranceBps?: number;
+    windowCacheMs?: number;
   } = {},
 ): Promise<FastifyInstance> {
   const app = Fastify({ logger: true });
@@ -59,6 +62,22 @@ export async function buildApp(
   app.addHook("onSend", async (_request, reply) => {
     reply.header("access-control-allow-origin", "*");
   });
+
+  // Index values change once an hour; rereading the history on every request cost egress.
+  const windowTtlMs = options.windowCacheMs ?? WINDOW_CACHE_MS;
+  const windows = new Map<
+    string,
+    { at: number; window: ReturnType<typeof loadWindow> }
+  >();
+  const cachedWindow = (gpuClassId: string) => {
+    const hit = windows.get(gpuClassId);
+    if (hit && Date.now() - hit.at < windowTtlMs) return hit.window;
+    const window = loadWindow(pool, gpuClassId);
+    windows.set(gpuClassId, { at: Date.now(), window });
+    // A failed read must not stay cached.
+    window.catch(() => windows.delete(gpuClassId));
+    return window;
+  };
 
   app.setNotFoundHandler((_request, reply) =>
     reply.code(404).send(errorBody("not_found", "No such route")),
@@ -91,7 +110,7 @@ export async function buildApp(
     let methodologyVersion =
       (await currentMethodology(pool)) ?? DEFAULT_METHODOLOGY;
     for (const gpuClass of classes) {
-      const window = await loadWindow(pool, gpuClass.id);
+      const window = await cachedWindow(gpuClass.id);
       if (window.methodologyVersion)
         methodologyVersion = window.methodologyVersion;
       indexes.push(
@@ -116,7 +135,7 @@ export async function buildApp(
       if (!gpuClass) {
         return reply.code(404).send(errorBody("not_found", "Unknown index"));
       }
-      const window = await loadWindow(pool, gpuClass.id);
+      const window = await cachedWindow(gpuClass.id);
       const methodologyVersion =
         window.methodologyVersion ??
         (await currentMethodology(pool)) ??

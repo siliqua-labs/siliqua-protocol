@@ -103,3 +103,20 @@ test("database failure returns a generic 500", async () => {
   assert.ok(!response.body.includes("connection refused"));
   await app.close();
 });
+
+test("index history is read once for two requests within the cache time", async () => {
+  const pool = stubPool();
+  const query = pool.query.bind(pool);
+  const sql: string[] = [];
+  pool.query = ((...args: Parameters<typeof query>) => {
+    sql.push(String(args[0]));
+    return query(...args);
+  }) as typeof pool.query;
+  const app = await buildApp(pool);
+  await app.inject("/v1/indexes");
+  const first = sql.filter((s) => s.includes("max(hour)")).length;
+  await app.inject("/v1/indexes");
+
+  assert.ok(first > 0);
+  assert.equal(sql.filter((s) => s.includes("max(hour)")).length, first);
+});
