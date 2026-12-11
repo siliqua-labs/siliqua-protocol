@@ -58,6 +58,12 @@ export async function buildApp(
   await app.register(rateLimit, {
     max: options.rateLimitPerMinute ?? 60,
     timeWindow: "1 minute",
+    // Behind Railway the socket address is the proxy's, which would make every visitor share one
+    // allowance. Railway sets X-Real-IP to the caller's address.
+    keyGenerator: (request) => {
+      const real = request.headers["x-real-ip"];
+      return typeof real === "string" ? real : request.ip;
+    },
     errorResponseBuilder: (_request, context) =>
       Object.assign(new Error(`Too many requests, retry in ${context.after}`), {
         statusCode: 429,

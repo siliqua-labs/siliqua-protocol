@@ -99,6 +99,20 @@ test("the route validates its input and answers for a known index", async () => 
   assert.equal(unknown.statusCode, 404);
 });
 
+test("each address has its own request allowance behind the proxy", async () => {
+  const app = await buildApp(fakePool([slotRow(T)]).pool, {
+    rateLimitPerMinute: 1,
+  });
+  const ask = (address: string) =>
+    app.inject({
+      url: "/v1/indexes/h100/history",
+      headers: { "x-real-ip": address },
+    });
+  assert.equal((await ask("203.0.113.1")).statusCode, 200);
+  assert.equal((await ask("203.0.113.1")).statusCode, 429);
+  assert.equal((await ask("203.0.113.2")).statusCode, 200);
+});
+
 const DATABASE_URL = process.env.DATABASE_URL;
 
 test("reads finalized slots from Postgres", {
