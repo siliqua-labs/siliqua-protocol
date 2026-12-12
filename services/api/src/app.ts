@@ -53,7 +53,8 @@ export async function buildApp(
     windowCacheMs?: number;
   } = {},
 ): Promise<FastifyInstance> {
-  const app = Fastify({ logger: true });
+  // A trailing slash is a typo, not a different address: /v1/indexes/h100/ answers like /v1/indexes/h100.
+  const app = Fastify({ logger: true, ignoreTrailingSlash: true });
 
   await app.register(rateLimit, {
     max: options.rateLimitPerMinute ?? 60,
@@ -110,6 +111,14 @@ export async function buildApp(
         errorBody(code, error instanceof Error ? error.message : "Bad request"),
       );
   });
+
+  // The bare address is what people type from a post; point them at the routes instead of a bare 404.
+  app.get("/", async () => ({
+    service: "Siliqua API",
+    indexes: "/v1/indexes",
+    history: "/v1/indexes/{slug}/history",
+    methodology: "https://siliqua.tech/methodology",
+  }));
 
   app.get("/health", async () => {
     await pool.query("select 1");

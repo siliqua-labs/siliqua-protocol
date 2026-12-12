@@ -69,6 +69,28 @@ test("detail lists sources and takes the median of kept ones only", async () => 
   await app.close();
 });
 
+test("a trailing slash answers like the same route without it", async () => {
+  const app = await buildApp(stubPool());
+  const plain = await app.inject({ method: "GET", url: "/v1/indexes/h100" });
+  const slashed = await app.inject({ method: "GET", url: "/v1/indexes/h100/" });
+  assert.equal(slashed.statusCode, 200);
+  assert.deepEqual(slashed.json(), plain.json());
+  const list = await app.inject({ method: "GET", url: "/v1/indexes/" });
+  assert.equal(list.statusCode, 200);
+  await app.close();
+});
+
+test("the bare address names the routes instead of a 404", async () => {
+  const app = await buildApp(stubPool());
+  const response = await app.inject({ method: "GET", url: "/" });
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.headers["access-control-allow-origin"], "*");
+  const body = response.json();
+  assert.equal(body.indexes, "/v1/indexes");
+  assert.equal(body.history, "/v1/indexes/{slug}/history");
+  await app.close();
+});
+
 test("unknown index and unknown route use the error shape", async () => {
   const app = await buildApp(stubPool());
   const missing = await app.inject({ method: "GET", url: "/v1/indexes/nope" });
