@@ -2,6 +2,7 @@ import rateLimit from "@fastify/rate-limit";
 import Fastify, { type FastifyInstance } from "fastify";
 import type { Pool } from "pg";
 import { type ReportBoardConfig, registerReportBoard } from "./board.ts";
+import { FAST_MAX_AGE_SECONDS, registerFastBoard } from "./fastBoard.ts";
 import {
   DEFAULT_LIMIT,
   historyStore,
@@ -23,6 +24,7 @@ import {
   currentMethodology,
   listGpuClasses,
   loadInputs,
+  loadLatestQuotes,
   loadWindow,
 } from "./store.ts";
 import type {
@@ -51,6 +53,7 @@ export async function buildApp(
     // Per-index tolerance is on chain; the page needs the GRI value to mark dropped values.
     oracleToleranceBps?: number;
     windowCacheMs?: number;
+    now?: () => number;
   } = {},
 ): Promise<FastifyInstance> {
   // A trailing slash is a typo, not a different address: /v1/indexes/h100/ answers like /v1/indexes/h100.
@@ -201,6 +204,46 @@ export async function buildApp(
     },
   );
 
+  // Operators price the fast value from these. Cached briefly so a burst of reads is one query.
+  const quotes = new Map<
+    string,
+    { at: number; body: ReturnType<typeof loadLatestQuotes> }
+  >();
+  app.get<{ Params: { slug: string } }>(
+    "/v1/indexes/:slug/quotes",
+    async (request, reply) => {
+      const gpuClass = (await listGpuClasses(pool)).find(
+        (c) => c.id === request.params.slug,
+      );
+      if (!gpuClass) {
+        return reply.code(404).send(errorBody("not_found", "Unknown index"));
+      }
+      const clock = (options.now ?? Date.now)();
+      let hit = quotes.get(gpuClass.id);
+      if (!hit || clock - hit.at >= 30_000) {
+        const body = loadLatestQuotes(
+          pool,
+          gpuClass.id,
+          new Date(clock - FAST_MAX_AGE_SECONDS * 1000),
+        );
+        hit = { at: clock, body };
+        quotes.set(gpuClass.id, hit);
+        body.catch(() => quotes.delete(gpuClass.id));
+      }
+      const latest = await hit.body;
+      return {
+        methodologyVersion:
+          (await currentMethodology(pool)) ?? DEFAULT_METHODOLOGY,
+        maxAgeSeconds: FAST_MAX_AGE_SECONDS,
+        quotes: latest.map((q) => ({
+          name: q.sourceId,
+          priceMicroUsd: String(q.priceMicro),
+          observedAt: isoSeconds(q.observedAt),
+        })),
+      };
+    },
+  );
+
   const history = historyStore(pool);
   let gpuSlugs = new Set<string>();
   app.get<{
@@ -244,6 +287,10 @@ export async function buildApp(
   app.get("/v1/narratives", () => loadNarratives(pool));
 
   registerReportBoard(app, pool, options.reportBoard);
+  registerFastBoard(app, pool, options.reportBoard, {
+    toleranceBps: options.oracleToleranceBps,
+    now: options.now,
+  });
 
   app.get("/v1/oracle", async (_request, reply) => {
     const toleranceBps = options.oracleToleranceBps;

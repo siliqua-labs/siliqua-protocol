@@ -99,3 +99,32 @@ export async function currentMethodology(pool: Pool): Promise<string | null> {
   );
   return result.rows[0]?.methodology_version ?? null;
 }
+
+export type LatestQuote = {
+  sourceId: string;
+  priceMicro: bigint;
+  observedAt: Date;
+};
+
+// The newest observation per source since `since`; operators price the fast value from these.
+export async function loadLatestQuotes(
+  pool: Pool,
+  gpuClassId: string,
+  since: Date,
+): Promise<LatestQuote[]> {
+  const result = await pool.query<{
+    source_id: string;
+    price: string;
+    observed_at: Date;
+  }>(
+    `select distinct on (source_id) source_id, price::text as price, observed_at
+       from price_observations where gpu_class = $1 and observed_at >= $2
+      order by source_id, observed_at desc`,
+    [gpuClassId, since],
+  );
+  return result.rows.map((row) => ({
+    sourceId: row.source_id,
+    priceMicro: numericToMicro(row.price),
+    observedAt: row.observed_at,
+  }));
+}

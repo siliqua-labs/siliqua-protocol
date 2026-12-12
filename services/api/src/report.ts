@@ -133,18 +133,22 @@ export function parseSignedReport(raw: unknown): SignedReport {
 }
 
 /** The signer of a report, or a rejection if the signature is not canonical. */
-export async function signerOf(
-  domain: OracleDomain,
-  signed: SignedReport,
-): Promise<Address> {
-  const s = BigInt(`0x${signed.signature.slice(66, 130)}`);
-  const v = Number.parseInt(signed.signature.slice(130, 132), 16);
+export function assertCanonical(signature: Hex): void {
+  const s = BigInt(`0x${signature.slice(66, 130)}`);
+  const v = Number.parseInt(signature.slice(130, 132), 16);
   if (s > HALF_ORDER || (v !== 27 && v !== 28)) {
     throw new ReportRejected(
       "bad_signature",
       "signature is not canonical (low s, v of 27 or 28)",
     );
   }
+}
+
+export async function signerOf(
+  domain: OracleDomain,
+  signed: SignedReport,
+): Promise<Address> {
+  assertCanonical(signed.signature);
   try {
     const signer = await recoverTypedDataAddress({
       ...typedDataFor(domain, signed.report),
