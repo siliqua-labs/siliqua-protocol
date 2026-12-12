@@ -123,10 +123,16 @@ def main(argv: Sequence[str]) -> None:
         "operator %s, indexes %s", signer_address(settings.signing_key), ",".join(settings.slugs)
     )
     once = "--once" in argv
+    limits: dict = {}
     with httpx.Client(timeout=30) as client:
         while True:
             started = time.monotonic()
             run_once(client, settings, datetime.now(UTC))
+            if settings.fast_enabled:
+                # Imported here: fast.py imports this module for IndexNotReady and parse_hour.
+                from oracle_node.fast import run_fast_once
+
+                run_fast_once(client, settings, datetime.now(UTC), limits)
             if once:
                 return
             time.sleep(max(0.0, settings.interval_seconds - (time.monotonic() - started)))

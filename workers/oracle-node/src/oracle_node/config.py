@@ -19,6 +19,7 @@ class Settings:
     oracle_address: str
     slugs: tuple[str, ...]
     interval_seconds: int
+    fast_enabled: bool = False
 
 
 def _required(environ: Mapping[str, str], name: str) -> str:
@@ -58,4 +59,5 @@ def load_settings(environ: Mapping[str, str]) -> Settings:
         oracle_address=oracle_address,
         slugs=slugs,
         interval_seconds=_integer(environ, "ORACLE_INTERVAL_SECONDS", 300, MIN_INTERVAL_SECONDS),
+        fast_enabled=environ.get("ORACLE_FAST", "") == "1",
     )
