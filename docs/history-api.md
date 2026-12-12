@@ -6,7 +6,7 @@ Every finalized hourly value of a GPU Rent Index, as stored by the oracle contra
 GET https://api.siliqua.tech/v1/indexes/{slug}/history
 ```
 
-`slug` is one of `4090`, `a100`, `b200`, `h100`, `h200`.
+`slug` is one of `4090`, `a100`, `b200`, `b300`, `h100`, `h200`.
 
 ## Parameters
 
