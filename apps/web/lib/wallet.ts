@@ -193,6 +193,14 @@ export async function walletClients(config: WalletChain) {
   };
 }
 
+/** Signs a text message. Nothing goes on chain, so the wallet may sit on any network. */
+export function signText(account: Address, message: string) {
+  return createWalletClient({ transport: custom(provider()) }).signMessage({
+    account,
+    message,
+  });
+}
+
 export function explorerTx(config: WalletChain, hash: string): string {
   return `${config.explorerUrl}/tx/${hash}`;
 }

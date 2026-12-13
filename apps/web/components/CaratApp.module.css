@@ -1,0 +1,51 @@
+.body {
+  max-width: 960px;
+}
+
+.body h2 {
+  margin-top: 72px;
+  margin-bottom: 24px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: end;
+  margin-bottom: 20px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.check input {
+  accent-color: var(--em);
+}
+
+.group {
+  width: 6rem;
+}
+
+.short {
+  width: 9rem;
+}
+
+.note {
+  margin-top: 56px;
+  font-size: 13px;
+}
+
+.choices {
+  align-items: center;
+  margin-bottom: 4px;
+}
