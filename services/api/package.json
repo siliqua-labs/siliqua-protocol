@@ -14,7 +14,7 @@
     "fastify": "5.12.8",
     "kysely": "0.29.9",
     "pg": "8.23.1",
-    "viem": "2.58.4"
+    "viem": "2.58.13"
   },
   "devDependencies": {
     "@types/node": "26.6.6",
