@@ -1,0 +1,260 @@
+// Rentals: who may start one, when it must stop, and what is recorded. No money moves here:
+// spending limits are checked by this server only, not yet by a session key on chain, and the
+// amount paid is computed from the quoted price, not read from a vendor receipt.
+import { applyPolicy } from "./policy.ts";
+import { type Offer, type quote, toMicro } from "./quote.ts";
+import type { Store } from "./store.ts";
+
+// Carat's fee on a rental, paid by the user (brief, "Decisions").
+const FEE_BPS = 200n;
+// Stop this long before the paid time ends, so one monitor tick cannot overrun it.
+const STOP_MARGIN_S = 60;
+
+export class NotStarted extends Error {}
+export class Refused extends Error {}
+
+export type Vendor = {
+  name: Offer["vendor"];
+  // Throws NotStarted only when nothing can be running. Any other error leaves that open.
+  start(gpu: string): Promise<{ instanceId: string }>;
+  stop(instanceId: string): Promise<void>;
+};
+
+export type Job = {
+  id: number;
+  accountId: number;
+  vendor: string;
+  gpu: string;
+  instanceId: string | null;
+  // "unknown": the start failed in a way that may have left a machine running. A person must check.
+  status: "running" | "done" | "failed" | "unknown";
+  priceMicro: bigint;
+  griMicro: bigint;
+  reservedMicro: bigint;
+  maxSeconds: number;
+  startedAt: number;
+  seconds: number | null;
+  paidMicro: bigint | null;
+  feeMicro: bigint | null;
+  stopReason: string | null;
+};
+
+const feeOn = (micro: bigint) => (micro * FEE_BPS + 5_000n) / 10_000n;
+// Rounded up: a user is never told a rental cost less than it did.
+const costOf = (priceMicro: bigint, seconds: number) =>
+  (priceMicro * BigInt(seconds) + 3_599n) / 3_600n;
+
+export function openJobs(store: Store) {
+  const db = store.db;
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS jobs (
+      id INTEGER PRIMARY KEY, account_id INTEGER NOT NULL REFERENCES accounts(id), vendor TEXT NOT NULL,
+      gpu TEXT NOT NULL, instance_id TEXT, status TEXT NOT NULL, price_micro TEXT NOT NULL,
+      gri_micro TEXT NOT NULL, reserved_micro TEXT NOT NULL, max_seconds INTEGER NOT NULL,
+      started_at INTEGER NOT NULL, seconds INTEGER, paid_micro TEXT, fee_micro TEXT, stop_reason TEXT);
+    CREATE TABLE IF NOT EXISTS stopped_accounts (account_id INTEGER PRIMARY KEY);
+  `);
+
+  const read = (row: any): Job => ({
+    id: row.id,
+    accountId: row.account_id,
+    vendor: row.vendor,
+    gpu: row.gpu,
+    instanceId: row.instance_id,
+    status: row.status,
+    priceMicro: BigInt(row.price_micro),
+    griMicro: BigInt(row.gri_micro),
+    reservedMicro: BigInt(row.reserved_micro),
+    maxSeconds: row.max_seconds,
+    startedAt: row.started_at,
+    seconds: row.seconds,
+    paidMicro: row.paid_micro === null ? null : BigInt(row.paid_micro),
+    feeMicro: row.fee_micro === null ? null : BigInt(row.fee_micro),
+    stopReason: row.stop_reason,
+  });
+
+  const byAccount = (accountId: number): Job[] =>
+    db
+      .prepare("SELECT * FROM jobs WHERE account_id = ? ORDER BY id")
+      .all(accountId)
+      .map(read);
+
+  // Paid for finished jobs, still reserved for the ones that may be running.
+  const committed = (accountId: number) =>
+    byAccount(accountId).reduce((sum, job) => {
+      if (job.status === "done") return sum + job.paidMicro! + job.feeMicro!;
+      return job.status === "failed" ? sum : sum + job.reservedMicro;
+    }, 0n);
+
+  const isStopped = (accountId: number) =>
+    db
+      .prepare("SELECT 1 FROM stopped_accounts WHERE account_id = ?")
+      .get(accountId) !== undefined;
+
+  async function stop(
+    job: Job,
+    vendor: Vendor,
+    reason: string,
+    now: number,
+  ): Promise<void> {
+    await vendor.stop(job.instanceId!);
+    const seconds = Math.max(0, Math.ceil((now - job.startedAt) / 1000));
+    const paid = costOf(job.priceMicro, seconds);
+    db.prepare(
+      "UPDATE jobs SET status = 'done', seconds = ?, paid_micro = ?, fee_micro = ?, stop_reason = ? WHERE id = ?",
+    ).run(seconds, String(paid), String(feeOn(paid)), reason, job.id);
+  }
+
+  return {
+    byAccount,
+    committed,
+    isStopped,
+
+    // What may still be running, with what it has cost so far.
+    open: (accountId: number, now = Date.now()) =>
+      byAccount(accountId)
+        .filter((job) => job.status === "running" || job.status === "unknown")
+        .map((job) => {
+          const elapsed = Math.max(0, Math.ceil((now - job.startedAt) / 1000));
+          return {
+            id: job.id,
+            vendor: job.vendor,
+            gpu: job.gpu,
+            status: job.status,
+            secondsLeft: Math.max(0, job.maxSeconds - elapsed),
+            costMicro: costOf(
+              job.priceMicro,
+              Math.min(elapsed, job.maxSeconds),
+            ),
+          };
+        }),
+
+    async stopJob(
+      accountId: number,
+      jobId: number,
+      vendors: Vendor[],
+      now = Date.now(),
+    ): Promise<void> {
+      const job = byAccount(accountId).find(
+        (j) => j.id === jobId && j.status === "running",
+      );
+      const vendor = vendors.find((v) => v.name === job?.vendor);
+      if (!job || !vendor) throw new Refused("no running rental with this id");
+      await stop(job, vendor, "stopped by the user", now);
+    },
+
+    resume(accountId: number): void {
+      db.prepare("DELETE FROM stopped_accounts WHERE account_id = ?").run(
+        accountId,
+      );
+    },
+
+    async start(
+      accountId: number,
+      gpu: string,
+      hours: bigint,
+      quoted: ReturnType<typeof quote>,
+      griMicro: bigint,
+      vendor: Vendor,
+      now = Date.now(),
+    ): Promise<Job> {
+      const policy = store.policy(accountId);
+      if (!policy) throw new Refused("set your rules first");
+      if (isStopped(accountId))
+        throw new Refused("renting is stopped for this account");
+      const offer = applyPolicy(gpu, quoted, policy).offers.find(
+        (o) => o.vendor === vendor.name,
+      );
+      if (!offer) throw new Refused("no offer from this vendor");
+      if (!offer.allowed) throw new Refused(offer.refused.join(", "));
+
+      const cost = offer.microUsdPerHour * hours;
+      const reserved = cost + feeOn(cost);
+      if (reserved > toMicro(policy.perJobUsdg))
+        throw new Refused("above your per-job cap with the fee");
+      if (committed(accountId) + reserved > toMicro(policy.budgetUsdg))
+        throw new Refused("above what is left of your budget");
+
+      // Written before the vendor is called, with no await since the budget check, so two
+      // requests cannot both spend the same money and a crash leaves a trace.
+      const { lastInsertRowid: id } = db
+        .prepare(
+          `INSERT INTO jobs (account_id, vendor, gpu, status, price_micro, gri_micro, reserved_micro, max_seconds, started_at)
+         VALUES (?, ?, ?, 'unknown', ?, ?, ?, ?, ?)`,
+        )
+        .run(
+          accountId,
+          vendor.name,
+          gpu,
+          String(offer.microUsdPerHour),
+          String(griMicro),
+          String(reserved),
+          Number(hours) * 3600,
+          now,
+        );
+      try {
+        const { instanceId } = await vendor.start(gpu);
+        db.prepare(
+          "UPDATE jobs SET status = 'running', instance_id = ? WHERE id = ?",
+        ).run(instanceId, id);
+      } catch (error) {
+        if (error instanceof NotStarted) {
+          db.prepare(
+            "UPDATE jobs SET status = 'failed', stop_reason = ? WHERE id = ?",
+          ).run(error.message, id);
+        }
+        throw error;
+      }
+      return byAccount(accountId).find((job) => job.id === Number(id))!;
+    },
+
+    // Call at least every STOP_MARGIN_S seconds. A stop that fails is retried on the next tick.
+    async tick(vendors: Vendor[], now = Date.now()): Promise<void> {
+      for (const job of db
+        .prepare("SELECT * FROM jobs WHERE status = 'running'")
+        .all()
+        .map(read)) {
+        const vendor = vendors.find((v) => v.name === job.vendor);
+        const reason = isStopped(job.accountId)
+          ? "stopped by the user"
+          : now - job.startedAt >= (job.maxSeconds - STOP_MARGIN_S) * 1000
+            ? "time limit"
+            : null;
+        if (!reason) continue;
+        try {
+          if (!vendor) throw new Error(`no adapter for ${job.vendor}`);
+          await stop(job, vendor, reason, now);
+        } catch (error) {
+          console.error(`job ${job.id}: stop failed, will retry`, error);
+        }
+      }
+    },
+
+    // Ends all spending for the account at once: new rentals are refused, running ones are stopped.
+    async stopAll(
+      accountId: number,
+      vendors: Vendor[],
+      now = Date.now(),
+    ): Promise<void> {
+      db.prepare(
+        "INSERT OR IGNORE INTO stopped_accounts (account_id) VALUES (?)",
+      ).run(accountId);
+      await this.tick(vendors, now);
+    },
+
+    receipts: (accountId: number) =>
+      byAccount(accountId)
+        .filter((job) => job.status === "done")
+        .map((job) => ({
+          vendor: job.vendor,
+          gpu: job.gpu,
+          seconds: job.seconds!,
+          paidMicro: job.paidMicro!,
+          feeMicro: job.feeMicro!,
+          griMicro: job.griMicro,
+          // Price paid against GRI at the start of the job, in basis points above (+) or below (-).
+          vsGriBps: ((job.priceMicro - job.griMicro) * 10_000n) / job.griMicro,
+          stopReason: job.stopReason!,
+        })),
+  };
+}

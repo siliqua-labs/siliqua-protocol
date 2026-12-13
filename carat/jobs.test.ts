@@ -1,0 +1,178 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { NotStarted, openJobs, Refused, type Vendor } from "./jobs.ts";
+import { quote } from "./quote.ts";
+import { openStore, type Policy } from "./store.ts";
+
+const t0 = Date.parse("2026-12-13T14:00:00Z");
+const GRI = 2_000_000n;
+const quoted = (hours: bigint, updatedAt = new Date(t0)) =>
+  quote(
+    { valueMicroUsd: GRI, status: "LIVE", updatedAt },
+    [{ vendor: "texel", microUsdPerHour: 1_800_000n }],
+    12_000n,
+    hours,
+    new Date(t0),
+  );
+
+const rules: Policy = {
+  budgetUsdg: "10",
+  perJobUsdg: "5",
+  ceiling: "1.2",
+  vendors: ["texel"],
+  gpus: ["a100"],
+};
+
+function setup(policy: Policy = rules) {
+  const store = openStore(":memory:");
+  const jobs = openJobs(store);
+  const account = (name: string) => {
+    const id = store.accountId(store.openSession(name, "person"))!;
+    store.savePolicy(id, policy);
+    return id;
+  };
+  const stopped: string[] = [];
+  let count = 0;
+  const vendor: Vendor = {
+    name: "texel",
+    start: async () => ({ instanceId: `i${++count}` }),
+    stop: async (id) => void stopped.push(id),
+  };
+  return { store, jobs, account, vendor, stopped };
+}
+
+test("a job stops before its time ends and leaves a receipt only its owner sees", async () => {
+  const { jobs, account, vendor, stopped } = setup();
+  const me = account("0xa");
+  const other = account("0xb");
+  await jobs.start(me, "a100", 1n, quoted(1n), GRI, vendor, t0);
+  await jobs.tick([vendor], t0 + 3_000_000);
+  assert.deepEqual(stopped, []);
+  await jobs.tick([vendor], t0 + 3_540_000);
+  assert.deepEqual(stopped, ["i1"]);
+  const [receipt] = jobs.receipts(me);
+  assert.deepEqual(
+    [
+      receipt?.seconds,
+      receipt?.paidMicro,
+      receipt?.feeMicro,
+      receipt?.vsGriBps,
+      receipt?.stopReason,
+    ],
+    [3540, 1_770_000n, 35_400n, -1_000n, "time limit"],
+  );
+  assert.deepEqual(jobs.receipts(other), []);
+});
+
+test("the per-job cap, the budget, stale GRI and missing rules refuse a rental", async () => {
+  const { store, jobs, account, vendor } = setup();
+  const me = account("0xa");
+  const refuses = (run: Promise<unknown>, text: RegExp) =>
+    assert.rejects(
+      run,
+      (error) => error instanceof Refused && text.test(error.message),
+    );
+  await refuses(
+    jobs.start(me, "a100", 3n, quoted(3n), GRI, vendor, t0),
+    /per-job cap/,
+  );
+  await refuses(
+    jobs.start(
+      me,
+      "a100",
+      1n,
+      quoted(1n, new Date(t0 - 4 * 3_600_000)),
+      GRI,
+      vendor,
+      t0,
+    ),
+    /stale/,
+  );
+  await refuses(
+    jobs.start(me, "h100", 1n, quoted(1n), GRI, vendor, t0),
+    /GPU not allowed/,
+  );
+  // 2 hours reserve 3.672 USDG with the fee: two fit in 10, a third does not.
+  await jobs.start(me, "a100", 2n, quoted(2n), GRI, vendor, t0);
+  await jobs.start(me, "a100", 2n, quoted(2n), GRI, vendor, t0);
+  await refuses(
+    jobs.start(me, "a100", 2n, quoted(2n), GRI, vendor, t0),
+    /budget/,
+  );
+  const bare = store.accountId(store.openSession("0xc", "agent"))!;
+  await refuses(
+    jobs.start(bare, "a100", 1n, quoted(1n), GRI, vendor, t0),
+    /rules first/,
+  );
+});
+
+test("two requests at once cannot spend the same budget", async () => {
+  const { jobs, account, vendor } = setup({ ...rules, budgetUsdg: "4" });
+  const me = account("0xa");
+  const results = await Promise.allSettled(
+    [1, 2, 3].map(() =>
+      jobs.start(me, "a100", 1n, quoted(1n), GRI, vendor, t0),
+    ),
+  );
+  assert.deepEqual(
+    results.map((r) => r.status),
+    ["fulfilled", "fulfilled", "rejected"],
+  );
+});
+
+test("a clean start failure frees the money, an unclear one keeps it reserved", async () => {
+  const { jobs, account, vendor } = setup();
+  const me = account("0xa");
+  const failing = (error: Error): Vendor => ({
+    ...vendor,
+    start: async () => Promise.reject(error),
+  });
+  await assert.rejects(
+    jobs.start(
+      me,
+      "a100",
+      1n,
+      quoted(1n),
+      GRI,
+      failing(new NotStarted("busy")),
+      t0,
+    ),
+  );
+  assert.equal(jobs.committed(me), 0n);
+  await assert.rejects(
+    jobs.start(
+      me,
+      "a100",
+      1n,
+      quoted(1n),
+      GRI,
+      failing(new Error("timed out")),
+      t0,
+    ),
+  );
+  assert.equal(jobs.committed(me), 1_836_000n);
+  assert.deepEqual(
+    jobs.byAccount(me).map((job) => job.status),
+    ["failed", "unknown"],
+  );
+});
+
+test("stopping the account ends running jobs, retries a failed stop and refuses new ones", async (t) => {
+  t.mock.method(console, "error", () => {});
+  const { jobs, account, vendor, stopped } = setup();
+  const me = account("0xa");
+  await jobs.start(me, "a100", 1n, quoted(1n), GRI, vendor, t0);
+  await jobs.stopAll(
+    me,
+    [{ ...vendor, stop: async () => Promise.reject(new Error("offline")) }],
+    t0 + 60_000,
+  );
+  assert.equal(jobs.byAccount(me)[0]?.status, "running");
+  await jobs.tick([vendor], t0 + 90_000);
+  assert.deepEqual(stopped, ["i1"]);
+  assert.equal(jobs.receipts(me)[0]?.stopReason, "stopped by the user");
+  await assert.rejects(
+    jobs.start(me, "a100", 1n, quoted(1n), GRI, vendor, t0),
+    /stopped for this account/,
+  );
+});
