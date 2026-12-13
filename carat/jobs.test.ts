@@ -176,3 +176,18 @@ test("stopping the account ends running jobs, retries a failed stop and refuses 
     /stopped for this account/,
   );
 });
+
+test("no job above the beta cap, even with rules that ask for more", async () => {
+  const { jobs, account, vendor } = setup({
+    ...rules,
+    budgetUsdg: "100",
+    perJobUsdg: "50",
+  });
+  const me = account("0xa");
+  // 12 hours at 1.80 is 21.60: within the saved 50, above the beta 20.
+  await assert.rejects(
+    jobs.start(me, "a100", 12n, quoted(12n), GRI, vendor, t0),
+    /above your per-job cap/,
+  );
+  assert.deepEqual(jobs.byAccount(me), []);
+});

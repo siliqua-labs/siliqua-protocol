@@ -1,4 +1,5 @@
 // Validation of everything a caller sends.
+import { BETA_PER_JOB_USDG } from "./policy.ts";
 import { isGpuClass, toMicro } from "./quote.ts";
 import type { Kind, Policy } from "./store.ts";
 
@@ -65,8 +66,13 @@ export function parsePolicy(body: any): Policy {
     vendors: subset(body.vendors, "vendors", (v) => VENDORS.includes(v)),
     gpus: subset(body.gpus, "gpus", isGpuClass),
   };
+  if (toMicro(policy.perJobUsdg) > BETA_PER_JOB_USDG * 1_000_000n) {
+    throw new BadRequest(
+      `Per job (perJobUsdg) cannot be larger than ${BETA_PER_JOB_USDG} USDG during the beta`,
+    );
+  }
   if (toMicro(policy.perJobUsdg) > toMicro(policy.budgetUsdg)) {
-    throw new BadRequest("perJobUsdg cannot exceed budgetUsdg");
+    throw new BadRequest("Per job (perJobUsdg) cannot be larger than Budget (budgetUsdg)");
   }
   return policy;
 }

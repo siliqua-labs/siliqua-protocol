@@ -107,7 +107,7 @@ test("each account sees only its own rules, and its quotes use them", async () =
     401,
   );
   assert.equal(
-    (await call("/policy", "PUT", { ...rules, perJobUsdg: "101" }, mine))
+    (await call("/policy", "PUT", { ...rules, perJobUsdg: "21" }, mine))
       .status,
     400,
   );

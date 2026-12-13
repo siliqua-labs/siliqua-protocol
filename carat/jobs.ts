@@ -1,7 +1,7 @@
 // Rentals: who may start one, when it must stop, and what is recorded. No money moves here:
 // spending limits are checked by this server only, not yet by a session key on chain, and the
 // amount paid is computed from the quoted price, not read from a vendor receipt.
-import { applyPolicy } from "./policy.ts";
+import { applyPolicy, perJobCap } from "./policy.ts";
 import { type Offer, type quote, toMicro } from "./quote.ts";
 import type { Store } from "./store.ts";
 
@@ -170,7 +170,7 @@ export function openJobs(store: Store) {
 
       const cost = offer.microUsdPerHour * hours;
       const reserved = cost + feeOn(cost);
-      if (reserved > toMicro(policy.perJobUsdg))
+      if (reserved > perJobCap(policy))
         throw new Refused("above your per-job cap with the fee");
       if (committed(accountId) + reserved > toMicro(policy.budgetUsdg))
         throw new Refused("above what is left of your budget");
@@ -248,6 +248,7 @@ export function openJobs(store: Store) {
         .map((job) => ({
           vendor: job.vendor,
           gpu: job.gpu,
+          startedAt: job.startedAt,
           seconds: job.seconds!,
           paidMicro: job.paidMicro!,
           feeMicro: job.feeMicro!,
