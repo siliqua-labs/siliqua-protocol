@@ -11,6 +11,7 @@ import {
 } from "../lib/wallet";
 import { useAppState } from "./AppState";
 import styles from "./CaratApp.module.css";
+import { GpuChip } from "./GpuChip";
 import { DataTable, Notice } from "./primitives";
 import ui from "./ui.module.css";
 
@@ -49,8 +50,10 @@ type Receipt = {
   vendor: string;
   gpu: string;
   seconds: number;
+  startedAt: number;
   paidMicro: string;
   feeMicro: string;
+  griMicro: string;
   vsGriBps: string;
   stopReason: string;
 };
@@ -70,6 +73,15 @@ const GPUS: [string, string][] = [
   ["a100", "A100"],
   ["4090", "RTX 4090"],
 ];
+// Memory per card of the class each index prices.
+const VRAM: Record<string, string> = {
+  h100: "80 GB SXM",
+  h200: "141 GB SXM",
+  b200: "180 GB",
+  b300: "288 GB",
+  a100: "80 GB",
+  "4090": "24 GB",
+};
 const VENDORS: [string, string][] = [
   ["texel", "Texel"],
   ["tensorgrid", "TensorGrid"],
@@ -112,6 +124,7 @@ export function CaratApp() {
 
   const [renting, setRenting] = useState("off");
   const [quote, setQuote] = useState<Quote>();
+  const [gpu, setGpu] = useState("h100");
   const [policy, setPolicy] = useState(DEFAULTS);
   const [rentals, setRentals] = useState<Rentals>();
   const [receipts, setReceipts] = useState<Receipt[]>([]);
@@ -306,45 +319,57 @@ export function CaratApp() {
         )}
 
         <h2>Quote</h2>
-        <form className={styles.row} onSubmit={getQuotes}>
-          <label className={styles.field}>
-            <span className="label">GPU</span>
-            <select name="gpu" className={ui.input}>
-              {GPUS.map(([value, text]) => (
-                <option key={value} value={value}>
-                  {text}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className={styles.field}>
-            <span className="label">Hours</span>
-            <input
-              name="hours"
-              type="number"
-              min="1"
-              max="9999"
-              defaultValue="1"
-              className={`${ui.input} ${styles.short}`}
-              required
-            />
-          </label>
-          <label className={styles.field}>
-            <span className="label">Ceiling, x GRI</span>
-            <input
-              name="ceiling"
-              defaultValue="1.2"
-              className={`${ui.input} ${styles.short}`}
-              required
-            />
-          </label>
-          <button
-            type="submit"
-            className={`${ui.btn} ${ui.primary}`}
-            disabled={busy}
-          >
-            Get quotes
-          </button>
+        <form onSubmit={getQuotes}>
+          <fieldset className={styles.picker}>
+            <legend className="label">GPU</legend>
+            {GPUS.map(([value, text]) => (
+              <label key={value} className={styles.card}>
+                <input
+                  type="radio"
+                  name="gpu"
+                  value={value}
+                  checked={gpu === value}
+                  onChange={() => setGpu(value)}
+                />
+                <GpuChip
+                  name={value === "4090" ? value : text}
+                  running={gpu === value}
+                />
+                <strong>{text}</strong>
+                <span className="label">{VRAM[value]}</span>
+              </label>
+            ))}
+          </fieldset>
+          <div className={styles.row}>
+            <label className={styles.field}>
+              <span className="label">Hours</span>
+              <input
+                name="hours"
+                type="number"
+                min="1"
+                max="9999"
+                defaultValue="1"
+                className={`${ui.input} ${styles.short}`}
+                required
+              />
+            </label>
+            <label className={styles.field}>
+              <span className="label">Ceiling, x GRI</span>
+              <input
+                name="ceiling"
+                defaultValue="1.2"
+                className={`${ui.input} ${styles.short}`}
+                required
+              />
+            </label>
+            <button
+              type="submit"
+              className={`${ui.btn} ${ui.primary}`}
+              disabled={busy}
+            >
+              Get quotes
+            </button>
+          </div>
         </form>
         {quote && (
           <>
@@ -385,40 +410,99 @@ export function CaratApp() {
                 ))}
               </tbody>
             </DataTable>
+            {/* The server judges offers only for a session with saved rules. */}
+            {renting !== "off" && !quote.offers.some((o) => o.refused) && (
+              <p>
+                {token
+                  ? "To rent, save your rules below, then get quotes again."
+                  : "To rent, sign in and save your rules below, then get quotes again."}
+              </p>
+            )}
             {quote.unavailable.length > 0 && (
               <p>{quote.unavailable.join(". ")}</p>
             )}
           </>
         )}
 
-        <h2>Your rules</h2>
-        {token ? (
-          <>
-            <form onSubmit={saveRules}>
-              <div className={styles.row}>
-                {field("budgetUsdg", "Budget, USDG")}
-                {field("perJobUsdg", "Per job, USDG")}
-                {field("ceiling", "Ceiling, x GRI")}
-              </div>
-              {choices("vendors", "Vendors", VENDORS)}
-              {choices("gpus", "GPUs", GPUS)}
+        <div className={styles.split}>
+          <section className={styles.panel}>
+            <h2>Your rules</h2>
+            {token ? (
+              <>
+                <form onSubmit={saveRules}>
+                  <div className={styles.row}>
+                    {field("budgetUsdg", "Budget, USDG")}
+                    {field("perJobUsdg", "Per job, USDG (max 20)")}
+                    {field("ceiling", "Ceiling, x GRI")}
+                  </div>
+                  {choices("vendors", "Vendors", VENDORS)}
+                  {choices("gpus", "GPUs", GPUS)}
+                  <button
+                    type="submit"
+                    className={`${ui.btn} ${ui.primary}`}
+                    disabled={busy}
+                  >
+                    Save rules
+                  </button>{" "}
+                  <button
+                    type="button"
+                    className={ui.btn}
+                    disabled={busy}
+                    onClick={signOut}
+                  >
+                    Sign out
+                  </button>
+                </form>
+              </>
+            ) : (
+              <>
+                <p>
+                  Sign in with your wallet to save rules. Signing moves no funds
+                  and costs no gas.
+                </p>
+                <button
+                  type="button"
+                  className={`${ui.btn} ${ui.primary}`}
+                  disabled={busy}
+                  onClick={signIn}
+                >
+                  {account ? "Sign in" : "Connect wallet"}
+                </button>
+              </>
+            )}
+          </section>
+          <section className={styles.panel}>
+            <h2>Waitlist</h2>
+            <form className={styles.row} onSubmit={join}>
+              <label className={styles.field}>
+                <span className="label">Email or @handle</span>
+                <input
+                  name="contact"
+                  className={ui.input}
+                  maxLength={120}
+                  required
+                />
+              </label>
+              <label className={styles.field}>
+                <span className="label">I am</span>
+                <select name="kind" className={ui.input}>
+                  <option value="person">a person</option>
+                  <option value="agent">an agent</option>
+                </select>
+              </label>
               <button
                 type="submit"
                 className={`${ui.btn} ${ui.primary}`}
                 disabled={busy}
               >
-                Save rules
-              </button>{" "}
-              <button
-                type="button"
-                className={ui.btn}
-                disabled={busy}
-                onClick={signOut}
-              >
-                Sign out
+                Join
               </button>
             </form>
+          </section>
+        </div>
 
+        {token && (
+          <>
             <h2>Your rentals</h2>
             <p>
               {rentals?.stopped && "Renting is blocked. "}
@@ -489,9 +573,11 @@ export function CaratApp() {
                 <thead>
                   <tr>
                     <th>Rental</th>
+                    <th>Started (UTC)</th>
                     <th>Minutes</th>
                     <th>Paid USDG</th>
                     <th>Fee USDG</th>
+                    <th>GRI USD/h</th>
                     <th>vs GRI</th>
                     <th>Ended</th>
                   </tr>
@@ -503,9 +589,16 @@ export function CaratApp() {
                       <td>
                         {r.vendor} {r.gpu}
                       </td>
+                      <td>
+                        {new Date(r.startedAt)
+                          .toISOString()
+                          .slice(0, 16)
+                          .replace("T", " ")}
+                      </td>
                       <td>{(r.seconds / 60).toFixed(1)}</td>
                       <td>{usd(r.paidMicro)}</td>
                       <td>{usd(r.feeMicro)}</td>
+                      <td>{usd(r.griMicro)}</td>
                       <td>{(Number(r.vsGriBps) / 100).toFixed(1)}%</td>
                       <td>{r.stopReason}</td>
                     </tr>
@@ -514,49 +607,7 @@ export function CaratApp() {
               </DataTable>
             )}
           </>
-        ) : (
-          <>
-            <p>
-              Sign in with your wallet to save rules. Signing moves no funds and
-              costs no gas.
-            </p>
-            <button
-              type="button"
-              className={`${ui.btn} ${ui.primary}`}
-              disabled={busy}
-              onClick={signIn}
-            >
-              {account ? "Sign in" : "Connect wallet"}
-            </button>
-          </>
         )}
-
-        <h2>Waitlist</h2>
-        <form className={styles.row} onSubmit={join}>
-          <label className={styles.field}>
-            <span className="label">Email or @handle</span>
-            <input
-              name="contact"
-              className={ui.input}
-              maxLength={120}
-              required
-            />
-          </label>
-          <label className={styles.field}>
-            <span className="label">I am</span>
-            <select name="kind" className={ui.input}>
-              <option value="person">a person</option>
-              <option value="agent">an agent</option>
-            </select>
-          </label>
-          <button
-            type="submit"
-            className={`${ui.btn} ${ui.primary}`}
-            disabled={busy}
-          >
-            Join
-          </button>
-        </form>
 
         <p className={styles.note}>
           Your rules are visible only to you. Carat does not hold funds. Texel
