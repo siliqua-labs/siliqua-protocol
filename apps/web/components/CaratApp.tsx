@@ -2,7 +2,13 @@
 
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { formatUnits } from "viem";
-import { errorText, isRejection, signText, useAccount } from "../lib/wallet";
+import {
+  authorize,
+  errorText,
+  isRejection,
+  signText,
+  useAccount,
+} from "../lib/wallet";
 import { useAppState } from "./AppState";
 import styles from "./CaratApp.module.css";
 import { DataTable, Notice } from "./primitives";
@@ -99,7 +105,7 @@ async function call<T>(
 
 export function CaratApp() {
   const account = useAccount();
-  const { openWallet, toast } = useAppState();
+  const { toast } = useAppState();
   const [session, setSession] = useState<{ token: string; address: string }>();
   // A session belongs to one wallet account; after a switch the new one signs in for itself.
   const token = session && session.address === account ? session.token : "";
@@ -149,14 +155,14 @@ export function CaratApp() {
 
   const signIn = () =>
     act(async () => {
-      if (!account) return openWallet();
+      const address = await authorize();
       const { nonce, message } = await call<{ nonce: string; message: string }>(
         "/auth/challenge",
         "",
         "POST",
-        { address: account },
+        { address },
       );
-      const signature = await signText(account, message);
+      const signature = await signText(address, message);
       const next = await call<{ token: string }>("/auth/session", "", "POST", {
         nonce,
         signature,
@@ -170,7 +176,7 @@ export function CaratApp() {
       setRentals(await call<Rentals>("/jobs", next.token));
       const list = await call<{ receipts: Receipt[] }>("/receipts", next.token);
       setReceipts(list.receipts);
-      setSession({ token: next.token, address: account });
+      setSession({ token: next.token, address });
       setQuote(undefined);
     });
 
