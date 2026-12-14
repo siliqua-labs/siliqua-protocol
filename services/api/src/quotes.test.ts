@@ -21,6 +21,16 @@ test("quotes list the newest price per source since the fast window", async () =
               price: "4.390000",
               observed_at: new Date(NOW - 120_000),
             },
+            {
+              source_id: "vastai",
+              price: "3.000000",
+              observed_at: new Date(NOW - 30 * 60_000),
+            },
+            {
+              source_id: "akash",
+              price: "2.550000",
+              observed_at: new Date(NOW - 30 * 60_000),
+            },
           ],
         };
       }
@@ -42,11 +52,16 @@ test("quotes list the newest price per source since the fast window", async () =
       priceMicroUsd: "4390000",
       observedAt: "2027-01-01T10:05:30Z",
     },
+    {
+      name: "vastai",
+      priceMicroUsd: "3000000",
+      observedAt: "2027-01-01T09:37:30Z",
+    },
   ]);
   assert.equal(first.json().methodologyVersion, "1.0");
   assert.equal(
     (seen[0]?.[1] as Date).toISOString(),
-    new Date(NOW - 15 * 60 * 1000).toISOString(),
+    new Date(NOW - 45 * 60 * 1000).toISOString(),
   );
   await app.inject({ method: "GET", url: "/v1/indexes/h100/quotes" });
   assert.equal(seen.length, 1, "a second read inside 30 s reuses the first");
