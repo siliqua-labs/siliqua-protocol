@@ -32,7 +32,7 @@ writeFileSync(
   `${JSON.stringify(
     {
       name: "siliqua-carat",
-      version: "0.1.0",
+      version: "0.1.1",
       description: "Let an AI agent rent GPUs through Carat, paid in USDG from its own wallet",
       type: "module",
       bin: { "siliqua-carat": "bin.js" },

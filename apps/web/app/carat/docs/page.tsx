@@ -119,6 +119,11 @@ export default function CaratDocsPage() {
             <li>
               <h3>Set the rules</h3>
               <p>
+                Do not skip this. A wallet with no saved rules can still rent, on
+                the defaults: 100 USDG in total, 20 per job, up to 1.2 times GRI,
+                every GPU and vendor.
+              </p>
+              <p>
                 This example allows 10 USDG in total, 3 per job, up to 1.1 times
                 GRI, A100 only.
               </p>
@@ -127,11 +132,11 @@ export default function CaratDocsPage() {
                 rows={[
                   [
                     "10, budget",
-                    "Total this wallet may spend through Carat. Required.",
+                    "Total this wallet may spend through Carat. The command needs it.",
                   ],
                   [
                     "3, per job",
-                    "Most for one rental, fee included, up to 20 USDG in the beta. Required.",
+                    "Most for one rental, fee included. Not above the budget, and 20 USDG at most in the beta. The command needs it.",
                   ],
                   [
                     "1.1, ceiling",
@@ -220,8 +225,11 @@ export default function CaratDocsPage() {
           <Command>{"npx -y siliqua-carat withdraw <your address>"}</Command>
           <p className={styles.kicker}>
             Stopping early does not send money back to the wallet. Unused time
-            stays as credit with the vendor, under the agent wallet. Withdraw
-            that on the vendor&apos;s site.
+            stays as credit with the vendor, under the agent wallet, and rentals
+            through Carat do not use that credit. To ask for it back, import the
+            key from <code>agent.env</code> into a browser wallet and sign in on
+            the vendor&apos;s site. The vendor decides how it pays out; we have
+            not yet completed such a withdrawal ourselves.
           </p>
         </section>
 
@@ -316,7 +324,8 @@ export default function CaratDocsPage() {
             signed with <code>eth_signTypedData_v4</code>. Check in both that the
             chain is 4663, the type is <code>TransferWithAuthorization</code>,
             the sender is your wallet, the amount is one you accept and the fee
-            is at most 2% of the payment. Check these addresses too:
+            is at most 2% of the payment, rounded to the nearest millionth of a
+            USDG. Check these addresses too:
           </p>
           <Rows
             rows={[
