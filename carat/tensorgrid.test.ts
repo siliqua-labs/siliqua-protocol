@@ -123,6 +123,24 @@ test("a refusal or a failed start is NotStarted, a server error is not", async (
   }
 });
 
+test("a server error keeps the vendor's reason but not the rental token", async () => {
+  const send = (async (url: string, init: RequestInit = {}) => {
+    if (url.endsWith("/offers")) return Response.json(offers);
+    if (!(init.headers as Record<string, string>)["x-payment"])
+      return Response.json({ accepts: [accepted()] }, { status: 402 });
+    return Response.json(
+      { error: "launch failed", rental_token: "secret-token" },
+      { status: 502 },
+    );
+  }) as typeof fetch;
+  const asked = await tensorgridOrder(order, send);
+  await assert.rejects(asked.pay("0xsig"), (error: Error) => {
+    assert.match(error.message, /502.*launch failed/);
+    assert.doesNotMatch(error.message, /secret-token/);
+    return true;
+  });
+});
+
 test("stop sends the rental token and accepts an ended rental", async () => {
   const { send, requests } = fake([[200, {}]]);
   await tensorgridVendor(send).stop("gpu_1 rt_1");

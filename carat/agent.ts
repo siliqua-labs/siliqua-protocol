@@ -55,7 +55,9 @@ export function openAgent(key: string, api = DEFAULT_API, send = fetch) {
       body: body && JSON.stringify(body),
       signal: AbortSignal.timeout(120_000),
     });
-    const data = await response.json();
+    const data = await response.json().catch(() => {
+      throw new Error(`${method} ${path}: the server answered ${response.status} without a reason`);
+    });
     return { status: response.status, data };
   }
 

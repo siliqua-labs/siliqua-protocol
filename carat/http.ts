@@ -303,12 +303,14 @@ export function createApp(
       if (error instanceof BadRequest)
         return send(400, { error: error.message });
       if (error instanceof Refused) return send(409, { error: error.message });
+      // Not 502 or 504: the proxy in front replaces those bodies with its own page, and the
+      // caller never learns whether anything may be running.
       if (error instanceof NotStarted)
-        return send(502, {
+        return send(424, {
           error: `the vendor did not start it: ${error.message}`,
         });
       console.error(`${route} failed`, error);
-      return send(502, { error: "the request could not be completed" });
+      return send(500, { error: "the request could not be completed" });
     }
   });
   // Every 10 seconds, well inside the margin the monitor stops ahead of.

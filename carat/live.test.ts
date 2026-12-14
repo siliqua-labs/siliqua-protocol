@@ -379,6 +379,13 @@ test("the rent command sends a public key, never a private one", async () => {
   }
 });
 
+test("a page from a proxy is reported by its status, not as broken JSON", async () => {
+  const send = (async () =>
+    new Response("<!DOCTYPE html>", { status: 502 })) as typeof fetch;
+  const agent = openAgent(generatePrivateKey(), "http://127.0.0.1:1", send);
+  await assert.rejects(agent.status(), /answered 502 without a reason/);
+});
+
 test("an agent signs nothing when the server names another payee", async () => {
   const { server, base, sent } = await start();
   const send = (async (url: string, init?: RequestInit) => {

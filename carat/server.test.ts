@@ -251,6 +251,8 @@ test("the MCP server lists the quote tool", async () => {
   const child = spawn(process.execPath, ["mcp.ts"], {
     cwd: import.meta.dirname,
     stdio: ["pipe", "pipe", "inherit"],
+    // Set but empty, so the test never picks up the agent wallet of the person running it.
+    env: { ...process.env, CARAT_AGENT_KEY: "" },
   });
   const lines = createInterface({ input: child.stdout })[
     Symbol.asyncIterator
