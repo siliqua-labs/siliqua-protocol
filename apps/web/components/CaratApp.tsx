@@ -195,6 +195,8 @@ export function CaratApp({ chain }: { chain: WalletChain }) {
   const [rentals, setRentals] = useState<Rentals>();
   const [receipts, setReceipts] = useState<Receipt[]>([]);
   const [busy, setBusy] = useState(false);
+  // What a real rental is waiting for, shown until it starts or fails.
+  const [waiting, setWaiting] = useState("");
   // A real rental waiting for the user's yes.
   const [order, setOrder] = useState<
     Order & { vendor: string; gpu: string; hours: string }
@@ -258,6 +260,25 @@ export function CaratApp({ chain }: { chain: WalletChain }) {
     }, 10_000);
     return () => clearInterval(timer);
   }, [token, running, refresh, toast]);
+
+  // Every refresh of the rentals asks again for a machine that is not reachable yet.
+  useEffect(() => {
+    if (!live || !token) return;
+    for (const job of rentals?.jobs ?? []) {
+      if (job.status !== "running" || access[job.id]) continue;
+      call<{ ssh: Ssh | null }>(`/jobs/${job.id}/ssh`, token).then(
+        ({ ssh }) => {
+          if (ssh)
+            setAccess((shown) => ({
+              ...shown,
+              [job.id]: `ssh -p ${ssh.port} ${ssh.user}@${ssh.host}`,
+            }));
+        },
+        (error: unknown) =>
+          console.warn(`carat: no SSH details yet for job ${job.id}`, error),
+      );
+    }
+  }, [live, token, rentals, access]);
 
   const load = useCallback(async (current: string) => {
     const saved = await call<{ policy: Policy | null }>("/policy", current);
@@ -384,36 +405,26 @@ export function CaratApp({ chain }: { chain: WalletChain }) {
     setOrder(undefined);
     act(async () => {
       const address = account;
-      const paymentSignature = await signTyped(chain, address, order.payment);
-      const feeSignature = await signTyped(chain, address, order.fee);
-      const body = { id: order.id, paymentSignature, feeSignature };
-      const started = await call<Rentals & { token?: string }>(
-        "/jobs",
-        token,
-        "POST",
-        body,
-      );
-      setRentals(started);
-      toast("Rental started");
-      if (started.token) remember({ token: started.token, address });
+      try {
+        setWaiting("Waiting for your two signatures, within 90 seconds");
+        const paymentSignature = await signTyped(chain, address, order.payment);
+        const feeSignature = await signTyped(chain, address, order.fee);
+        const body = { id: order.id, paymentSignature, feeSignature };
+        setWaiting("Waiting for the vendor to start the machine");
+        const started = await call<Rentals & { token?: string }>(
+          "/jobs",
+          token,
+          "POST",
+          body,
+        );
+        setRentals(started);
+        toast("Rental started");
+        if (started.token) remember({ token: started.token, address });
+      } finally {
+        setWaiting("");
+      }
     });
   };
-
-  const showAccess = (jobId: number) =>
-    act(async () => {
-      const { ssh } = await call<{ ssh: Ssh | null }>(
-        `/jobs/${jobId}/ssh`,
-        token,
-      );
-      if (!ssh) {
-        toast("Still starting. Try again in a minute.");
-        return;
-      }
-      setAccess((shown) => ({
-        ...shown,
-        [jobId]: `ssh -p ${ssh.port} ${ssh.user}@${ssh.host}`,
-      }));
-    });
 
   const change = (path: string) =>
     act(async () => {
@@ -542,8 +553,8 @@ export function CaratApp({ chain }: { chain: WalletChain }) {
               </li>
               <li>
                 The paid time counts from when the machine is ready: a few
-                seconds at Texel, often several minutes at TensorGrid. Press SSH
-                command once it is ready.
+                seconds at Texel, often several minutes at TensorGrid. The SSH
+                command appears under your rentals once it is ready.
               </li>
               <li>
                 It stops by itself when the time is up. Stop ends it sooner, but
@@ -623,8 +634,10 @@ export function CaratApp({ chain }: { chain: WalletChain }) {
             <label className={styles.field}>
               <span className="label">Ceiling, x GRI</span>
               <input
+                // Follows the saved rules; the key resets the field when they change.
+                key={policy.ceiling}
                 name="ceiling"
-                defaultValue="1.2"
+                defaultValue={policy.ceiling}
                 className={`${ui.input} ${styles.short}`}
                 required
               />
@@ -637,6 +650,11 @@ export function CaratApp({ chain }: { chain: WalletChain }) {
               Get quotes
             </button>
           </div>
+          {waiting && (
+            <p className={ui.loading} role="status">
+              {waiting}
+            </p>
+          )}
         </form>
         {live && (
           <label className={`${styles.field} ${styles.sshKey}`}>
@@ -896,15 +914,13 @@ export function CaratApp({ chain }: { chain: WalletChain }) {
                         {live && job.status === "running" && (
                           <>
                             {" "}
-                            <button
-                              type="button"
-                              className={`${ui.btn} ${ui.small}`}
-                              disabled={busy}
-                              onClick={() => showAccess(job.id)}
-                            >
-                              SSH command
-                            </button>
-                            {access[job.id] && <code>{access[job.id]}</code>}
+                            {access[job.id] ? (
+                              <code>{access[job.id]}</code>
+                            ) : (
+                              <span className={ui.loading} role="status">
+                                Starting the machine
+                              </span>
+                            )}
                           </>
                         )}
                       </td>
