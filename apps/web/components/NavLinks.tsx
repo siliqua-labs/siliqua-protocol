@@ -16,7 +16,7 @@ const links = [
   ["/oracle", "Oracle"],
 ] as const;
 
-export function NavLinks() {
+export function NavLinks({ carat }: { carat: boolean }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   return (
@@ -35,22 +35,24 @@ export function NavLinks() {
         aria-label="Primary"
         className={`${styles.nav} ${open ? styles.open : ""}`}
       >
-        {links.map(([href, label]) => {
-          const on =
-            href === "/"
-              ? path === "/" || path.startsWith("/gpu")
-              : path.startsWith(href);
-          return (
-            <Link
-              key={href}
-              href={href}
-              aria-current={on ? "page" : undefined}
-              onClick={() => setOpen(false)}
-            >
-              {label}
-            </Link>
-          );
-        })}
+        {[...links, ...(carat ? [["/carat", "Carat"] as const] : [])].map(
+          ([href, label]) => {
+            const on =
+              href === "/"
+                ? path === "/" || path.startsWith("/gpu")
+                : path.startsWith(href);
+            return (
+              <Link
+                key={href}
+                href={href}
+                aria-current={on ? "page" : undefined}
+                onClick={() => setOpen(false)}
+              >
+                {label}
+              </Link>
+            );
+          },
+        )}
         <div className={styles.extras}>
           <WalletButton />
           <XLink />
