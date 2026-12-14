@@ -125,6 +125,16 @@
   overflow-wrap: anywhere;
 }
 
+.command pre {
+  overflow-x: auto;
+}
+
+/* A whole file keeps its lines and scrolls: a wrapped line of code reads as two. */
+.command.file pre {
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
 .rows {
   margin: 16px 0 24px;
   border: 1px solid var(--ln);
@@ -180,5 +190,20 @@
 
   .steps > li {
     padding-left: 44px;
+  }
+
+  /* The button goes above, so the text gets the full width. */
+  .command {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .command button {
+    align-self: flex-end;
+  }
+
+  /* Centred, the block would take the width of its longest line. */
+  .command pre {
+    align-self: stretch;
   }
 }

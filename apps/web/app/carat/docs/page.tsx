@@ -45,7 +45,9 @@ console.log(await call("/policy", undefined, token));`;
 
 // Something to copy: a command, a sentence for the agent or a file.
 const Command = ({ children }: { children: string }) => (
-  <div className={styles.command}>
+  <div
+    className={`${styles.command} ${children.includes("\n") ? styles.file : ""}`}
+  >
     <pre>
       <code>{children}</code>
     </pre>
