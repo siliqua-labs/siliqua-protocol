@@ -170,7 +170,7 @@ async function readRental(send: typeof fetch, instanceId: string) {
       meter?: {
         seconds?: unknown;
         settled?: unknown;
-        charged_usdc?: unknown;
+        charged?: unknown;
       } | null;
     };
   };
@@ -184,7 +184,7 @@ export async function tensorgridBill(instanceId: string, send = fetch) {
     throw new Error("tensorgrid gave an unreadable bill");
   return {
     seconds: meter.seconds as number,
-    micro: toMicro(meter.charged_usdc),
+    micro: toMicro(meter.charged),
   };
 }
 

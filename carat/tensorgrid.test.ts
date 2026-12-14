@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { NotStarted, openJobs } from "./jobs.ts";
-import { tensorgridOrder, tensorgridVendor } from "./tensorgrid.ts";
+import {
+  tensorgridBill,
+  tensorgridOrder,
+  tensorgridVendor,
+} from "./tensorgrid.ts";
 import { testStore } from "./testing.ts";
 
 const now = () => Math.floor(Date.now() / 1000);
@@ -161,4 +165,18 @@ test("a vendor that ends rentals itself is not stopped by our clock", async () =
   over = true;
   await jobs.tick([vendor], 4_000_000);
   assert.equal(stops, 1);
+});
+
+// The meter as TensorGrid sent it for a stopped rental on 14 Dec 2026.
+test("the bill is read from the meter once it has settled", async () => {
+  const answer = (settled: boolean) =>
+    (async () =>
+      Response.json({
+        rental: { meter: { settled, seconds: 253, charged: "0.110547" } },
+      })) as typeof fetch;
+  assert.deepEqual(await tensorgridBill("gpu_1 token", answer(true)), {
+    seconds: 253,
+    micro: 110_547n,
+  });
+  assert.equal(await tensorgridBill("gpu_1 token", answer(false)), null);
 });
