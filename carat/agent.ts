@@ -4,8 +4,9 @@
 // Usage: node agent.ts new|address|status|stop-all|resume
 //        node agent.ts rules <budget> <per job> [ceiling] [gpus] [vendors]
 //        node agent.ts withdraw <address>
+//        node agent.ts rent <gpu> <hours> <public key file>    spends money
 // The key is read from CARAT_AGENT_KEY, or else from the file that "new" wrote.
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import {
@@ -317,6 +318,16 @@ export async function runCli([command, ...args]: string[]) {
       status: () => agent.status(),
       "stop-all": () => agent.stopAll(),
       resume: () => agent.resume(),
+      rent: () => {
+        const [gpu, hours, file] = args;
+        if (!gpu || !hours || !file)
+          throw new Error("rent needs a GPU, hours and a public key file");
+        const sshKey = readFileSync(file, "utf8").trim();
+        // Checked here so that a private key named by mistake never leaves this computer.
+        if (!/^(ssh-|ecdsa-)/.test(sshKey))
+          throw new Error("that is not a public key: give the .pub file");
+        return agent.rent({ gpu, hours: Number(hours), sshKey });
+      },
       // For the user only, like the rules: the agent has no tool for it.
       withdraw: () =>
         withdrawOnChain(process.env.CARAT_AGENT_KEY as Hex, budget ?? ""),
@@ -334,7 +345,7 @@ export async function runCli([command, ...args]: string[]) {
     }[command ?? ""];
     if (!run)
       throw new Error(
-        "commands: new address rules status stop-all resume withdraw",
+        "commands: new address rules rent status stop-all resume withdraw",
       );
     console.log(JSON.stringify(await run(), null, 2));
   }

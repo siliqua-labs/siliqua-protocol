@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { setImmediate } from "node:timers/promises";
 import { verifyMessage } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import type { Fee } from "./fee.ts";
-import { openAgent, withdraw } from "./agent.ts";
+import { openAgent, runCli, withdraw } from "./agent.ts";
 import { createApp } from "./http.ts";
 import { quote } from "./quote.ts";
 import { testStore } from "./testing.ts";
@@ -347,6 +350,33 @@ test("withdraw sends the whole balance, and only to a sound address", async () =
   eth = 1n;
   assert.equal((await withdraw(owner, to, reader, send)).sent, "2.5 USDG");
   assert.deepEqual(paid, [[to, 2_500_000n]]);
+});
+
+test("the rent command sends a public key, never a private one", async () => {
+  const { server, base, sent } = await start();
+  const folder = mkdtempSync(join(tmpdir(), "carat-"));
+  const file = (name: string, text: string) => {
+    writeFileSync(join(folder, name), text);
+    return join(folder, name);
+  };
+  const key = generatePrivateKey();
+  await openAgent(key, base).saveRules(rules);
+  Object.assign(process.env, { CARAT_AGENT_KEY: key, CARAT_API: base });
+  try {
+    const secret = file("id", "-----BEGIN OPENSSH PRIVATE KEY-----");
+    await assert.rejects(
+      runCli(["rent", "4090", "1", secret]),
+      /not a public key/,
+    );
+    assert.equal(sent.length, 0);
+    await runCli(["rent", "4090", "1", file("id.pub", `${SSH_KEY}\n`)]);
+    assert.equal(sent.length, 1);
+  } finally {
+    delete process.env.CARAT_AGENT_KEY;
+    delete process.env.CARAT_API;
+    rmSync(folder, { recursive: true });
+    server.close();
+  }
 });
 
 test("an agent signs nothing when the server names another payee", async () => {
