@@ -27,7 +27,7 @@ import { BETA_PER_JOB_USDG, DEFAULT_RULES } from "./policy.ts";
 import { PAY_TO as TENSORGRID_PAY_TO } from "./tensorgrid.ts";
 import { PAYMENT, typedData } from "./texel.ts";
 
-const DEFAULT_API = "https://carat-production.up.railway.app";
+const DEFAULT_API = "https://siliqua.tech/carat-api";
 // The longest the server lets a vendor payment stay usable, and the time it takes to collect a fee.
 const PAYMENT_SECONDS = 900;
 const FEE_SECONDS = 24 * 3600;
