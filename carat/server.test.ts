@@ -9,11 +9,11 @@ import { demoVendors } from "./demo.ts";
 import { createApp } from "./http.ts";
 import { applyPolicy } from "./policy.ts";
 import { quote } from "./quote.ts";
-import { openStore } from "./store.ts";
+import { testStore } from "./testing.ts";
 
 async function start(vendors = demoVendors) {
   const server = createApp(
-    openStore(":memory:"),
+    await testStore(),
     async ({ gpu, hours }, policy) => ({
       gpu,
       gri: { valueMicroUsd: 2_000_000n, status: "LIVE", updatedAt: new Date() },

@@ -7,7 +7,7 @@ import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import type { Fee } from "./fee.ts";
 import { createApp } from "./http.ts";
 import { quote } from "./quote.ts";
-import { openStore } from "./store.ts";
+import { testStore } from "./testing.ts";
 
 const SSH_KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5 me@laptop";
 const price = {
@@ -59,7 +59,7 @@ async function start() {
     updatedAt: new Date(),
   });
   const server = createApp(
-    openStore(":memory:"),
+    await testStore(),
     async ({ gpu, hours }) => ({
       gpu,
       gri: gri(),
@@ -176,7 +176,10 @@ test("a connected wallet rents without signing in, and the payment signs it in",
   assert.equal(started.status, 200);
   assert.equal(started.data.jobs[0].status, "running");
   use(started.data.token);
-  assert.equal((await call(`/jobs/${started.data.jobs[0].id}/ssh`)).status, 200);
+  assert.equal(
+    (await call(`/jobs/${started.data.jobs[0].id}/ssh`)).status,
+    200,
+  );
   server.close();
 });
 

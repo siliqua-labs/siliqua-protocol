@@ -1,18 +1,12 @@
 // The page is apps/web /carat, which proxies here. Local only: binds to 127.0.0.1.
 // Rate limits are in memory, reset on restart, and behind the proxy all visitors share one.
 import { createServer, type IncomingMessage } from "node:http";
-import { fileURLToPath } from "node:url";
 import { createPublicClient, createWalletClient, type Hex, http } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { chain, type Verify, verifyOnChain, walletAuth } from "./auth.ts";
 import { demoVendors } from "./demo.ts";
 import { type FeeChain, usdgChain } from "./fee.ts";
-import {
-  parseAddress,
-  parseContact,
-  parseKind,
-  parsePolicy,
-} from "./input.ts";
+import { parseAddress, parseContact, parseKind, parsePolicy } from "./input.ts";
 import { NotStarted, openJobs, Refused, type Vendor } from "./jobs.ts";
 import { openLive, parseSshKey } from "./live.ts";
 import { startingRules } from "./policy.ts";
@@ -94,7 +88,7 @@ export function createApp(
         request.headers.authorization ?? "",
       )?.[1];
       let accountId =
-        token === undefined ? undefined : store.accountId(token);
+        token === undefined ? undefined : await store.accountId(token);
       if (token !== undefined && accountId === undefined)
         return send(401, {
           error: "session expired or unknown, sign in again",
@@ -112,12 +106,12 @@ export function createApp(
           accountId ??
           (wallet === undefined
             ? undefined
-            : (store.idOf(parseAddress(wallet)) ?? 0));
+            : ((await store.idOf(parseAddress(wallet))) ?? 0));
         // With real rentals a wallet without saved rules is judged by the default ones.
         const policy =
           id === undefined
             ? undefined
-            : (store.policy(id) ??
+            : ((await store.policy(id)) ??
               (live ? startingRules(param("ceiling")) : undefined));
         return send(200, renderQuote(await market(wanted, policy), policy));
       }
@@ -134,31 +128,39 @@ export function createApp(
             error: "the signature did not match, sign in again",
           });
         return send(201, {
-          token: store.openSession(wallet, kind),
+          token: await store.openSession(wallet, kind),
           address: wallet,
         });
       }
       if (route === "DELETE /auth/session") {
         if (token === undefined) return send(401, { error: "sign in first" });
-        store.closeSession(token);
+        await store.closeSession(token);
         return send(200, { signedOut: true });
       }
       if (route === "POST /waitlist") {
         if (!signUp(address))
           return send(429, { error: "too many sign-ups, wait a minute" });
         const body = await readJson(request);
-        store.joinWaitlist(parseContact(body?.contact), parseKind(body?.kind));
+        await store.joinWaitlist(
+          parseContact(body?.contact),
+          parseKind(body?.kind),
+        );
         // The same answer for a new and a known contact, so the list cannot be probed.
         return send(200, { joined: true });
       }
       if (route === "GET /waitlist/counts")
-        return send(200, store.waitlistCounts());
+        return send(200, await store.waitlistCounts());
       if (route === "GET /policy" || route === "PUT /policy") {
         if (accountId === undefined)
           return send(401, { error: "sign in first" });
         if (route === "PUT /policy")
-          store.savePolicy(accountId, parsePolicy(await readJson(request)));
-        return send(200, { policy: store.policy(accountId) ?? null });
+          await store.savePolicy(
+            accountId,
+            parsePolicy(await readJson(request)),
+          );
+        return send(200, {
+          policy: (await store.policy(accountId)) ?? null,
+        });
       }
       if (route === "GET /config")
         return send(200, {
@@ -176,7 +178,7 @@ export function createApp(
         const wallet =
           accountId === undefined
             ? parseAddress(body?.address)
-            : store.address(accountId);
+            : await store.address(accountId);
         const wanted = parseRequest(
           String(body?.gpu),
           undefined,
@@ -184,8 +186,8 @@ export function createApp(
         );
         const ceiling =
           body?.ceiling === undefined ? undefined : String(body.ceiling);
-        const rules = () =>
-          store.policy(store.idOf(wallet) ?? 0) ??
+        const rules =
+          (await store.policy((await store.idOf(wallet)) ?? 0)) ??
           parsePolicy(startingRules(ceiling));
         const offer = await live.prepare(
           wallet,
@@ -193,7 +195,7 @@ export function createApp(
           wanted.gpu,
           wanted.hours,
           parseSshKey(body?.sshKey),
-          () => market(wanted, rules()),
+          () => market(wanted, rules),
           ceiling,
         );
         return send(200, toJson(offer));
@@ -205,10 +207,11 @@ export function createApp(
           body?.id,
           body?.paymentSignature,
           body?.feeSignature,
-          accountId === undefined ? undefined : store.address(accountId),
+          accountId === undefined ? undefined : await store.address(accountId),
         );
-        if (accountId === undefined) session = store.openSession(wallet, "person");
-        accountId = store.idOf(wallet) as number;
+        if (accountId === undefined)
+          session = await store.openSession(wallet, "person");
+        accountId = (await store.idOf(wallet)) as number;
       }
 
       const ssh = /^GET \/jobs\/(\d{1,9})\/ssh$/.exec(route);
@@ -226,7 +229,10 @@ export function createApp(
         if (accountId === undefined)
           return send(401, { error: "sign in first" });
         if (route === "GET /receipts")
-          return send(200, toJson({ receipts: jobs.receipts(accountId) }));
+          return send(
+            200,
+            toJson({ receipts: await jobs.receipts(accountId) }),
+          );
         if (ssh) {
           if (!live) return send(404, { error: "not found" });
           return send(200, {
@@ -247,7 +253,10 @@ export function createApp(
           const vendor = vendors.find((v) => v.name === body?.vendor);
           if (!vendor) throw new BadRequest("unknown vendor");
           // The price is taken again here; what the page showed is never trusted.
-          const { gri, quoted } = await market(wanted, store.policy(accountId));
+          const { gri, quoted } = await market(
+            wanted,
+            await store.policy(accountId),
+          );
           await jobs.start(
             accountId,
             wanted.gpu,
@@ -260,16 +269,16 @@ export function createApp(
         if (stopOne) await jobs.stopJob(accountId, Number(stopOne[1]), vendors);
         if (route === "POST /jobs/stop-all")
           await jobs.stopAll(accountId, vendors);
-        if (route === "POST /jobs/resume") jobs.resume(accountId);
-        const policy = store.policy(accountId);
+        if (route === "POST /jobs/resume") await jobs.resume(accountId);
+        const policy = await store.policy(accountId);
         return send(
           200,
           toJson({
             token: session,
-            jobs: jobs.open(accountId),
-            stopped: jobs.isStopped(accountId),
+            jobs: await jobs.open(accountId),
+            stopped: await jobs.isStopped(accountId),
             leftMicro: policy
-              ? toMicro(policy.budgetUsdg) - jobs.committed(accountId)
+              ? toMicro(policy.budgetUsdg) - (await jobs.committed(accountId))
               : null,
           }),
         );
@@ -316,11 +325,13 @@ if (import.meta.main) {
   const real = process.env.TEXEL_RENTALS === "1";
   if (demo && real)
     throw new Error("set DEMO_RENTALS or TEXEL_RENTALS, not both");
-  // Demo rentals get their own file, so they never mix with real records.
-  const file = fileURLToPath(
-    new URL(demo ? "./carat-demo.db" : "./carat.db", import.meta.url),
-  );
-  const store = openStore(process.env.QUOTE_DB ?? file);
+  // Demo rentals get their own database, so they never mix with real records.
+  const variable = demo ? "CARAT_DEMO_DATABASE_URL" : "CARAT_DATABASE_URL";
+  const url = process.env[variable];
+  if (!url) throw new Error(`${variable} is not set`);
+  const store = openStore(url);
+  // A wrong address or a missing schema stops the server here, not at the first visitor.
+  await store.idOf("");
   createApp(
     store,
     fetchQuote,

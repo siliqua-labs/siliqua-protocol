@@ -127,64 +127,71 @@ export function usdgChain(
 // because the user cancelled it. A person compares it with the fee wallet.
 export type FeeStatus = "pending" | "collected" | "used" | "expired";
 
-// Needs the jobs table, so openJobs must run on this store first.
 export function openFees(store: Store) {
-  const db = store.db;
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS fees (
-      job_id INTEGER PRIMARY KEY REFERENCES jobs(id), fee TEXT NOT NULL,
-      status TEXT NOT NULL DEFAULT 'pending', tx TEXT);
-  `);
   const mark = (jobId: number, status: FeeStatus, tx: string | null = null) =>
-    db
-      .prepare("UPDATE fees SET status = ?, tx = ? WHERE job_id = ?")
-      .run(status, tx, jobId);
+    store.run(
+      "server",
+      "UPDATE fees SET status = $1, tx = $2 WHERE job_id = $3",
+      [status, tx, jobId],
+    );
 
   // A second round while one waits for its receipt would send the same transfer twice.
   let collecting = false;
 
   return {
-    add(jobId: number, fee: Fee): void {
-      db.prepare("INSERT INTO fees (job_id, fee) VALUES (?, ?)").run(
-        jobId,
-        JSON.stringify(fee),
-      );
-      // The receipt and the budget show the amount that is actually signed.
-      db.prepare("UPDATE jobs SET fee_micro = ? WHERE id = ?").run(
-        fee.value,
-        jobId,
-      );
-    },
+    add: (jobId: number, fee: Fee): Promise<void> =>
+      store.tx("server", async (query) => {
+        await query("INSERT INTO fees (job_id, fee) VALUES ($1, $2)", [
+          jobId,
+          JSON.stringify(fee),
+        ]);
+        // The receipt and the budget show the amount that is actually signed.
+        await query("UPDATE jobs SET fee_micro = $1 WHERE id = $2", [
+          fee.value,
+          jobId,
+        ]);
+      }),
 
-    get: (jobId: number) =>
-      db.prepare("SELECT status, tx FROM fees WHERE job_id = ?").get(jobId) as
-        | { status: FeeStatus; tx: string | null }
-        | undefined,
+    async get(jobId: number) {
+      const [row] = await store.run<{ status: FeeStatus; tx: string | null }>(
+        "server",
+        "SELECT status, tx FROM fees WHERE job_id = $1",
+        [jobId],
+      );
+      return row;
+    },
 
     // Only rentals that did start. One that failed or is unresolved is never charged here.
     async collect(chain: FeeChain, now = Date.now()): Promise<void> {
       if (collecting) return;
       collecting = true;
-      const due = db
-        .prepare(
-          "SELECT fees.job_id, fees.fee FROM fees JOIN jobs ON jobs.id = fees.job_id WHERE fees.status = 'pending' AND jobs.status IN ('running', 'done')",
-        )
-        .all() as { job_id: number; fee: string }[];
-      for (const row of due) {
-        const fee = JSON.parse(row.fee) as Fee;
-        try {
-          if (await chain.isUsed(fee.from, fee.nonce)) mark(row.job_id, "used");
-          else if (now >= Number(fee.validBefore) * 1000)
-            mark(row.job_id, "expired");
-          else mark(row.job_id, "collected", await chain.transfer(fee));
-        } catch (error) {
-          console.error(
-            `job ${row.job_id}: fee not collected, will retry`,
-            error,
-          );
-        }
+      try {
+        await collectDue(chain, now);
+      } finally {
+        collecting = false;
       }
-      collecting = false;
     },
   };
+
+  async function collectDue(chain: FeeChain, now: number): Promise<void> {
+    const due = await store.run<{ job_id: number; fee: Fee }>(
+      "server",
+      "SELECT fees.job_id, fees.fee FROM fees JOIN jobs ON jobs.id = fees.job_id WHERE fees.status = 'pending' AND jobs.status IN ('running', 'done')",
+    );
+    for (const row of due) {
+      const fee = row.fee;
+      try {
+        if (await chain.isUsed(fee.from, fee.nonce))
+          await mark(row.job_id, "used");
+        else if (now >= Number(fee.validBefore) * 1000)
+          await mark(row.job_id, "expired");
+        else await mark(row.job_id, "collected", await chain.transfer(fee));
+      } catch (error) {
+        console.error(
+          `job ${row.job_id}: fee not collected, will retry`,
+          error,
+        );
+      }
+    }
+  }
 }

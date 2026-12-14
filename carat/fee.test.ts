@@ -10,7 +10,7 @@ import {
   usdgChain,
 } from "./fee.ts";
 import { openJobs } from "./jobs.ts";
-import { openStore } from "./store.ts";
+import { testStore } from "./testing.ts";
 import type { TexelWallet } from "./texel.ts";
 
 const account = privateKeyToAccount(generatePrivateKey());
@@ -21,17 +21,17 @@ const wallet: TexelWallet = {
 const NOW = 1_800_000_000;
 const fee = () => signFee(wallet, 103_834n, 600, NOW);
 
-function setup() {
-  const store = openStore(":memory:");
+async function setup() {
+  const store = await testStore();
   const jobs = openJobs(store);
-  store.openSession(account.address, "person");
+  await store.account(account.address, "person");
   const fees = openFees(store);
   const job = (id: number, status: string) =>
-    store.db
-      .prepare(
-        "INSERT INTO jobs (id, account_id, vendor, gpu, status, price_micro, gri_micro, reserved_micro, max_seconds, started_at) VALUES (?, 1, 'texel', 'RTX_4090', ?, '1', '1', '1', 600, 0)",
-      )
-      .run(id, status);
+    store.run(
+      "server",
+      "INSERT INTO jobs (id, account_id, vendor, gpu, status, price_micro, gri_micro, reserved_micro, max_seconds, started_at) VALUES ($1, 1, 'texel', 'RTX_4090', $2, 1, 1, 1, 600, 0)",
+      [id, status],
+    );
   return { fees, job, jobs };
 }
 
@@ -64,7 +64,7 @@ test("a signature from another wallet is refused", async () => {
 });
 
 test("a rental that started is charged once, others never", async () => {
-  const { fees, job } = setup();
+  const { fees, job } = await setup();
   const signed = await fee();
   for (const [id, status] of [
     "done",
@@ -72,8 +72,8 @@ test("a rental that started is charged once, others never", async () => {
     "failed",
     "unknown",
   ].entries()) {
-    job(id + 1, status);
-    fees.add(id + 1, signed);
+    await job(id + 1, status);
+    await fees.add(id + 1, signed);
   }
   const { chain, sent } = fakeChain();
   await fees.collect(chain, NOW * 1000);
@@ -81,10 +81,11 @@ test("a rental that started is charged once, others never", async () => {
   assert.equal(sent.length, 2);
   for (const id of [1, 2])
     assert.deepEqual(
-      { ...fees.get(id) },
+      { ...(await fees.get(id)) },
       { status: "collected", tx: "0xhash" },
     );
-  for (const id of [3, 4]) assert.equal(fees.get(id)?.status, "pending");
+  for (const id of [3, 4])
+    assert.equal((await fees.get(id))?.status, "pending");
 });
 
 test("a spent or expired signature is not sent", async () => {
@@ -92,21 +93,21 @@ test("a spent or expired signature is not sent", async () => {
     [true, NOW, "used"],
     [false, NOW + 100_000, "expired"],
   ] as const) {
-    const { fees, job } = setup();
-    job(1, "done");
-    fees.add(1, await fee());
+    const { fees, job } = await setup();
+    await job(1, "done");
+    await fees.add(1, await fee());
     const { chain, sent } = fakeChain(used);
     await fees.collect(chain, at * 1000);
     assert.equal(sent.length, 0);
-    assert.equal(fees.get(1)?.status, status);
+    assert.equal((await fees.get(1))?.status, status);
   }
 });
 
 test("a failed transfer is retried", async (t) => {
   t.mock.method(console, "error", () => {});
-  const { fees, job } = setup();
-  job(1, "done");
-  fees.add(1, await fee());
+  const { fees, job } = await setup();
+  await job(1, "done");
+  await fees.add(1, await fee());
   await fees.collect(
     {
       isUsed: async () => false,
@@ -116,9 +117,9 @@ test("a failed transfer is retried", async (t) => {
     },
     NOW * 1000,
   );
-  assert.equal(fees.get(1)?.status, "pending");
+  assert.equal((await fees.get(1))?.status, "pending");
   await fees.collect(fakeChain().chain, NOW * 1000);
-  assert.equal(fees.get(1)?.status, "collected");
+  assert.equal((await fees.get(1))?.status, "collected");
 });
 
 test("the transfer sends what was signed and fails on a reverted receipt", async () => {
@@ -149,9 +150,9 @@ test("the transfer sends what was signed and fails on a reverted receipt", async
 });
 
 test("the receipt shows the signed fee, not one worked out again", async () => {
-  const { fees, job, jobs } = setup();
-  job(1, "running");
-  fees.add(1, await fee());
+  const { fees, job, jobs } = await setup();
+  await job(1, "running");
+  await fees.add(1, await fee());
   await jobs.stopAll(1, [
     {
       name: "texel",
@@ -159,5 +160,5 @@ test("the receipt shows the signed fee, not one worked out again", async () => {
       stop: async () => {},
     },
   ]);
-  assert.equal(jobs.receipts(1)[0]?.feeMicro, 2077n);
+  assert.equal((await jobs.receipts(1))[0]?.feeMicro, 2077n);
 });

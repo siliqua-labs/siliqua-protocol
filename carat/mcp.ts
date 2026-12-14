@@ -1,6 +1,5 @@
 // MCP server over stdio. stdout carries the protocol, so logs go to stderr.
 
-import { fileURLToPath } from "node:url";
 import { McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import * as z from "zod";
@@ -8,20 +7,19 @@ import { getQuote, parseRequest } from "./service.ts";
 import { openStore } from "./store.ts";
 
 // With QUOTE_TOKEN set, the owner's policy is applied to every quote.
-function ownPolicy() {
+async function ownPolicy() {
   const token = process.env.QUOTE_TOKEN;
   if (!token) return undefined;
-  const store = openStore(
-    process.env.QUOTE_DB ??
-      fileURLToPath(new URL("./carat.db", import.meta.url)),
-  );
+  const url = process.env.CARAT_DATABASE_URL;
+  if (!url) throw new Error("QUOTE_TOKEN needs CARAT_DATABASE_URL");
+  const store = openStore(url);
   try {
-    const accountId = store.accountId(token);
+    const accountId = await store.accountId(token);
     if (accountId === undefined)
       throw new Error("QUOTE_TOKEN is not a live session");
-    return store.policy(accountId);
+    return await store.policy(accountId);
   } finally {
-    store.close();
+    await store.close();
   }
 }
 
@@ -50,7 +48,7 @@ serveStdio(() => {
           type: "text",
           text: await getQuote(
             parseRequest(gpu, ceiling, hours?.toString()),
-            ownPolicy(),
+            await ownPolicy(),
           ),
         },
       ],

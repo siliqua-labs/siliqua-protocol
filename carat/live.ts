@@ -112,16 +112,12 @@ export function openLive(
   >();
 
   // The rules are judged on the price Texel asks, not on the one listed earlier.
-  const rulesOf = (accountId: number) =>
-    store.policy(accountId) ?? startingRules();
-
   function judged(
-    accountId: number,
     gri: Market["gri"],
     hours: bigint,
     amountMicro: bigint,
     vendor: Vendor["name"],
-    rules = rulesOf(accountId),
+    rules: Policy,
   ) {
     const perHour = (amountMicro + hours - 1n) / hours;
     return quote(
@@ -150,8 +146,8 @@ export function openLive(
     ) {
       // No proof of the wallet is needed to ask a price: nothing happens until it signs. No
       // account has the id 0, so a new wallet starts with nothing spent.
-      const accountId = store.idOf(address) ?? 0;
-      const policy = store.policy(accountId) ?? startingRules(ceiling);
+      const accountId = (await store.idOf(address)) ?? 0;
+      const policy = (await store.policy(accountId)) ?? startingRules(ceiling);
       const seller = sellerOf(vendorName);
       const { name } = seller.vendor;
       if (hours > seller.maxHours)
@@ -175,11 +171,11 @@ export function openLive(
         // The hard limit; the check below also counts the fee and the budget.
         maxAmount: perJobCap(policy),
       });
-      const { reserved } = jobs.check(
+      const { reserved } = await jobs.check(
         accountId,
         gpu,
         hours,
-        judged(accountId, gri, hours, order.amountMicro, name, policy),
+        judged(gri, hours, order.amountMicro, name, policy),
         name,
         policy,
       );
@@ -232,27 +228,33 @@ export function openLive(
         !(await isSignedByPayer(fee, feeSignature))
       )
         throw new BadRequest("both signatures must come from your wallet");
-      const accountId = store.account(asked.address, "person");
-      if (!store.policy(accountId))
-        store.savePolicy(accountId, asked.rules);
+      const accountId = await store.account(asked.address, "person");
+      const saved = await store.policy(accountId);
+      if (!saved) await store.savePolicy(accountId, asked.rules);
       const job = await jobs.start(
         accountId,
         gpu,
         hours,
-        judged(accountId, gri, hours, order.amountMicro, seller.vendor.name),
+        judged(
+          gri,
+          hours,
+          order.amountMicro,
+          seller.vendor.name,
+          saved ?? asked.rules,
+        ),
         gri.valueMicroUsd,
         { ...seller.vendor, start: () => order.pay(paymentSignature) },
       );
-      fees.add(job.id, { ...fee.message, signature: feeSignature });
+      await fees.add(job.id, { ...fee.message, signature: feeSignature });
       // Not awaited: the answer must not wait for the chain. The monitor retries.
       collect().catch((error) => console.error("fee collection failed", error));
       return asked.address;
     },
 
     async ssh(accountId: number, jobId: number) {
-      const job = jobs
-        .byAccount(accountId)
-        .find((j) => j.id === jobId && j.status === "running");
+      const job = (await jobs.byAccount(accountId)).find(
+        (j) => j.id === jobId && j.status === "running",
+      );
       if (!job?.instanceId) throw new Refused("no running rental with this id");
       return sellerOf(job.vendor).ssh(job.instanceId);
     },

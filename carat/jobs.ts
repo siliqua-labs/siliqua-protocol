@@ -3,7 +3,7 @@
 // amount paid is computed from the quoted price, not read from a vendor receipt.
 import { applyPolicy, perJobCap } from "./policy.ts";
 import { type Offer, type quote, toMicro } from "./quote.ts";
-import type { Store } from "./store.ts";
+import { type Policy, policyIn, type Query, type Store } from "./store.ts";
 
 // Carat's fee on a rental, paid by the user (brief, "Decisions").
 const FEE_BPS = 200n;
@@ -11,6 +11,8 @@ const FEE_BPS = 200n;
 const STOP_MARGIN_S = 60;
 // A machine that is still not running this long after its paid time is stopped anyway.
 const BOOT_LIMIT_S = 15 * 60;
+// Any number: it keeps Carat's per-account locks apart from other advisory locks.
+const LOCK_SPACE = 7_424_002;
 
 export class NotStarted extends Error {}
 export class Refused extends Error {}
@@ -58,7 +60,7 @@ export type Job = {
   vendorMicro: bigint | null;
 };
 
-// A jobs table row: amounts are stored as text.
+// A jobs table row: Postgres returns bigint as text.
 type Row = {
   id: number;
   account_id: number;
@@ -70,7 +72,7 @@ type Row = {
   gri_micro: string;
   reserved_micro: string;
   max_seconds: number;
-  started_at: number;
+  started_at: string;
   seconds: number | null;
   paid_micro: string | null;
   fee_micro: string | null;
@@ -84,65 +86,55 @@ export const feeOn = (micro: bigint) => (micro * FEE_BPS + 5_000n) / 10_000n;
 const costOf = (priceMicro: bigint, seconds: number) =>
   (priceMicro * BigInt(seconds) + 3_599n) / 3_600n;
 
+const read = (row: Row): Job => ({
+  id: row.id,
+  accountId: row.account_id,
+  vendor: row.vendor,
+  gpu: row.gpu,
+  instanceId: row.instance_id,
+  status: row.status,
+  priceMicro: BigInt(row.price_micro),
+  griMicro: BigInt(row.gri_micro),
+  reservedMicro: BigInt(row.reserved_micro),
+  maxSeconds: row.max_seconds,
+  startedAt: Number(row.started_at),
+  seconds: row.seconds,
+  paidMicro: row.paid_micro === null ? null : BigInt(row.paid_micro),
+  feeMicro: row.fee_micro === null ? null : BigInt(row.fee_micro),
+  stopReason: row.stop_reason,
+  vendorSeconds: row.vendor_seconds,
+  vendorMicro: row.vendor_micro === null ? null : BigInt(row.vendor_micro),
+});
+
+const jobsOf = async (query: Query, accountId: number): Promise<Job[]> =>
+  (
+    await query<Row>("SELECT * FROM jobs WHERE account_id = $1 ORDER BY id", [
+      accountId,
+    ])
+  ).map(read);
+
+// Paid for finished jobs, still reserved for the ones that may be running.
+const committedOf = (jobs: Job[]) =>
+  jobs.reduce((sum, job) => {
+    if (job.status === "done")
+      return sum + (job.paidMicro as bigint) + (job.feeMicro as bigint);
+    return job.status === "failed" ? sum : sum + job.reservedMicro;
+  }, 0n);
+
+const stoppedIn = async (query: Query, accountId: number) =>
+  (
+    await query("SELECT 1 FROM stopped_accounts WHERE account_id = $1", [
+      accountId,
+    ])
+  ).length > 0;
+
 export function openJobs(store: Store) {
-  const db = store.db;
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS jobs (
-      id INTEGER PRIMARY KEY, account_id INTEGER NOT NULL REFERENCES accounts(id), vendor TEXT NOT NULL,
-      gpu TEXT NOT NULL, instance_id TEXT, status TEXT NOT NULL, price_micro TEXT NOT NULL,
-      gri_micro TEXT NOT NULL, reserved_micro TEXT NOT NULL, max_seconds INTEGER NOT NULL,
-      started_at INTEGER NOT NULL, seconds INTEGER, paid_micro TEXT, fee_micro TEXT, stop_reason TEXT);
-    CREATE TABLE IF NOT EXISTS stopped_accounts (account_id INTEGER PRIMARY KEY);
-  `);
-  // Added after the first local databases were made.
-  const columns = db.prepare("PRAGMA table_info(jobs)").all();
-  if (!columns.some((c) => c.name === "vendor_seconds"))
-    db.exec(
-      "ALTER TABLE jobs ADD COLUMN vendor_seconds INTEGER; ALTER TABLE jobs ADD COLUMN vendor_micro TEXT;",
-    );
-
-  const read = (value: unknown): Job => {
-    const row = value as Row;
-    return {
-      id: row.id,
-      accountId: row.account_id,
-      vendor: row.vendor,
-      gpu: row.gpu,
-      instanceId: row.instance_id,
-      status: row.status,
-      priceMicro: BigInt(row.price_micro),
-      griMicro: BigInt(row.gri_micro),
-      reservedMicro: BigInt(row.reserved_micro),
-      maxSeconds: row.max_seconds,
-      startedAt: row.started_at,
-      seconds: row.seconds,
-      paidMicro: row.paid_micro === null ? null : BigInt(row.paid_micro),
-      feeMicro: row.fee_micro === null ? null : BigInt(row.fee_micro),
-      stopReason: row.stop_reason,
-      vendorSeconds: row.vendor_seconds,
-      vendorMicro:
-        row.vendor_micro === null ? null : BigInt(row.vendor_micro),
-    };
-  };
-
-  const byAccount = (accountId: number): Job[] =>
-    db
-      .prepare("SELECT * FROM jobs WHERE account_id = ? ORDER BY id")
-      .all(accountId)
-      .map(read);
-
-  // Paid for finished jobs, still reserved for the ones that may be running.
-  const committed = (accountId: number) =>
-    byAccount(accountId).reduce((sum, job) => {
-      if (job.status === "done")
-        return sum + (job.paidMicro as bigint) + (job.feeMicro as bigint);
-      return job.status === "failed" ? sum : sum + job.reservedMicro;
-    }, 0n);
-
+  const byAccount = (accountId: number): Promise<Job[]> =>
+    store.tx(accountId, (query) => jobsOf(query, accountId));
+  const committed = async (accountId: number) =>
+    committedOf(await byAccount(accountId));
   const isStopped = (accountId: number) =>
-    db
-      .prepare("SELECT 1 FROM stopped_accounts WHERE account_id = ?")
-      .get(accountId) !== undefined;
+    store.tx(accountId, (query) => stoppedIn(query, accountId));
 
   // The receipt can wait: a bill that cannot be read never undoes a stop.
   async function readBill(job: Job, vendor: Vendor): Promise<void> {
@@ -150,9 +142,11 @@ export function openJobs(store: Store) {
     try {
       const bill = await vendor.bill(job.instanceId as string);
       if (!bill) return;
-      db.prepare(
-        "UPDATE jobs SET vendor_seconds = ?, vendor_micro = ? WHERE id = ?",
-      ).run(bill.seconds, String(bill.micro), job.id);
+      await store.run(
+        job.accountId,
+        "UPDATE jobs SET vendor_seconds = $1, vendor_micro = $2 WHERE id = $3",
+        [bill.seconds, String(bill.micro), job.id],
+      );
     } catch (error) {
       console.error(`job ${job.id}: vendor bill not read, will retry`, error);
     }
@@ -172,23 +166,27 @@ export function openJobs(store: Store) {
     );
     // The fee is on the time bought, not the time used. A signed fee is already on the row and wins.
     const fee = feeOn(costOf(job.priceMicro, job.maxSeconds));
-    db.prepare(
-      "UPDATE jobs SET status = 'done', seconds = ?, paid_micro = ?, fee_micro = COALESCE(fee_micro, ?), stop_reason = ? WHERE id = ?",
-    ).run(seconds, String(paid), String(fee), reason, job.id);
+    await store.run(
+      job.accountId,
+      "UPDATE jobs SET status = 'done', seconds = $1, paid_micro = $2, fee_micro = COALESCE(fee_micro, $3), stop_reason = $4 WHERE id = $5",
+      [seconds, String(paid), String(fee), reason, job.id],
+    );
     await readBill(job, vendor);
   }
 
   // Refuses what the account's rules do not allow. Returns the offer and what it would reserve.
-  function check(
+  async function checkIn(
+    query: Query,
     accountId: number,
     gpu: string,
     hours: bigint,
     quoted: ReturnType<typeof quote>,
     vendorName: Offer["vendor"],
-    policy = store.policy(accountId),
+    given?: Policy,
   ) {
+    const policy = given ?? (await policyIn(query, accountId));
     if (!policy) throw new Refused("set your rules first");
-    if (isStopped(accountId))
+    if (await stoppedIn(query, accountId))
       throw new Refused("renting is stopped for this account");
     const offer = applyPolicy(gpu, quoted, policy).offers.find(
       (o) => o.vendor === vendorName,
@@ -200,20 +198,31 @@ export function openJobs(store: Store) {
     const reserved = cost + feeOn(cost);
     if (reserved > perJobCap(policy))
       throw new Refused("above your per-job cap with the fee");
-    if (committed(accountId) + reserved > toMicro(policy.budgetUsdg))
+    const spent = committedOf(await jobsOf(query, accountId));
+    if (spent + reserved > toMicro(policy.budgetUsdg))
       throw new Refused("above what is left of your budget");
     return { offer, reserved };
   }
 
   return {
-    check,
+    check: (
+      accountId: number,
+      gpu: string,
+      hours: bigint,
+      quoted: ReturnType<typeof quote>,
+      vendorName: Offer["vendor"],
+      policy?: Policy,
+    ) =>
+      store.tx(accountId, (query) =>
+        checkIn(query, accountId, gpu, hours, quoted, vendorName, policy),
+      ),
     byAccount,
     committed,
     isStopped,
 
     // What may still be running, with what it has cost so far.
-    open: (accountId: number, now = Date.now()) =>
-      byAccount(accountId)
+    open: async (accountId: number, now = Date.now()) =>
+      (await byAccount(accountId))
         .filter((job) => job.status === "running" || job.status === "unknown")
         .map((job) => {
           const elapsed = Math.max(0, Math.ceil((now - job.startedAt) / 1000));
@@ -239,7 +248,7 @@ export function openJobs(store: Store) {
       vendors: Vendor[],
       now = Date.now(),
     ): Promise<void> {
-      const job = byAccount(accountId).find(
+      const job = (await byAccount(accountId)).find(
         (j) => j.id === jobId && j.status === "running",
       );
       const vendor = vendors.find((v) => v.name === job?.vendor);
@@ -247,9 +256,11 @@ export function openJobs(store: Store) {
       await stop(job, vendor, "stopped by the user", now);
     },
 
-    resume(accountId: number): void {
-      db.prepare("DELETE FROM stopped_accounts WHERE account_id = ?").run(
+    async resume(accountId: number): Promise<void> {
+      await store.run(
         accountId,
+        "DELETE FROM stopped_accounts WHERE account_id = $1",
+        [accountId],
       );
     },
 
@@ -262,67 +273,80 @@ export function openJobs(store: Store) {
       vendor: Vendor,
       now = Date.now(),
     ): Promise<Job> {
-      const { offer, reserved } = check(
-        accountId,
-        gpu,
-        hours,
-        quoted,
-        vendor.name,
-      );
-
-      // Written before the vendor is called, with no await since the budget check, so two
-      // requests cannot both spend the same money and a crash leaves a trace.
-      const { lastInsertRowid: id } = db
-        .prepare(
-          `INSERT INTO jobs (account_id, vendor, gpu, status, price_micro, gri_micro, reserved_micro, max_seconds, started_at)
-         VALUES (?, ?, ?, 'unknown', ?, ?, ?, ?, ?)`,
-        )
-        .run(
+      // The lock makes the requests of one account take turns, so two cannot both spend the same
+      // money. The row is committed before the vendor is called, so a crash leaves a trace.
+      const id = await store.tx(accountId, async (query) => {
+        await query("SELECT pg_advisory_xact_lock($1, $2)", [
+          LOCK_SPACE,
           accountId,
-          vendor.name,
+        ]);
+        const { offer, reserved } = await checkIn(
+          query,
+          accountId,
           gpu,
-          String(offer.microUsdPerHour),
-          String(griMicro),
-          String(reserved),
-          Number(hours) * 3600,
-          now,
+          hours,
+          quoted,
+          vendor.name,
         );
+        const [row] = await query<{ id: number }>(
+          `INSERT INTO jobs (account_id, vendor, gpu, status, price_micro, gri_micro, reserved_micro, max_seconds, started_at)
+         VALUES ($1, $2, $3, 'unknown', $4, $5, $6, $7, $8) RETURNING id`,
+          [
+            accountId,
+            vendor.name,
+            gpu,
+            String(offer.microUsdPerHour),
+            String(griMicro),
+            String(reserved),
+            Number(hours) * 3600,
+            now,
+          ],
+        );
+        return (row as { id: number }).id;
+      });
       try {
         const { instanceId } = await vendor.start(gpu);
-        db.prepare(
-          "UPDATE jobs SET status = 'running', instance_id = ? WHERE id = ?",
-        ).run(instanceId, id);
+        await store.run(
+          accountId,
+          "UPDATE jobs SET status = 'running', instance_id = $1 WHERE id = $2",
+          [instanceId, id],
+        );
       } catch (error) {
         if (error instanceof NotStarted) {
-          db.prepare(
-            "UPDATE jobs SET status = 'failed', stop_reason = ? WHERE id = ?",
-          ).run(error.message, id);
+          await store.run(
+            accountId,
+            "UPDATE jobs SET status = 'failed', stop_reason = $1 WHERE id = $2",
+            [error.message, id],
+          );
         }
         throw error;
       }
-      return byAccount(accountId).find((job) => job.id === Number(id)) as Job;
+      return (await byAccount(accountId)).find((job) => job.id === id) as Job;
     },
 
     // Call at least every STOP_MARGIN_S seconds. A stop that fails is retried on the next tick.
     async tick(vendors: Vendor[], now = Date.now()): Promise<void> {
-      for (const job of db
-        .prepare(
-          "SELECT * FROM jobs WHERE status = 'done' AND vendor_seconds IS NULL AND started_at > ?",
-        )
-        .all(now - BILL_WAIT_MS)
-        .map(read)) {
+      const { unbilled, running } = await store.tx("server", async (query) => ({
+        unbilled: (
+          await query<Row>(
+            "SELECT * FROM jobs WHERE status = 'done' AND vendor_seconds IS NULL AND started_at > $1",
+            [now - BILL_WAIT_MS],
+          )
+        ).map(read),
+        running: (
+          await query<Row>("SELECT * FROM jobs WHERE status = 'running'")
+        ).map(read),
+      }));
+      for (const job of unbilled) {
         const vendor = vendors.find((v) => v.name === job.vendor);
         if (vendor) await readBill(job, vendor);
       }
-      for (const job of db
-        .prepare("SELECT * FROM jobs WHERE status = 'running'")
-        .all()
-        .map(read)) {
+      for (const job of running) {
         const vendor = vendors.find((v) => v.name === job.vendor);
         const age = now - job.startedAt;
         try {
           let reason: string | null = null;
-          if (isStopped(job.accountId)) reason = "stopped by the user";
+          if (await isStopped(job.accountId)) reason = "stopped by the user";
           else if (vendor?.ended) {
             // It cannot be over before the paid time has passed, so it is not asked earlier.
             if (
@@ -361,14 +385,16 @@ export function openJobs(store: Store) {
       vendors: Vendor[],
       now = Date.now(),
     ): Promise<void> {
-      db.prepare(
-        "INSERT OR IGNORE INTO stopped_accounts (account_id) VALUES (?)",
-      ).run(accountId);
+      await store.run(
+        accountId,
+        "INSERT INTO stopped_accounts (account_id) VALUES ($1) ON CONFLICT DO NOTHING",
+        [accountId],
+      );
       await this.tick(vendors, now);
     },
 
-    receipts: (accountId: number) =>
-      byAccount(accountId)
+    receipts: async (accountId: number) =>
+      (await byAccount(accountId))
         .filter((job) => job.status === "done")
         .map((job) => ({
           vendor: job.vendor,

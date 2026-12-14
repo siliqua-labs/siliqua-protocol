@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { NotStarted, openJobs } from "./jobs.ts";
-import { openStore } from "./store.ts";
 import { tensorgridOrder, tensorgridVendor } from "./tensorgrid.ts";
+import { testStore } from "./testing.ts";
 
 const now = () => Math.floor(Date.now() / 1000);
 const offers = {
@@ -137,11 +137,12 @@ test("stop sends the rental token and accepts an ended rental", async () => {
 });
 
 test("a vendor that ends rentals itself is not stopped by our clock", async () => {
-  const store = openStore(":memory:");
+  const store = await testStore();
   const jobs = openJobs(store);
-  store.openSession("0xabc", "person");
-  store.db.exec(
-    "INSERT INTO jobs (account_id, vendor, gpu, instance_id, status, price_micro, gri_micro, reserved_micro, max_seconds, started_at) VALUES (1, 'tensorgrid', 'a100', 'gpu_1 rt_1', 'running', '1', '1', '1', 3600, 0)",
+  await store.account("0xabc", "person");
+  await store.run(
+    "server",
+    "INSERT INTO jobs (account_id, vendor, gpu, instance_id, status, price_micro, gri_micro, reserved_micro, max_seconds, started_at) VALUES (1, 'tensorgrid', 'a100', 'gpu_1 rt_1', 'running', 1, 1, 1, 3600, 0)",
   );
   let over = false;
   let stops = 0;

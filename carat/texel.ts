@@ -5,7 +5,7 @@
 // The instance id works as the key to the machine: never show it to anyone but its renter.
 import { randomBytes } from "node:crypto";
 import { NotStarted, type Vendor } from "./jobs.ts";
-import { isGpuClass, TEXEL_ID, TEXEL_CREDIT_MICRO_USDG } from "./quote.ts";
+import { isGpuClass, TEXEL_CREDIT_MICRO_USDG, TEXEL_ID } from "./quote.ts";
 
 const BASE_URL = "https://texel.run/api/v1";
 
