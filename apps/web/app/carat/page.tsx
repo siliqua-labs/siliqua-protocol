@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { CaratApp } from "../../components/CaratApp";
 import { verifiedChain } from "../../lib/chain";
 
-// Not linked from the navbar or the footer, and kept out of search results until it is announced.
+// Kept out of search results until it is announced.
 export const metadata: Metadata = {
   title: "Carat",
   robots: { index: false, follow: false },

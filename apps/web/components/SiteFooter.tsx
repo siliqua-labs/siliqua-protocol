@@ -12,6 +12,7 @@ const columns = [
       ["Narrative", "/narratives"],
       ["Markets", "/markets"],
       ["Portfolio", "/portfolio"],
+      ["Carat", "/carat"],
     ],
   ],
   [
@@ -51,11 +52,16 @@ export function SiteFooter() {
           <div key={title}>
             <h4>{title}</h4>
             <ul>
-              {items.map(([label, href]) => (
-                <li key={label}>
-                  <Link href={href}>{label}</Link>
-                </li>
-              ))}
+              {items
+                // A deployment without the Carat service has no Carat page.
+                .filter(
+                  ([, href]) => href !== "/carat" || process.env.CARAT_API_URL,
+                )
+                .map(([label, href]) => (
+                  <li key={label}>
+                    <Link href={href}>{label}</Link>
+                  </li>
+                ))}
             </ul>
           </div>
         ))}

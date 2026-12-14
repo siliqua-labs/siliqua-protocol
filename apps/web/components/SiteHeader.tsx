@@ -16,7 +16,8 @@ export function SiteHeader() {
           <Logo height={28} />
           SILIQUA
         </Link>
-        <NavLinks />
+        {/* A deployment without the Carat service has no Carat page. */}
+        <NavLinks carat={Boolean(process.env.CARAT_API_URL)} />
         <XLink className={styles.social} />
         <WalletButton />
       </header>
