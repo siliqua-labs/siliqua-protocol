@@ -14,7 +14,7 @@ import { BadRequest } from "./input.ts";
 const CHALLENGE_MS = 5 * 60_000;
 
 // Chain id and public RPC from docs.robinhood.com/chain/connecting. The public RPC is rate limited.
-const chain = defineChain({
+export const chain = defineChain({
   id: 4663,
   name: "Robinhood Chain",
   nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },

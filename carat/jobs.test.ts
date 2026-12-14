@@ -27,7 +27,7 @@ function setup(policy: Policy = rules) {
   const store = openStore(":memory:");
   const jobs = openJobs(store);
   const account = (name: string) => {
-    const id = store.accountId(store.openSession(name, "person"))!;
+    const id = store.accountId(store.openSession(name, "person")) as number;
     store.savePolicy(id, policy);
     return id;
   };
@@ -59,7 +59,7 @@ test("a job stops before its time ends and leaves a receipt only its owner sees"
       receipt?.vsGriBps,
       receipt?.stopReason,
     ],
-    [3540, 1_770_000n, 35_400n, -1_000n, "time limit"],
+    [3540, 1_770_000n, 36_000n, -1_000n, "time limit"],
   );
   assert.deepEqual(jobs.receipts(other), []);
 });
@@ -99,7 +99,7 @@ test("the per-job cap, the budget, stale GRI and missing rules refuse a rental",
     jobs.start(me, "a100", 2n, quoted(2n), GRI, vendor, t0),
     /budget/,
   );
-  const bare = store.accountId(store.openSession("0xc", "agent"))!;
+  const bare = store.accountId(store.openSession("0xc", "agent")) as number;
   await refuses(
     jobs.start(bare, "a100", 1n, quoted(1n), GRI, vendor, t0),
     /rules first/,
@@ -190,4 +190,39 @@ test("no job above the beta cap, even with rules that ask for more", async () =>
     /above your per-job cap/,
   );
   assert.deepEqual(jobs.byAccount(me), []);
+});
+
+test("the paid time is counted from when the machine runs, with a hard limit", async () => {
+  const store = openStore(":memory:");
+  const jobs = openJobs(store);
+  store.openSession("0xabc", "person");
+  const add = (id: number) =>
+    store.db
+      .prepare(
+        "INSERT INTO jobs (id, account_id, vendor, gpu, instance_id, status, price_micro, gri_micro, reserved_micro, max_seconds, started_at) VALUES (?, 1, 'texel', '4090', 'ins', 'running', '1', '1', '1', 600, 0)",
+      )
+      .run(id);
+  let ready: number | null = 120_000;
+  let stops = 0;
+  const vendor = {
+    name: "texel" as const,
+    start: async () => ({ instanceId: "" }),
+    stop: async () => {
+      stops++;
+    },
+    readyAt: async () => ready,
+  };
+  add(1);
+  // 540 s after the click, but only 420 s of running.
+  await jobs.tick([vendor], 540_000);
+  assert.equal(stops, 0);
+  await jobs.tick([vendor], 660_000);
+  assert.equal(stops, 1);
+  // Never ready, or the vendor cannot say: stopped once the boot allowance is over.
+  add(2);
+  ready = null;
+  await jobs.tick([vendor], 1_400_000);
+  assert.equal(stops, 1);
+  await jobs.tick([vendor], 1_500_000);
+  assert.equal(stops, 2);
 });

@@ -2,10 +2,20 @@
 // Rate limits are in memory, reset on restart, and behind the proxy all visitors share one.
 import { createServer, type IncomingMessage } from "node:http";
 import { fileURLToPath } from "node:url";
-import { type Verify, verifyOnChain, walletAuth } from "./auth.ts";
+import { createPublicClient, createWalletClient, type Hex, http } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+import { chain, type Verify, verifyOnChain, walletAuth } from "./auth.ts";
 import { demoVendors } from "./demo.ts";
-import { parseContact, parseKind, parsePolicy } from "./input.ts";
+import { type FeeChain, usdgChain } from "./fee.ts";
+import {
+  parseAddress,
+  parseContact,
+  parseKind,
+  parsePolicy,
+} from "./input.ts";
 import { NotStarted, openJobs, Refused, type Vendor } from "./jobs.ts";
+import { openLive, parseSshKey } from "./live.ts";
+import { startingRules } from "./policy.ts";
 import { toMicro } from "./quote.ts";
 import {
   BadRequest,
@@ -31,7 +41,9 @@ function rateLimit(perMinute: number) {
   };
 }
 
-async function readJson(request: IncomingMessage): Promise<any> {
+async function readJson(
+  request: IncomingMessage,
+): Promise<Record<string, unknown> | null> {
   if (!request.headers["content-type"]?.startsWith("application/json"))
     throw new BadRequest("send application/json");
   let text = "";
@@ -48,15 +60,19 @@ async function readJson(request: IncomingMessage): Promise<any> {
 
 export const ORIGIN = process.env.APP_ORIGIN ?? "http://localhost:3000";
 
-// With no vendors, renting is off.
+// With no vendors and no live setting, renting is off. A live setting rents from the vendors for real.
 export function createApp(
   store: Store,
   market = fetchQuote,
   verify: Verify = verifyOnChain,
   vendors: Vendor[] = [],
+  real?: { fees: FeeChain; send?: typeof fetch },
 ) {
   const auth = walletAuth(ORIGIN, verify);
   const jobs = openJobs(store);
+  const live = real && openLive(store, jobs, real.fees, real.send);
+  if (live) vendors = live.vendors;
+  const priceAsks = rateLimit(5);
   const anyRequest = rateLimit(60);
   const signUp = rateLimit(5);
   const signIn = rateLimit(20);
@@ -77,7 +93,7 @@ export function createApp(
       const token = /^Bearer (\S+)$/.exec(
         request.headers.authorization ?? "",
       )?.[1];
-      const accountId =
+      let accountId =
         token === undefined ? undefined : store.accountId(token);
       if (token !== undefined && accountId === undefined)
         return send(401, {
@@ -91,8 +107,18 @@ export function createApp(
           param("ceiling"),
           param("hours"),
         );
+        const wallet = param("address");
+        const id =
+          accountId ??
+          (wallet === undefined
+            ? undefined
+            : (store.idOf(parseAddress(wallet)) ?? 0));
+        // With real rentals a wallet without saved rules is judged by the default ones.
         const policy =
-          accountId === undefined ? undefined : store.policy(accountId);
+          id === undefined
+            ? undefined
+            : (store.policy(id) ??
+              (live ? startingRules(param("ceiling")) : undefined));
         return send(200, renderQuote(await market(wanted, policy), policy));
       }
       if (route === "POST /auth/challenge" || route === "POST /auth/session") {
@@ -135,14 +161,65 @@ export function createApp(
         return send(200, { policy: store.policy(accountId) ?? null });
       }
       if (route === "GET /config")
-        return send(200, { renting: vendors.length > 0 ? "demo" : "off" });
+        return send(200, {
+          renting: live ? "live" : vendors.length > 0 ? "demo" : "off",
+        });
 
+      // Renting for real needs no sign-in: the payment signatures prove the wallet.
+      let session: string | undefined;
+      if (live && route === "POST /jobs/prepare") {
+        const body = await readJson(request);
+        if (!priceAsks(accountId === undefined ? address : String(accountId)))
+          return send(429, {
+            error: "too many price requests, wait a minute",
+          });
+        const wallet =
+          accountId === undefined
+            ? parseAddress(body?.address)
+            : store.address(accountId);
+        const wanted = parseRequest(
+          String(body?.gpu),
+          undefined,
+          String(body?.hours),
+        );
+        const ceiling =
+          body?.ceiling === undefined ? undefined : String(body.ceiling);
+        const rules = () =>
+          store.policy(store.idOf(wallet) ?? 0) ??
+          parsePolicy(startingRules(ceiling));
+        const offer = await live.prepare(
+          wallet,
+          body?.vendor,
+          wanted.gpu,
+          wanted.hours,
+          parseSshKey(body?.sshKey),
+          () => market(wanted, rules()),
+          ceiling,
+        );
+        return send(200, toJson(offer));
+      }
+      const signed = live && route === "POST /jobs";
+      if (signed) {
+        const body = await readJson(request);
+        const wallet = await live.confirm(
+          body?.id,
+          body?.paymentSignature,
+          body?.feeSignature,
+          accountId === undefined ? undefined : store.address(accountId),
+        );
+        if (accountId === undefined) session = store.openSession(wallet, "person");
+        accountId = store.idOf(wallet) as number;
+      }
+
+      const ssh = /^GET \/jobs\/(\d{1,9})\/ssh$/.exec(route);
       const stopOne = /^POST \/jobs\/(\d{1,9})\/stop$/.exec(route);
       if (
         route === "GET /jobs" ||
         route === "POST /jobs" ||
         route === "GET /receipts" ||
         stopOne ||
+        ssh ||
+        route === "POST /jobs/prepare" ||
         route === "POST /jobs/stop-all" ||
         route === "POST /jobs/resume"
       ) {
@@ -150,7 +227,15 @@ export function createApp(
           return send(401, { error: "sign in first" });
         if (route === "GET /receipts")
           return send(200, toJson({ receipts: jobs.receipts(accountId) }));
-        if (route === "POST /jobs") {
+        if (ssh) {
+          if (!live) return send(404, { error: "not found" });
+          return send(200, {
+            ssh: await live.ssh(accountId, Number(ssh[1])),
+          });
+        }
+        if (route === "POST /jobs/prepare")
+          return send(503, { error: "renting is not available yet" });
+        if (route === "POST /jobs" && !signed) {
           if (vendors.length === 0)
             return send(503, { error: "renting is not available yet" });
           const body = await readJson(request);
@@ -180,6 +265,7 @@ export function createApp(
         return send(
           200,
           toJson({
+            token: session,
             jobs: jobs.open(accountId),
             stopped: jobs.isStopped(accountId),
             leftMicro: policy
@@ -202,30 +288,48 @@ export function createApp(
     }
   });
   // Every 10 seconds, well inside the margin the monitor stops ahead of.
-  const monitor = setInterval(
-    () =>
-      jobs
-        .tick(vendors)
-        .catch((error) => console.error("monitor failed", error)),
-    10_000,
-  );
+  const monitor = setInterval(() => {
+    jobs.tick(vendors).catch((error) => console.error("monitor failed", error));
+    live
+      ?.collect()
+      .catch((error) => console.error("fee collection failed", error));
+  }, 10_000);
   server.on("close", () => clearInterval(monitor));
   return server;
 }
 
+// The collector wallet only pays gas for fee transfers. Never a relayer or deployer key.
+function feeChain(): FeeChain {
+  const key = process.env.FEE_COLLECTOR_KEY;
+  if (!key || !/^0x[0-9a-fA-F]{64}$/.test(key))
+    throw new Error("TEXEL_RENTALS=1 needs FEE_COLLECTOR_KEY, a private key");
+  const account = privateKeyToAccount(key as Hex);
+  console.error(`fee collector: ${account.address}`);
+  return usdgChain(
+    createPublicClient({ chain, transport: http() }),
+    createWalletClient({ account, chain, transport: http() }),
+  );
+}
+
 if (import.meta.main) {
   const demo = process.env.DEMO_RENTALS === "1";
+  const real = process.env.TEXEL_RENTALS === "1";
+  if (demo && real)
+    throw new Error("set DEMO_RENTALS or TEXEL_RENTALS, not both");
   // Demo rentals get their own file, so they never mix with real records.
   const file = fileURLToPath(
     new URL(demo ? "./carat-demo.db" : "./carat.db", import.meta.url),
   );
   const store = openStore(process.env.QUOTE_DB ?? file);
-  createApp(store, fetchQuote, verifyOnChain, demo ? demoVendors : []).listen(
-    8787,
-    "127.0.0.1",
-    () =>
-      console.error(
-        `listening on http://127.0.0.1:8787${demo ? " (demo rentals)" : ""}`,
-      ),
+  createApp(
+    store,
+    fetchQuote,
+    verifyOnChain,
+    demo ? demoVendors : [],
+    real ? { fees: feeChain() } : undefined,
+  ).listen(8787, "127.0.0.1", () =>
+    console.error(
+      `listening on http://127.0.0.1:8787${demo ? " (demo rentals)" : ""}${real ? " (REAL rentals)" : ""}`,
+    ),
   );
 }

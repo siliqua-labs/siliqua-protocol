@@ -43,6 +43,28 @@ test("tensorgrid drops non-SXM, multi-GPU and unrentable offers", () => {
   assert.equal(tensorgridOffers(payload, "h100").length, 1);
 });
 
+test("tensorgrid shows one row, its cheapest machine", () => {
+  const offer = {
+    rentable: true,
+    num_gpus: 1,
+    gpu: "A100_80G",
+    instance_type: "A100_sxm4_80G",
+    our_usdc_per_hour: "2",
+    max_minutes_now: 120,
+  };
+  const offers = [offer, { ...offer, our_usdc_per_hour: "1.573" }];
+  assert.deepEqual(tensorgridOffers({ offers }, "a100"), [
+    { vendor: "tensorgrid", microUsdPerHour: 1_573_000n },
+  ]);
+  const short = { ...offer, our_usdc_per_hour: "1", max_minutes_now: 21 };
+  assert.deepEqual(tensorgridOffers({ offers: [short, offer] }, "a100"), [
+    { vendor: "tensorgrid", microUsdPerHour: 2_000_000n },
+  ]);
+  assert.deepEqual(tensorgridOffers({ offers: [short] }, "a100"), [
+    { vendor: "tensorgrid", microUsdPerHour: 1_000_000n, maxMinutes: 21 },
+  ]);
+});
+
 test("the ceiling is inclusive and offers are sorted by price", () => {
   const offers = [
     { vendor: "tensorgrid", microUsdPerHour: 660_000n },

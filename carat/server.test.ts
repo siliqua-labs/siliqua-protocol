@@ -47,6 +47,7 @@ async function start(vendors = demoVendors) {
       headers,
       body: body && JSON.stringify(body),
     });
+    // biome-ignore lint/suspicious/noExplicitAny: each route answers its own shape, asserted below.
     return { status: response.status, data: await response.json() } as any;
   };
   const signIn = async (
@@ -107,8 +108,7 @@ test("each account sees only its own rules, and its quotes use them", async () =
     401,
   );
   assert.equal(
-    (await call("/policy", "PUT", { ...rules, perJobUsdg: "21" }, mine))
-      .status,
+    (await call("/policy", "PUT", { ...rules, perJobUsdg: "21" }, mine)).status,
     400,
   );
   assert.equal(
@@ -256,7 +256,7 @@ test("the MCP server lists the quote tool", async () => {
     Symbol.asyncIterator
   ]();
   const send = (message: object) =>
-    child.stdin.write(JSON.stringify({ jsonrpc: "2.0", ...message }) + "\n");
+    child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", ...message })}\n`);
   send({
     id: 1,
     method: "initialize",
@@ -269,9 +269,9 @@ test("the MCP server lists the quote tool", async () => {
   await lines.next();
   send({ method: "notifications/initialized" });
   send({ id: 2, method: "tools/list" });
-  const reply = JSON.parse((await lines.next()).value!);
+  const reply = JSON.parse((await lines.next()).value as string);
   assert.deepEqual(
-    reply.result.tools.map((tool: any) => tool.name),
+    reply.result.tools.map((tool: { name: string }) => tool.name),
     ["get_quotes"],
   );
   child.kill();

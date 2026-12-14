@@ -26,20 +26,28 @@ export function openStore(path: string) {
     CREATE TABLE IF NOT EXISTS policies (account_id INTEGER PRIMARY KEY REFERENCES accounts(id), policy TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS waitlist (contact TEXT PRIMARY KEY, kind TEXT NOT NULL, created_at TEXT NOT NULL);
   `);
+  const idOf = (address: string): number | undefined =>
+    db.prepare("SELECT id FROM accounts WHERE address = ?").get(address)?.id as
+      | number
+      | undefined;
+  // Call only for an address that has proven itself with a signature.
+  const account = (address: string, kind: Kind): number => {
+    db.prepare(
+      "INSERT OR IGNORE INTO accounts (address, kind, created_at) VALUES (?, ?, ?)",
+    ).run(address, kind, new Date().toISOString());
+    return idOf(address) as number;
+  };
   return {
+    idOf,
+    account,
     // The session token is returned once; only its hash is kept. The kind is fixed at the first sign-in.
     openSession(address: string, kind: Kind): string {
-      db.prepare(
-        "INSERT OR IGNORE INTO accounts (address, kind, created_at) VALUES (?, ?, ?)",
-      ).run(address, kind, new Date().toISOString());
-      const account = db
-        .prepare("SELECT id FROM accounts WHERE address = ?")
-        .get(address)!;
+      const id = account(address, kind);
       const token = `qt_${randomBytes(32).toString("base64url")}`;
       db.prepare("DELETE FROM sessions WHERE expires_at < ?").run(Date.now());
       db.prepare(
         "INSERT INTO sessions (token_hash, account_id, expires_at) VALUES (?, ?, ?)",
-      ).run(hash(token), account.id as number, Date.now() + SESSION_MS);
+      ).run(hash(token), id, Date.now() + SESSION_MS);
       return token;
     },
     accountId(token: string): number | undefined {
@@ -49,6 +57,12 @@ export function openStore(path: string) {
         )
         .get(hash(token), Date.now());
       return row?.account_id as number | undefined;
+    },
+    address(accountId: number): string {
+      const row = db
+        .prepare("SELECT address FROM accounts WHERE id = ?")
+        .get(accountId) as { address: string };
+      return row.address;
     },
     closeSession(token: string): void {
       db.prepare("DELETE FROM sessions WHERE token_hash = ?").run(hash(token));

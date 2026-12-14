@@ -31,9 +31,9 @@ export function parseRequest(
 }
 
 // One answer per source per minute, so callers cannot make this service hammer a vendor.
-const cache = new Map<string, { until: number; body: Promise<any> }>();
+const cache = new Map<string, { until: number; body: Promise<unknown> }>();
 
-function getJson(url: string): Promise<any> {
+function getJson(url: string): Promise<unknown> {
   const hit = cache.get(url);
   if (hit && hit.until > Date.now()) return hit.body;
   const body = fetch(url, { signal: AbortSignal.timeout(30_000) }).then(
@@ -47,13 +47,21 @@ function getJson(url: string): Promise<any> {
   return body;
 }
 
+type IndexEntry = {
+  slug: string;
+  valueMicroUsd: string | null;
+  status: string;
+  updatedAt: string;
+};
+
 export async function fetchQuote(
   { gpu, ceilingBps, hours }: QuoteRequest,
   policy?: Policy,
 ) {
-  const index = (
-    await getJson("https://api.siliqua.tech/v1/indexes")
-  ).indexes.find((entry: any) => entry.slug === gpu);
+  const { indexes } = (await getJson(
+    "https://api.siliqua.tech/v1/indexes",
+  )) as { indexes: IndexEntry[] };
+  const index = indexes.find((entry) => entry.slug === gpu);
   if (!index?.valueMicroUsd) throw new Error(`no GRI value for ${gpu}`);
   const gri = {
     valueMicroUsd: BigInt(index.valueMicroUsd),
@@ -74,7 +82,12 @@ export async function fetchQuote(
   await Promise.all(
     vendors.map(async ([name, url, read]) => {
       try {
-        const found = read(await getJson(url), gpu);
+        // Each reader states the shape it expects; a different one throws and is reported below.
+        const found = read(
+          (await getJson(url)) as never,
+          gpu,
+          Number(hours) * 60,
+        );
         if (found.length === 0)
           unavailable.push(`${name}: no comparable offer`);
         offers.push(...found);

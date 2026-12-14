@@ -1,4 +1,5 @@
 // Validation of everything a caller sends.
+import { getAddress, isAddress } from "viem";
 import { BETA_PER_JOB_USDG } from "./policy.ts";
 import { isGpuClass, toMicro } from "./quote.ts";
 import type { Kind, Policy } from "./store.ts";
@@ -52,7 +53,7 @@ function subset(
   return [...new Set(value as string[])];
 }
 
-export function parsePolicy(body: any): Policy {
+export function parsePolicy(body: Record<string, unknown> | null): Policy {
   if (
     typeof body?.ceiling !== "string" ||
     !/^\d{1,3}(\.\d{1,4})?$/.test(body.ceiling)
@@ -72,7 +73,15 @@ export function parsePolicy(body: any): Policy {
     );
   }
   if (toMicro(policy.perJobUsdg) > toMicro(policy.budgetUsdg)) {
-    throw new BadRequest("Per job (perJobUsdg) cannot be larger than Budget (budgetUsdg)");
+    throw new BadRequest(
+      "Per job (perJobUsdg) cannot be larger than Budget (budgetUsdg)",
+    );
   }
   return policy;
+}
+
+export function parseAddress(value: unknown): string {
+  if (typeof value !== "string" || !isAddress(value, { strict: false }))
+    throw new BadRequest("address must be a wallet address");
+  return getAddress(value);
 }
