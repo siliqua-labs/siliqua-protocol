@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import {
   type FormEvent,
   type ReactNode,
@@ -518,6 +519,9 @@ export function CaratApp({ chain }: { chain: WalletChain }) {
             <p>
               Your private compute agent. It checks GPU rental quotes against
               GRI before anything is spent.
+            </p>
+            <p>
+              <Link href="/carat/docs">Docs: let your AI agent rent</Link>
             </p>
           </div>
           {/* Decoration only: it has no sound and says nothing the text does not. */}
