@@ -5,9 +5,21 @@
 //        node --env-file=agent.env agent.ts address
 //        node --env-file=agent.env agent.ts rules <budget> <per job> [ceiling] [gpus] [vendors]
 //        node --env-file=agent.env agent.ts status|stop-all|resume
+//        node --env-file=agent.env agent.ts withdraw <address>
 import { writeFileSync } from "node:fs";
-import type { Hex } from "viem";
+import {
+  type Address,
+  createPublicClient,
+  createWalletClient,
+  formatUnits,
+  type Hex,
+  http,
+  isAddress,
+  parseAbi,
+  zeroAddress,
+} from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
+import { chain } from "./auth.ts";
 import { FEE_RECIPIENT } from "./fee.ts";
 import { feeOn } from "./jobs.ts";
 import { BETA_PER_JOB_USDG, DEFAULT_RULES } from "./policy.ts";
@@ -212,6 +224,67 @@ export function openAgent(key: string, api = DEFAULT_API, send = fetch) {
   };
 }
 
+const TOKEN = parseAbi([
+  "function balanceOf(address owner) view returns (uint256)",
+  "function decimals() view returns (uint8)",
+  "function transfer(address to, uint256 value) returns (bool)",
+]);
+
+type Reader = Pick<
+  ReturnType<typeof createPublicClient>,
+  "readContract" | "getBalance" | "waitForTransactionReceipt"
+>;
+type Send = (to: Address, value: bigint) => Promise<Hex>;
+
+// Sends all USDG of the agent wallet back. A plain transfer, so the wallet needs a little ETH.
+export async function withdraw(
+  owner: Address,
+  to: string,
+  reader: Reader,
+  send: Send,
+) {
+  // A mixed case address must have a correct checksum: a mistyped one cannot be taken back.
+  if (!isAddress(to) || to === zeroAddress || to === owner)
+    throw new Error("give the address that should receive the USDG");
+  const token = { address: PAYMENT.asset as Address, abi: TOKEN } as const;
+  const [value, decimals, eth] = await Promise.all([
+    reader.readContract({
+      ...token,
+      functionName: "balanceOf",
+      args: [owner],
+    }),
+    reader.readContract({ ...token, functionName: "decimals" }),
+    reader.getBalance({ address: owner }),
+  ]);
+  if (value === 0n) throw new Error("this wallet holds no USDG");
+  if (eth === 0n)
+    throw new Error(
+      `send a little ETH on Robinhood Chain to ${owner} to pay the gas, then try again`,
+    );
+  const hash = await send(to, value);
+  const receipt = await reader.waitForTransactionReceipt({ hash });
+  if (receipt.status !== "success")
+    throw new Error(`the transfer reverted: ${hash}`);
+  return { sent: `${formatUnits(value, decimals)} USDG`, to, transaction: hash };
+}
+
+function withdrawOnChain(key: Hex, to: string) {
+  const account = privateKeyToAccount(key);
+  const wallet = createWalletClient({ account, chain, transport: http() });
+  return withdraw(
+    account.address,
+    to,
+    createPublicClient({ chain, transport: http() }),
+    (recipient, value) =>
+      wallet.writeContract({
+        address: PAYMENT.asset as Address,
+        abi: TOKEN,
+        functionName: "transfer",
+        args: [recipient, value],
+      }),
+  );
+}
+
 export const agentFromEnv = () => {
   const key = process.env.CARAT_AGENT_KEY;
   return key ? openAgent(key, process.env.CARAT_API) : undefined;
@@ -238,6 +311,9 @@ if (import.meta.main) {
       status: () => agent.status(),
       "stop-all": () => agent.stopAll(),
       resume: () => agent.resume(),
+      // For the user only, like the rules: the agent has no tool for it.
+      withdraw: () =>
+        withdrawOnChain(process.env.CARAT_AGENT_KEY as Hex, budget ?? ""),
       rules: () => {
         if (!budget || !perJob)
           throw new Error("rules needs a budget and a per job cap in USDG");
@@ -251,7 +327,9 @@ if (import.meta.main) {
       },
     }[command ?? ""];
     if (!run)
-      throw new Error("commands: new address rules status stop-all resume");
+      throw new Error(
+        "commands: new address rules status stop-all resume withdraw",
+      );
     console.log(JSON.stringify(await run(), null, 2));
   }
 }

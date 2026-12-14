@@ -5,7 +5,7 @@ import { setImmediate } from "node:timers/promises";
 import { verifyMessage } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import type { Fee } from "./fee.ts";
-import { openAgent } from "./agent.ts";
+import { openAgent, withdraw } from "./agent.ts";
 import { createApp } from "./http.ts";
 import { quote } from "./quote.ts";
 import { testStore } from "./testing.ts";
@@ -318,6 +318,35 @@ test("a clear refusal is reported as it is, without a warning to check", async (
       !/may still have started/.test(error.message),
   );
   server.close();
+});
+
+test("withdraw sends the whole balance, and only to a sound address", async () => {
+  const owner = privateKeyToAccount(generatePrivateKey()).address;
+  const to = privateKeyToAccount(generatePrivateKey()).address;
+  const paid: unknown[] = [];
+  let eth = 1n;
+  const reader = {
+    readContract: async ({ functionName }: { functionName: string }) =>
+      functionName === "decimals" ? 6 : 2_500_000n,
+    getBalance: async () => eth,
+    waitForTransactionReceipt: async () => ({ status: "success" }),
+  } as never;
+  const send = async (recipient: string, value: bigint) => {
+    paid.push([recipient, value]);
+    return "0xhash" as const;
+  };
+  // One letter with the wrong case breaks the checksum.
+  const typo = to.replace(/[a-f]/i, (c) =>
+    c === c.toLowerCase() ? c.toUpperCase() : c.toLowerCase(),
+  );
+  for (const bad of ["", "0x123", typo, owner])
+    await assert.rejects(withdraw(owner, bad, reader, send), /give the address/);
+  eth = 0n;
+  await assert.rejects(withdraw(owner, to, reader, send), /little ETH/);
+  assert.equal(paid.length, 0);
+  eth = 1n;
+  assert.equal((await withdraw(owner, to, reader, send)).sent, "2.5 USDG");
+  assert.deepEqual(paid, [[to, 2_500_000n]]);
 });
 
 test("an agent signs nothing when the server names another payee", async () => {
