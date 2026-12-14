@@ -5,6 +5,7 @@ import { setImmediate } from "node:timers/promises";
 import { verifyMessage } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import type { Fee } from "./fee.ts";
+import { openAgent } from "./agent.ts";
 import { createApp } from "./http.ts";
 import { quote } from "./quote.ts";
 import { testStore } from "./testing.ts";
@@ -30,6 +31,7 @@ async function start() {
   const sent: string[] = [];
   const fees: Fee[] = [];
   let status = "running";
+  let payStatus = 201;
   const texel = (async (url: string, init: RequestInit = {}) => {
     const headers = (init.headers ?? {}) as Record<string, string>;
     if (url.endsWith("/instances")) {
@@ -43,7 +45,7 @@ async function start() {
           },
         });
       sent.push(headers["payment-signature"]);
-      return Response.json({ id: "ins_secret" }, { status: 201 });
+      return Response.json({ id: "ins_secret" }, { status: payStatus });
     }
     if (url.endsWith("/terminate")) status = "ended";
     return Response.json({
@@ -127,7 +129,22 @@ async function start() {
     token = next;
   };
   const address = wallet.address;
-  return { server, call, sign, prepare, sent, fees, forget, use, address };
+  const breakPayments = () => {
+    payStatus = 500;
+  };
+  return {
+    server,
+    base,
+    call,
+    sign,
+    prepare,
+    sent,
+    fees,
+    forget,
+    use,
+    address,
+    breakPayments,
+  };
 }
 
 test("a connected wallet rents without signing in, and the payment signs it in", async () => {
@@ -246,6 +263,63 @@ test("a price above the rules is never offered for signing", async () => {
     sshKey: "-----BEGIN OPENSSH PRIVATE KEY-----",
   });
   assert.equal(bad.status, 400);
+  server.close();
+});
+
+test("an agent rents with its own wallet, inside the rules its owner saved", async () => {
+  const { server, base, sent, fees } = await start();
+  const agent = openAgent(generatePrivateKey(), base);
+  const wanted = { gpu: "4090", hours: 1, sshKey: SSH_KEY };
+  await agent.saveRules({ ...rules, perJobUsdg: "0.6" });
+  // The price with the fee is above the cap, so nothing is signed.
+  await assert.rejects(agent.rent(wanted), /nothing rented: texel/);
+  assert.equal(sent.length, 0);
+
+  await agent.saveRules(rules);
+  const rented = await agent.rent(wanted);
+  assert.equal(rented.priceMicro, "600000");
+  await setImmediate();
+  assert.deepEqual(
+    fees.map((f) => f.value),
+    ["12000"],
+  );
+  const { jobs } = await agent.status();
+  assert.equal(jobs[0].ssh.host, "ssh.texel.run");
+  await agent.stop(jobs[0].id);
+  assert.equal((await agent.status()).receipts.length, 1);
+  server.close();
+});
+
+test("an agent does not pay again while an earlier start is unclear", async () => {
+  const { server, base, sent, breakPayments } = await start();
+  const agent = openAgent(generatePrivateKey(), base);
+  const wanted = { gpu: "4090", hours: 1, sshKey: SSH_KEY };
+  await agent.saveRules(rules);
+  breakPayments();
+  await assert.rejects(agent.rent(wanted), /may still have started/);
+  await assert.rejects(agent.rent(wanted), /may be running/);
+  assert.equal(sent.length, 1);
+  server.close();
+});
+
+test("an agent signs nothing when the server names another payee", async () => {
+  const { server, base, sent } = await start();
+  const send = (async (url: string, init?: RequestInit) => {
+    const response = await fetch(url, init);
+    if (!url.endsWith("/jobs/prepare")) return response;
+    const body = (await response.json()) as {
+      payment: { message: { to: string } };
+    };
+    body.payment.message.to = privateKeyToAccount(generatePrivateKey()).address;
+    return Response.json(body);
+  }) as typeof fetch;
+  const agent = openAgent(generatePrivateKey(), base, send);
+  await agent.saveRules(rules);
+  await assert.rejects(
+    agent.rent({ gpu: "4090", hours: 1, sshKey: SSH_KEY }),
+    /refusing to sign/,
+  );
+  assert.equal(sent.length, 0);
   server.close();
 });
 

@@ -17,7 +17,7 @@ import {
 
 const BASE_URL = "https://api.tensorgrid.run/api/v1/gpu";
 // The payee of the 402 answer, and where an in-app top-up went, on 14 Dec 2026.
-const PAY_TO = "0x787b6dde608ce1af50789b39825234e398715b51";
+export const PAY_TO = "0x787b6dde608ce1af50789b39825234e398715b51";
 // Longest a payment signature may stay usable.
 const MAX_VALID_SECONDS = 900;
 

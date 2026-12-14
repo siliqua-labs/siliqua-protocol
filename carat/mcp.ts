@@ -3,6 +3,7 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import * as z from "zod";
+import { agentFromEnv } from "./agent.ts";
 import { getQuote, parseRequest } from "./service.ts";
 import { openStore } from "./store.ts";
 
@@ -23,6 +24,12 @@ async function ownPolicy() {
   }
 }
 
+const agent = agentFromEnv();
+const gpuClass = z.enum(["h100", "h200", "b200", "b300", "a100", "4090"]);
+const answer = async (work: Promise<unknown>) => ({
+  content: [{ type: "text" as const, text: JSON.stringify(await work) }],
+});
+
 serveStdio(() => {
   const server = new McpServer({ name: "gpu-quote", version: "0.1.0" });
   server.registerTool(
@@ -31,7 +38,7 @@ serveStdio(() => {
       description:
         "Quote GPU rental offers against the GRI index. Read only: nothing is bought. Prices are micro-USD per GPU-hour.",
       inputSchema: z.object({
-        gpu: z.enum(["h100", "h200", "b200", "b300", "a100", "4090"]),
+        gpu: gpuClass,
         ceiling: z
           .string()
           .optional()
@@ -53,6 +60,43 @@ serveStdio(() => {
         },
       ],
     }),
+  );
+  if (!agent) return server;
+  server.registerTool(
+    "rent_gpu",
+    {
+      description:
+        "Rent a GPU now and pay for it in USDG from the agent wallet, within the owner's rules. This spends real money that cannot be taken back. On an error, call list_rentals before trying again.",
+      inputSchema: z.object({
+        gpu: gpuClass,
+        hours: z.number().int().min(1).max(24),
+        sshKey: z
+          .string()
+          .describe("Public SSH key allowed on the machine, the .pub line"),
+      }),
+      annotations: { destructiveHint: true },
+    },
+    async (wanted) => answer(agent.rent(wanted)),
+  );
+  server.registerTool(
+    "list_rentals",
+    {
+      description:
+        "Running rentals with SSH access, receipts, the owner's rules and what is left of the budget.",
+      inputSchema: z.object({}),
+      annotations: { readOnlyHint: true },
+    },
+    async () => answer(agent.status()),
+  );
+  server.registerTool(
+    "stop_rental",
+    {
+      description:
+        "Stop a running rental. Time already paid for is not refunded to the wallet.",
+      inputSchema: z.object({ jobId: z.number().int().positive() }),
+      annotations: { destructiveHint: true },
+    },
+    async ({ jobId }) => answer(agent.stop(jobId)),
   );
   return server;
 });
