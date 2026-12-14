@@ -549,7 +549,8 @@ export function CaratApp({ chain }: { chain: WalletChain }) {
               </li>
               <li>
                 Check the total, then sign twice in your wallet: once for the
-                rental and once for the 2% Carat fee. You need USDG, not ETH.
+                rental and once for the 2% Carat fee. You need USDG, not ETH. The
+                fee is on the amount you buy, not on the time you use.
               </li>
               <li>
                 The paid time counts from when the machine is ready: a few
@@ -1020,7 +1021,8 @@ export function CaratApp({ chain }: { chain: WalletChain }) {
               </dl>
               <p>
                 This is real money. Your wallet asks you to sign twice: the
-                rental, then the fee. The price holds for 100 seconds.
+                rental, then the fee. The price holds for 100 seconds. The fee is
+                on the whole amount, even if you stop early.
               </p>
               <button
                 type="button"
