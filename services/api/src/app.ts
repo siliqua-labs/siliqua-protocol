@@ -2,7 +2,11 @@ import rateLimit from "@fastify/rate-limit";
 import Fastify, { type FastifyInstance } from "fastify";
 import type { Pool } from "pg";
 import { type ReportBoardConfig, registerReportBoard } from "./board.ts";
-import { FAST_MAX_AGE_SECONDS, registerFastBoard } from "./fastBoard.ts";
+import {
+  FAST_MAX_AGE_SECONDS,
+  registerFastBoard,
+  SLOW_QUOTE_MAX_AGE_SECONDS,
+} from "./fastBoard.ts";
 import {
   DEFAULT_LIMIT,
   historyStore,
@@ -221,10 +225,20 @@ export async function buildApp(
       const clock = (options.now ?? Date.now)();
       let hit = quotes.get(gpuClass.id);
       if (!hit || clock - hit.at >= 30_000) {
+        const oldest = Math.max(
+          FAST_MAX_AGE_SECONDS,
+          ...Object.values(SLOW_QUOTE_MAX_AGE_SECONDS),
+        );
         const body = loadLatestQuotes(
           pool,
           gpuClass.id,
-          new Date(clock - FAST_MAX_AGE_SECONDS * 1000),
+          new Date(clock - oldest * 1000),
+        ).then((rows) =>
+          rows.filter((q) => {
+            const maxAge =
+              SLOW_QUOTE_MAX_AGE_SECONDS[q.sourceId] ?? FAST_MAX_AGE_SECONDS;
+            return clock - q.observedAt.getTime() <= maxAge * 1000;
+          }),
         );
         hit = { at: clock, body };
         quotes.set(gpuClass.id, hit);

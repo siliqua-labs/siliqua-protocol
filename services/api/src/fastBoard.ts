@@ -13,6 +13,10 @@ import { listGpuClasses } from "./store.ts";
 
 // A fast value older than this is not served as live, and a new one is not taken that late.
 export const FAST_MAX_AGE_SECONDS = 15 * 60;
+// Vast.ai is collected only every 30 minutes to stay under its quota, so its quote may be older.
+export const SLOW_QUOTE_MAX_AGE_SECONDS: Record<string, number> = {
+  vastai: 45 * 60,
+};
 const FUTURE_SKEW_SECONDS = 60;
 const MAX_FAST_PER_POST = 16;
 const DEFAULT_TOLERANCE_BPS = 100;

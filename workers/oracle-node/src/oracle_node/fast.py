@@ -27,6 +27,8 @@ log = logging.getLogger(__name__)
 # A value this far from the last one is held for one more observation before it is signed.
 MOVE_LIMIT_BPS = 200
 MAX_QUOTE_AGE_SECONDS = 15 * 60
+# Vast.ai is collected only every 30 minutes to stay under its quota. The api applies the same ages.
+SLOW_QUOTE_MAX_AGE_SECONDS = {"vastai": 45 * 60}
 
 
 def _within(value: int, reference: int, limit_bps: int) -> bool:
@@ -57,15 +59,21 @@ def build_fast_report(slug: str, body: Mapping, now: datetime, limit: MoveLimit)
     entries = [
         q
         for q in body["quotes"]
-        if (now - parse_hour(q["observedAt"])).total_seconds() <= MAX_QUOTE_AGE_SECONDS
+        if (now - parse_hour(q["observedAt"])).total_seconds()
+        <= SLOW_QUOTE_MAX_AGE_SECONDS.get(q["name"], MAX_QUOTE_AGE_SECONDS)
     ]
     if not entries:
         raise IndexNotReady(f"{slug}: no quote newer than {MAX_QUOTE_AGE_SECONDS // 60} minutes")
     result = gri({q["name"]: int(q["priceMicroUsd"]) for q in entries}, body["methodologyVersion"])
     if result.value is None:
         raise IndexNotReady(f"{slug}: {result.valid_sources} valid sources, fast value withheld")
-    # The value is as fresh as the oldest quote that went into it.
-    observed = min(parse_hour(q["observedAt"]) for q in entries if q["name"] in result.kept)
+    # The value is as fresh as the oldest quote that went into it. Slow sources are left out:
+    # their age would make the board refuse the value as stale.
+    observed = min(
+        parse_hour(q["observedAt"])
+        for q in entries
+        if q["name"] in result.kept and q["name"] not in SLOW_QUOTE_MAX_AGE_SECONDS
+    )
     if not limit.admit(result.value):
         raise IndexNotReady(f"{slug}: move to {result.value} held for one more observation")
     return FastReport(

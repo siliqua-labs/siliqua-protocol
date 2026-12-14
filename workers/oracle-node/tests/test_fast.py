@@ -65,6 +65,23 @@ def test_value_is_as_fresh_as_its_oldest_kept_quote():
     assert report.observed_at == int((NOW - timedelta(minutes=10)).timestamp())
 
 
+def with_vast(age_minutes):
+    data = body()
+    seen = (NOW - timedelta(minutes=age_minutes)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    data["quotes"].append({"name": "vastai", "priceMicroUsd": "3522000", "observedAt": seen})
+    return data
+
+
+def test_vast_quote_counts_past_fifteen_minutes_without_aging_the_value():
+    report = build_fast_report("h100", with_vast(40), NOW, MoveLimit())
+    assert report.sources == 6
+    assert report.observed_at == int((NOW - timedelta(seconds=120)).timestamp())
+
+
+def test_vast_quote_older_than_its_own_limit_is_ignored():
+    assert build_fast_report("h100", with_vast(46), NOW, MoveLimit()).sources == 5
+
+
 def test_move_limit_holds_a_jump_then_accepts_it_when_the_next_observation_agrees():
     limit = MoveLimit()
     assert limit.admit(4_000_000)
