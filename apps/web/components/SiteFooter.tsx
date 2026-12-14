@@ -13,7 +13,6 @@ const columns = [
       ["Markets", "/markets"],
       ["Portfolio", "/portfolio"],
       ["Carat", "/carat"],
-      ["Carat docs", "/carat/docs"],
     ],
   ],
   [
@@ -28,6 +27,7 @@ const columns = [
     "Resources",
     [
       ["Docs", "/docs"],
+      ["Carat docs", "/carat/docs"],
       ["Whitepaper", "/whitepaper"],
       ["FAQ", "/faq"],
     ],
