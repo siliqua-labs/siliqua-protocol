@@ -8,7 +8,7 @@ import { demoVendors } from "./demo.ts";
 import { type FeeChain, usdgChain } from "./fee.ts";
 import { parseAddress, parseContact, parseKind, parsePolicy } from "./input.ts";
 import { NotStarted, openJobs, Refused, type Vendor } from "./jobs.ts";
-import { openLive, parseSshKey } from "./live.ts";
+import { openLive, parseSshKey, texelPaused } from "./live.ts";
 import { startingRules } from "./policy.ts";
 import { toMicro } from "./quote.ts";
 import {
@@ -179,6 +179,7 @@ export function createApp(
       if (route === "GET /config")
         return send(200, {
           renting: live ? "live" : vendors.length > 0 ? "demo" : "off",
+          texelPaused: texelPaused(),
         });
 
       // Renting for real needs no sign-in: the payment signatures prove the wallet.

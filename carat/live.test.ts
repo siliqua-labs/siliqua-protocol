@@ -248,3 +248,18 @@ test("a price above the rules is never offered for signing", async () => {
   assert.equal(bad.status, 400);
   server.close();
 });
+
+test("Texel is refused before signing while it is paused", async () => {
+  const { server, call, prepare, sent } = await start();
+  process.env.TEXEL_PAUSED = "1";
+  try {
+    assert.equal((await call("/config")).data.texelPaused, true);
+    const refused = await prepare();
+    assert.equal(refused.status, 409);
+    assert.equal(refused.data.error, "Texel payments are paused");
+    assert.equal(sent.length, 0);
+  } finally {
+    delete process.env.TEXEL_PAUSED;
+    server.close();
+  }
+});

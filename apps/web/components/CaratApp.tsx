@@ -189,6 +189,7 @@ export function CaratApp({ chain }: { chain: WalletChain }) {
   const token = session && session.address === account ? session.token : "";
 
   const [renting, setRenting] = useState("off");
+  const [texelPaused, setTexelPaused] = useState(false);
   const [quote, setQuote] = useState<Quote>();
   const [gpu, setGpu] = useState("h100");
   const [policy, setPolicy] = useState(DEFAULTS);
@@ -239,8 +240,11 @@ export function CaratApp({ chain }: { chain: WalletChain }) {
   );
 
   useEffect(() => {
-    call<{ renting: string }>("/config", "").then(
-      (config) => setRenting(config.renting),
+    call<{ renting: string; texelPaused?: boolean }>("/config", "").then(
+      (config) => {
+        setRenting(config.renting);
+        setTexelPaused(config.texelPaused ?? false);
+      },
       (error: unknown) => toast(errorText(error)),
     );
   }, [toast]);
@@ -445,6 +449,8 @@ export function CaratApp({ chain }: { chain: WalletChain }) {
 
   // Why an offer the rules allow still cannot be rented.
   const blocked = (offer: Offer) => {
+    if (texelPaused && offer.vendor === "texel")
+      return "Texel payments are paused";
     if (offer.maxMinutes !== undefined)
       return `Cannot rent: available for ${offer.maxMinutes} min at most`;
     if (renting !== "off" && offer.allowed && live && !sshKey.trim())
@@ -549,7 +555,8 @@ export function CaratApp({ chain }: { chain: WalletChain }) {
               </li>
               <li>
                 Check the total, then sign twice in your wallet: once for the
-                rental and once for the 2% Carat fee. You need USDG, not ETH.
+                rental and once for the 2% Carat fee. You need USDG, not ETH. The
+                fee is on the amount you buy, not on the time you use.
               </li>
               <li>
                 The paid time counts from when the machine is ready: a few
@@ -1020,7 +1027,8 @@ export function CaratApp({ chain }: { chain: WalletChain }) {
               </dl>
               <p>
                 This is real money. Your wallet asks you to sign twice: the
-                rental, then the fee. The price holds for 100 seconds.
+                rental, then the fee. The price holds for 100 seconds. The fee is
+                on the whole amount, even if you stop early.
               </p>
               <button
                 type="button"

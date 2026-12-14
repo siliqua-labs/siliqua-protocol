@@ -80,6 +80,9 @@ const sellers = (send: typeof fetch): Seller[] => [
   },
 ];
 
+// Switched by hand: Texel publishes no status, and a price is still quoted during a pause.
+export const texelPaused = () => process.env.TEXEL_PAUSED === "1";
+
 export function openLive(
   store: Store,
   jobs: ReturnType<typeof openJobs>,
@@ -150,6 +153,9 @@ export function openLive(
       const policy = (await store.policy(accountId)) ?? startingRules(ceiling);
       const seller = sellerOf(vendorName);
       const { name } = seller.vendor;
+      // Refused before anything is signed. Set while Texel itself turns x402 payments down.
+      if (name === "texel" && texelPaused())
+        throw new Refused("Texel payments are paused");
       if (hours > seller.maxHours)
         throw new BadRequest(
           `${name} rents at most ${seller.maxHours} hours at a time`,
