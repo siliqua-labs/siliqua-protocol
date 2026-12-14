@@ -43,7 +43,22 @@ def test_every_table_has_rls_and_no_policy(conn):
     ).fetchall()
     assert tables
     assert [name for name, rls in tables if not rls] == []
-    assert conn.execute("select count(*) from pg_policies").fetchone()[0] == 0
+    # Policies exist for Carat's own role only: nothing is open to public or to the API roles.
+    others = conn.execute(
+        "select schemaname, tablename from pg_policies"
+        " where schemaname <> 'carat' or roles <> '{carat_app}'"
+    ).fetchall()
+    assert others == []
+
+
+def test_every_carat_table_has_rls(conn):
+    tables = conn.execute(
+        "select c.relname, c.relrowsecurity from pg_class c"
+        " join pg_namespace n on n.oid = c.relnamespace"
+        " where n.nspname = 'carat' and c.relkind in ('r', 'p')"
+    ).fetchall()
+    assert tables
+    assert [name for name, rls in tables if not rls] == []
 
 
 def test_observation_lands_in_the_current_month_partition(conn):
