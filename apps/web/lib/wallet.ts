@@ -193,6 +193,42 @@ export async function walletClients(config: WalletChain) {
   };
 }
 
+/**
+ * Asks the wallet which account this site may use, without changing networks. An address the
+ * page remembers is not proof of permission: another wallet extension may be answering now.
+ */
+export async function authorize(): Promise<Address> {
+  const accounts = (await provider().request({
+    method: "eth_requestAccounts",
+  })) as string[];
+  const first = accounts[0];
+  if (!first) throw new UserError("The wallet returned no account.");
+  const account = getAddress(first);
+  setAccount(account);
+  return account;
+}
+
+/** Signs a text message. Nothing goes on chain, so the wallet may sit on any network. */
+export function signText(account: Address, message: string) {
+  return createWalletClient({ transport: custom(provider()) }).signMessage({
+    account,
+    message,
+  });
+}
+
+/** Signs EIP-712 data the server built. The wallet refuses it on another network than its own. */
+export async function signTyped(
+  config: WalletChain,
+  account: Address,
+  data: object,
+): Promise<string> {
+  await ensureChain(config);
+  return (await provider().request({
+    method: "eth_signTypedData_v4",
+    params: [account, JSON.stringify(data)],
+  })) as string;
+}
+
 export function explorerTx(config: WalletChain, hash: string): string {
   return `${config.explorerUrl}/tx/${hash}`;
 }

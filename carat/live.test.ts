@@ -1,0 +1,250 @@
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import { test } from "node:test";
+import { setImmediate } from "node:timers/promises";
+import { verifyMessage } from "viem";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
+import type { Fee } from "./fee.ts";
+import { createApp } from "./http.ts";
+import { quote } from "./quote.ts";
+import { testStore } from "./testing.ts";
+
+const SSH_KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5 me@laptop";
+const price = {
+  scheme: "exact",
+  network: "eip155:4663",
+  amount: "600000",
+  asset: "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+  payTo: "0x0F9Ca8534Fe3E2282d3E483861319381219445f0",
+  extra: { name: "Global Dollar", version: "1" },
+};
+const rules = {
+  budgetUsdg: "100",
+  perJobUsdg: "20",
+  ceiling: "1.2",
+  vendors: ["texel"],
+  gpus: ["4090"],
+};
+
+async function start() {
+  const sent: string[] = [];
+  const fees: Fee[] = [];
+  let status = "running";
+  const texel = (async (url: string, init: RequestInit = {}) => {
+    const headers = (init.headers ?? {}) as Record<string, string>;
+    if (url.endsWith("/instances")) {
+      if (!headers["payment-signature"])
+        return new Response("{}", {
+          status: 402,
+          headers: {
+            "payment-required": Buffer.from(
+              JSON.stringify({ resource: {}, accepts: [price] }),
+            ).toString("base64"),
+          },
+        });
+      sent.push(headers["payment-signature"]);
+      return Response.json({ id: "ins_secret" }, { status: 201 });
+    }
+    if (url.endsWith("/terminate")) status = "ended";
+    return Response.json({
+      status,
+      ssh: { user: "root", host: "ssh.texel.run", port: 2222 },
+      jupyter: "token",
+    });
+  }) as typeof fetch;
+
+  const gri = () => ({
+    valueMicroUsd: 600_000n,
+    status: "LIVE",
+    updatedAt: new Date(),
+  });
+  const server = createApp(
+    await testStore(),
+    async ({ gpu, hours }) => ({
+      gpu,
+      gri: gri(),
+      quoted: quote(
+        gri(),
+        [{ vendor: "texel", microUsdPerHour: 600_000n }],
+        12_000n,
+        hours,
+        new Date(),
+      ),
+      unavailable: [],
+    }),
+    verifyMessage,
+    [],
+    {
+      fees: {
+        isUsed: async () => false,
+        transfer: async (fee) => {
+          fees.push(fee);
+          return "0xhash";
+        },
+      },
+      send: texel,
+    },
+  );
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  let token = "";
+  const call = async (path: string, method = "GET", body?: object) => {
+    const headers: Record<string, string> = {};
+    if (body) headers["content-type"] = "application/json";
+    if (token) headers.authorization = `Bearer ${token}`;
+    const response = await fetch(base + path, {
+      method,
+      headers,
+      body: body && JSON.stringify(body),
+    });
+    // biome-ignore lint/suspicious/noExplicitAny: each route answers its own shape, asserted below.
+    return { status: response.status, data: await response.json() } as any;
+  };
+  const wallet = privateKeyToAccount(generatePrivateKey());
+  const challenge = await call("/auth/challenge", "POST", {
+    address: wallet.address,
+  });
+  const session = await call("/auth/session", "POST", {
+    nonce: challenge.data.nonce,
+    signature: await wallet.signMessage({ message: challenge.data.message }),
+    kind: "person",
+  });
+  token = session.data.token;
+  await call("/policy", "PUT", rules);
+  const sign = (data: unknown) => wallet.signTypedData(data as never);
+  const prepare = () =>
+    call("/jobs/prepare", "POST", {
+      vendor: "texel",
+      gpu: "4090",
+      hours: 1,
+      sshKey: SSH_KEY,
+    });
+  const forget = () => {
+    token = "";
+  };
+  const use = (next: string) => {
+    token = next;
+  };
+  const address = wallet.address;
+  return { server, call, sign, prepare, sent, fees, forget, use, address };
+}
+
+test("a connected wallet rents without signing in, and the payment signs it in", async () => {
+  const { server, call, sign, forget, use, address, sent } = await start();
+  forget();
+  const { data: asked } = await call("/jobs/prepare", "POST", {
+    address,
+    vendor: "texel",
+    gpu: "4090",
+    hours: 1,
+    sshKey: SSH_KEY,
+  });
+  assert.equal((await call("/jobs")).status, 401);
+  // Without saved rules the ceiling typed on the page applies.
+  const low = await call("/jobs/prepare", "POST", {
+    address: privateKeyToAccount(generatePrivateKey()).address,
+    vendor: "texel",
+    gpu: "4090",
+    hours: 1,
+    sshKey: SSH_KEY,
+    ceiling: "0.5",
+  });
+  assert.equal(low.status, 409);
+  const other = privateKeyToAccount(generatePrivateKey());
+  const stolen = await call("/jobs", "POST", {
+    id: asked.id,
+    paymentSignature: await other.signTypedData(asked.payment),
+    feeSignature: await other.signTypedData(asked.fee),
+  });
+  assert.equal(stolen.status, 400);
+  assert.equal(stolen.data.token, undefined);
+  assert.equal(sent.length, 0);
+
+  const { data: again } = await call("/jobs/prepare", "POST", {
+    address,
+    vendor: "texel",
+    gpu: "4090",
+    hours: 1,
+    sshKey: SSH_KEY,
+  });
+  const started = await call("/jobs", "POST", {
+    id: again.id,
+    paymentSignature: await sign(again.payment),
+    feeSignature: await sign(again.fee),
+  });
+  assert.equal(started.status, 200);
+  assert.equal(started.data.jobs[0].status, "running");
+  use(started.data.token);
+  assert.equal(
+    (await call(`/jobs/${started.data.jobs[0].id}/ssh`)).status,
+    200,
+  );
+  server.close();
+});
+
+test("two signatures rent a machine and the fee goes to the fee wallet", async () => {
+  const { server, call, sign, prepare, sent, fees } = await start();
+  const { data: asked } = await prepare();
+  assert.equal(asked.priceMicro, "600000");
+  assert.equal(asked.feeMicro, "12000");
+  assert.equal(sent.length, 0);
+
+  const body = {
+    id: asked.id,
+    paymentSignature: await sign(asked.payment),
+    feeSignature: await sign(asked.fee),
+  };
+  const started = await call("/jobs", "POST", body);
+  assert.equal(started.status, 200);
+  assert.equal(started.data.jobs[0].status, "running");
+  await setImmediate();
+  assert.deepEqual(
+    fees.map((f) => f.value),
+    ["12000"],
+  );
+  // The same price cannot be paid twice.
+  assert.equal((await call("/jobs", "POST", body)).status, 409);
+  assert.equal(sent.length, 1);
+
+  const id = started.data.jobs[0].id;
+  const access = await call(`/jobs/${id}/ssh`);
+  assert.deepEqual(access.data, {
+    ssh: { user: "root", host: "ssh.texel.run", port: 2222 },
+  });
+
+  await call(`/jobs/${id}/stop`, "POST");
+  const { data } = await call("/receipts");
+  assert.equal(data.receipts[0].paidMicro, "600000");
+  assert.equal(data.receipts[0].feeMicro, "12000");
+  server.close();
+});
+
+test("a signature from someone else rents nothing", async () => {
+  const { server, call, sign, prepare, sent, fees } = await start();
+  const { data: asked } = await prepare();
+  const other = privateKeyToAccount(generatePrivateKey());
+  const refused = await call("/jobs", "POST", {
+    id: asked.id,
+    paymentSignature: await sign(asked.payment),
+    feeSignature: await other.signTypedData(asked.fee),
+  });
+  assert.equal(refused.status, 400);
+  assert.equal(sent.length, 0);
+  assert.equal(fees.length, 0);
+  server.close();
+});
+
+test("a price above the rules is never offered for signing", async () => {
+  const { server, call, prepare } = await start();
+  await call("/policy", "PUT", { ...rules, perJobUsdg: "0.6" });
+  assert.equal((await prepare()).status, 409);
+  const bad = await call("/jobs/prepare", "POST", {
+    vendor: "texel",
+    gpu: "4090",
+    hours: 1,
+    sshKey: "-----BEGIN OPENSSH PRIVATE KEY-----",
+  });
+  assert.equal(bad.status, 400);
+  server.close();
+});
