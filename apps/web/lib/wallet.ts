@@ -216,6 +216,19 @@ export function signText(account: Address, message: string) {
   });
 }
 
+/** Signs EIP-712 data the server built. The wallet refuses it on another network than its own. */
+export async function signTyped(
+  config: WalletChain,
+  account: Address,
+  data: object,
+): Promise<string> {
+  await ensureChain(config);
+  return (await provider().request({
+    method: "eth_signTypedData_v4",
+    params: [account, JSON.stringify(data)],
+  })) as string;
+}
+
 export function explorerTx(config: WalletChain, hash: string): string {
   return `${config.explorerUrl}/tx/${hash}`;
 }

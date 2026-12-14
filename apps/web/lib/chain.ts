@@ -80,7 +80,7 @@ export function walletChain(): WalletChain {
   return verifiedChain(env);
 }
 
-function verifiedChain(chainEnv: ChainName): WalletChain {
+export function verifiedChain(chainEnv: ChainName): WalletChain {
   const chain = chains[chainEnv];
   for (const field of [
     chain.chainId,
