@@ -45,7 +45,10 @@ const Table = ({
     <tbody>
       {rows.map(([name, meaning]) => (
         <tr key={name}>
-          <th scope="row">{name}</th>
+          {/* Names and routes are typed as they are, so never upper-cased. */}
+          <th scope="row" style={{ textTransform: "none" }}>
+            {name}
+          </th>
           <td>{meaning}</td>
         </tr>
       ))}
@@ -122,7 +125,7 @@ export default function CaratDocsPage() {
           ["vendors", "texel, tensorgrid. Default both."],
         ]}
       />
-      <p>
+      <p style={{ marginTop: 16 }}>
         3. Send USDG on Robinhood Chain to the address from step 1. Renting needs
         no ETH.
       </p>
@@ -151,7 +154,7 @@ export default function CaratDocsPage() {
           ["stop_rental", "Stops a rental."],
         ]}
       />
-      <p>
+      <p style={{ marginTop: 16 }}>
         The agent takes the cheapest offer your rules allow. If that vendor
         cannot quote it, the next one is tried, but only before anything is
         signed. It has no tool to change your rules.
@@ -252,8 +255,8 @@ export default function CaratDocsPage() {
           ["GET /receipts", "What was paid, against GRI."],
         ]}
       />
-      <p>
-        Signed-in requests send <code>Authorization: Bearer &lt;token&gt;</code>.
+      <p style={{ marginTop: 16 }}>
+        Signed-in requests send <code>Authorization: Bearer &lt;token&gt;</code>.{" "}
         <code>payment</code> and <code>fee</code> are EIP-712 typed data: sign
         each with <code>eth_signTypedData_v4</code>. Before signing, check that
         the chain is 4663, the contract is USDG{" "}
@@ -271,7 +274,7 @@ export default function CaratDocsPage() {
           ["Carat fee", "0x02C68B0CC09E9Faf08B436C7f2a0F91EFeaBb35E"],
         ]}
       />
-      <p>
+      <p style={{ marginTop: 16 }}>
         If <code>POST /jobs</code> fails with &quot;the vendor did not start
         it&quot;, nothing is running. After any other error, or no answer, read{" "}
         <code>GET /jobs</code> before trying again: a job with status{" "}
