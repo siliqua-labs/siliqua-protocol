@@ -72,6 +72,9 @@ type Receipt = {
   griMicro: string;
   vsGriBps: string;
   stopReason: string;
+  // What the vendor billed; null until it says.
+  vendorSeconds: number | null;
+  vendorMicro: string | null;
 };
 // The two things a real rental asks the wallet to sign, built by the server.
 type Order = {
@@ -549,10 +552,26 @@ export function CaratApp({ chain }: { chain: WalletChain }) {
               </li>
             </ol>
             <p>
-              To take credit back, use Billing on the vendor's site. Texel
-              refunds from 1 USDG. TensorGrid reviews a withdrawal, usually
-              within 24 hours. The Carat fee is not returned. TensorGrid rents
-              at most 2 hours.
+              To take credit back, use Billing on the vendor's site, signed in
+              with the same wallet:{" "}
+              <a
+                href="https://texel.run/billing"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Texel Billing ↗
+              </a>{" "}
+              or{" "}
+              <a
+                href="https://tensorgrid.run"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                TensorGrid ↗
+              </a>
+              . Texel refunds from 1 USDG. TensorGrid reviews a withdrawal,
+              usually within 24 hours. The Carat fee is not returned. TensorGrid
+              rents at most 2 hours.
             </p>
           </section>
         )}
@@ -913,6 +932,7 @@ export function CaratApp({ chain }: { chain: WalletChain }) {
                     <th>GRI USD/h</th>
                     <th>vs GRI</th>
                     <th>Ended</th>
+                    <th>Vendor billed</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -934,6 +954,11 @@ export function CaratApp({ chain }: { chain: WalletChain }) {
                       <td>{usd(r.griMicro)}</td>
                       <td>{(Number(r.vsGriBps) / 100).toFixed(1)}%</td>
                       <td>{r.stopReason}</td>
+                      <td>
+                        {r.vendorSeconds === null || r.vendorMicro === null
+                          ? "not reported"
+                          : `${(r.vendorSeconds / 60).toFixed(1)} min, ${usd(r.vendorMicro)} USDG`}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
