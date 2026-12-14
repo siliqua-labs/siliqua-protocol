@@ -20,6 +20,35 @@ const SECTIONS = [
   ["api", "HTTP API"],
 ] as const;
 
+const LOGIN = `import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
+
+const api = "https://siliqua.tech/carat-api";
+const account = privateKeyToAccount(
+  process.env.CARAT_AGENT_KEY ?? generatePrivateKey(),
+);
+
+const call = async (path, body, token) => {
+  const headers = { "content-type": "application/json" };
+  if (token) headers.authorization = \`Bearer \${token}\`;
+  const response = await fetch(api + path, {
+    method: body ? "POST" : "GET",
+    headers,
+    body: body && JSON.stringify(body),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error);
+  return data;
+};
+
+const { address } = account;
+const { nonce, message } = await call("/auth/challenge", { address });
+const signature = await account.signMessage({ message });
+const session = { nonce, signature, kind: "agent" };
+const { token } = await call("/auth/session", session);
+
+// { policy: null } for a new wallet
+console.log(await call("/policy", undefined, token));`;
+
 const Code = ({ children }: { children: string }) => (
   <pre className={ui.code}>
     <code>{children}</code>
@@ -260,6 +289,16 @@ export default function CaratDocsPage() {
       <p>
         Signed-in requests send <code>Authorization: Bearer &lt;token&gt;</code>.
       </p>
+
+      <details style={{ marginTop: 16 }}>
+        <summary style={{ cursor: "pointer" }}>Sign-in example (JavaScript)</summary>
+        <p style={{ margin: "12px 0" }}>
+          Save as <code>login.mjs</code>, run <code>npm install viem</code>, then{" "}
+          <code>node login.mjs</code>. It only signs in: no money moves. Without{" "}
+          <code>CARAT_AGENT_KEY</code> it uses a new empty wallet.
+        </p>
+        <Code>{LOGIN}</Code>
+      </details>
 
       <h4 style={{ marginTop: 32 }}>Check before you sign</h4>
       <p>
