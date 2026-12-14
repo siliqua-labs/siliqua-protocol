@@ -1,12 +1,13 @@
 // An agent that rents with its own wallet, on the user's computer. The key never leaves it, so the
 // most an agent can ever spend is what the user sent to that wallet. The rules (budget, per job,
 // vendors, GPUs, ceiling) are enforced by the Carat server, not by the chain.
-// Usage: node agent.ts new
-//        node --env-file=agent.env agent.ts address
-//        node --env-file=agent.env agent.ts rules <budget> <per job> [ceiling] [gpus] [vendors]
-//        node --env-file=agent.env agent.ts status|stop-all|resume
-//        node --env-file=agent.env agent.ts withdraw <address>
-import { writeFileSync } from "node:fs";
+// Usage: node agent.ts new|address|status|stop-all|resume
+//        node agent.ts rules <budget> <per job> [ceiling] [gpus] [vendors]
+//        node agent.ts withdraw <address>
+// The key is read from CARAT_AGENT_KEY, or else from the file that "new" wrote.
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import {
   type Address,
   createPublicClient,
@@ -285,26 +286,31 @@ function withdrawOnChain(key: Hex, to: string) {
   );
 }
 
+// In the home folder, so a package run with npx finds it from any directory.
+const keyFile = () => join(homedir(), ".carat", "agent.env");
+
 export const agentFromEnv = () => {
+  if (!process.env.CARAT_AGENT_KEY && existsSync(keyFile()))
+    process.loadEnvFile(keyFile());
   const key = process.env.CARAT_AGENT_KEY;
   return key ? openAgent(key, process.env.CARAT_API) : undefined;
 };
 
-if (import.meta.main) {
-  const [command, ...args] = process.argv.slice(2);
+export async function runCli([command, ...args]: string[]) {
   if (command === "new") {
     const key = generatePrivateKey();
+    mkdirSync(join(homedir(), ".carat"), { recursive: true, mode: 0o700 });
     // Fails if the file exists, so a funded key is never overwritten. The key is not printed.
-    writeFileSync("agent.env", `CARAT_AGENT_KEY=${key}\n`, {
+    writeFileSync(keyFile(), `CARAT_AGENT_KEY=${key}\n`, {
       flag: "wx",
       mode: 0o600,
     });
     console.log(
-      `agent wallet ${privateKeyToAccount(key).address}\nkey saved in agent.env: keep it private and back it up`,
+      `agent wallet ${privateKeyToAccount(key).address}\nkey saved in ${keyFile()}: keep it private and back it up`,
     );
   } else {
     const agent = agentFromEnv();
-    if (!agent) throw new Error("run with --env-file=agent.env");
+    if (!agent) throw new Error('no agent wallet yet: run "new" first');
     const [budget, perJob, ceiling, gpus, vendors] = args;
     const run = {
       address: async () => agent.address,
@@ -333,3 +339,5 @@ if (import.meta.main) {
     console.log(JSON.stringify(await run(), null, 2));
   }
 }
+
+if (import.meta.main) await runCli(process.argv.slice(2));
