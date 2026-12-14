@@ -1,5 +1,5 @@
-// The page is apps/web /carat, which proxies here. Local only: binds to 127.0.0.1.
-// Rate limits are in memory, reset on restart, and behind the proxy all visitors share one.
+// The page is apps/web /carat, which proxies here.
+// Rate limits are in memory and reset on restart.
 import { createServer, type IncomingMessage } from "node:http";
 import { createPublicClient, createWalletClient, type Hex, http } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
@@ -33,6 +33,20 @@ function rateLimit(perMinute: number) {
     seen.set(address, count);
     return count <= perMinute;
   };
+}
+
+// The socket is the proxy's when deployed. Cloudflare sits before Vercel, Railway after it.
+// shortcut: a caller who skips Vercel can forge the first header; require a proxy secret if abused.
+function visitor(request: IncomingMessage): string {
+  for (const name of [
+    "cf-connecting-ip",
+    "x-vercel-forwarded-for",
+    "x-real-ip",
+  ]) {
+    const value = request.headers[name];
+    if (typeof value === "string") return value;
+  }
+  return request.socket.remoteAddress ?? "";
 }
 
 async function readJson(
@@ -80,7 +94,7 @@ export function createApp(
         .end(typeof body === "string" ? body : JSON.stringify(body));
     const url = new URL(request.url ?? "/", "http://localhost");
     const route = `${request.method} ${url.pathname}`;
-    const address = request.socket.remoteAddress ?? "";
+    const address = visitor(request);
     try {
       if (!anyRequest(address))
         return send(429, { error: "too many requests, wait a minute" });
@@ -329,6 +343,9 @@ if (import.meta.main) {
   const variable = demo ? "CARAT_DEMO_DATABASE_URL" : "CARAT_DATABASE_URL";
   const url = process.env[variable];
   if (!url) throw new Error(`${variable} is not set`);
+  // Railway injects PORT and needs every interface; a local run stays on the loopback.
+  const port = Number(process.env.PORT ?? 8787);
+  const host = process.env.PORT ? "0.0.0.0" : "127.0.0.1";
   const store = openStore(url);
   // A wrong address or a missing schema stops the server here, not at the first visitor.
   await store.idOf("");
@@ -338,9 +355,9 @@ if (import.meta.main) {
     verifyOnChain,
     demo ? demoVendors : [],
     real ? { fees: feeChain() } : undefined,
-  ).listen(8787, "127.0.0.1", () =>
+  ).listen(port, host, () =>
     console.error(
-      `listening on http://127.0.0.1:8787${demo ? " (demo rentals)" : ""}${real ? " (REAL rentals)" : ""}`,
+      `listening on ${host}:${port}${demo ? " (demo rentals)" : ""}${real ? " (REAL rentals)" : ""}`,
     ),
   );
 }

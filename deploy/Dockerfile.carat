@@ -1,0 +1,14 @@
+# The Carat service. It has its own npm lockfile and is not part of the pnpm workspace.
+# Build context is the repository root. Set RAILWAY_DOCKERFILE_PATH=deploy/Dockerfile.carat.
+FROM node:24-slim
+
+ENV NODE_ENV=production
+WORKDIR /app
+
+COPY carat/package.json carat/package-lock.json ./
+RUN npm ci --omit=dev
+
+COPY carat/*.ts ./
+
+USER node
+CMD ["node", "http.ts"]

@@ -276,3 +276,18 @@ test("the MCP server lists the quote tool", async () => {
   );
   child.kill();
 });
+
+test("each visitor behind the proxy has their own rate limit", async () => {
+  const { server } = await start();
+  const { port } = server.address() as { port: number };
+  const ask = async (visitor: string) =>
+    (
+      await fetch(`http://127.0.0.1:${port}/config`, {
+        headers: { "x-vercel-forwarded-for": visitor },
+      })
+    ).status;
+  for (let i = 0; i < 60; i++) await ask("198.51.100.1");
+  assert.equal(await ask("198.51.100.1"), 429);
+  assert.equal(await ask("198.51.100.2"), 200);
+  server.close();
+});
