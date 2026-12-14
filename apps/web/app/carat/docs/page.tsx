@@ -35,7 +35,8 @@ const Table = ({
   head: [string, string];
   rows: [string, string][];
 }) => (
-  <DataTable caption={caption}>
+  <div style={{ margin: "24px 0" }}>
+    <DataTable caption={caption}>
     <thead>
       <tr>
         <th scope="col">{head[0]}</th>
@@ -49,11 +50,12 @@ const Table = ({
           <th scope="row" style={{ textTransform: "none" }}>
             {name}
           </th>
-          <td>{meaning}</td>
+          <td className={ui.identifier}>{meaning}</td>
         </tr>
       ))}
     </tbody>
-  </DataTable>
+    </DataTable>
+  </div>
 );
 
 export default function CaratDocsPage() {
@@ -255,16 +257,30 @@ export default function CaratDocsPage() {
           ["GET /receipts", "What was paid, against GRI."],
         ]}
       />
-      <p style={{ marginTop: 16 }}>
-        Signed-in requests send <code>Authorization: Bearer &lt;token&gt;</code>.{" "}
-        <code>payment</code> and <code>fee</code> are EIP-712 typed data: sign
-        each with <code>eth_signTypedData_v4</code>. Before signing, check that
-        the chain is 4663, the contract is USDG{" "}
-        <code>0x5fc5360d0400a0fd4f2af552add042d716f1d168</code>, the type is{" "}
-        <code>TransferWithAuthorization</code>, the sender is your wallet, the
-        amount is one you accept, the fee is at most 2% of the payment, and the
-        receiver is one of these:
+      <p>
+        Signed-in requests send <code>Authorization: Bearer &lt;token&gt;</code>.
       </p>
+
+      <h4 style={{ marginTop: 32 }}>Check before you sign</h4>
+      <p>
+        <code>payment</code> and <code>fee</code> are EIP-712 typed data, signed
+        with <code>eth_signTypedData_v4</code>. Check both:
+      </p>
+      <ul className={ui.list} style={{ marginTop: 12 }}>
+        <li>The chain is 4663.</li>
+        <li>
+          The contract is USDG,{" "}
+          <code>0x5fc5360d0400a0fd4f2af552add042d716f1d168</code>.
+        </li>
+        <li>
+          The type is <code>TransferWithAuthorization</code>.
+        </li>
+        <li>The sender is your wallet.</li>
+        <li>
+          The amount is one you accept, and the fee is at most 2% of the payment.
+        </li>
+        <li>The receiver is in the table below.</li>
+      </ul>
       <Table
         caption="Receivers"
         head={["Payee", "Address"]}
