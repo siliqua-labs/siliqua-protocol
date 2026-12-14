@@ -154,11 +154,14 @@ export async function texelOrder(order: TexelOrder, send = fetch) {
         },
       });
       const { status } = response;
+      // Texel's own words, or the reason for a refusal is lost.
+      const why = response.ok ? "" : (await response.text()).slice(0, 300);
       // 503 is documented as "GPU not free, no money moves". A 4xx rejected the payment. A
       // timeout or another 5xx may have left a machine running.
       if (status === 503 || (status >= 400 && status < 500 && status !== 408))
-        throw new NotStarted(`texel refused the rental (${status})`);
-      if (!response.ok) throw new Error(`texel rent answered ${status}`);
+        throw new NotStarted(`texel refused the rental (${status}): ${why}`);
+      if (!response.ok)
+        throw new Error(`texel rent answered ${status}: ${why}`);
       const { id } = (await response.json()) as { id?: unknown };
       if (typeof id !== "string") throw new Error("texel gave no instance id");
       return { instanceId: id };
