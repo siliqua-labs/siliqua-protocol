@@ -15,7 +15,7 @@ const MAX_GRI_AGE_MS = 3 * 60 * 60 * 1000;
 
 // Launch price of one Texel credit (1 USD at listed rates), from texel.run/docs on 13 Dec 2026.
 // The API does not return it; recheck when the launch discount ends.
-const TEXEL_CREDIT_MICRO_USDG = 700_000n;
+export const TEXEL_CREDIT_MICRO_USDG = 700_000n;
 
 export const TEXEL_ID: Record<GpuClass, string> = {
   h100: "h100-sxm",

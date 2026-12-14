@@ -28,7 +28,14 @@ export type Vendor = {
   // When the machine started running, in milliseconds, or null while it boots. Given by a vendor
   // that bills from then but leaves the stopping to Carat.
   readyAt?(instanceId: string): Promise<number | null>;
+  // What the vendor says it billed for an ended rental, or null while it is still counting.
+  bill?(instanceId: string): Promise<Bill | null>;
 };
+
+export type Bill = { seconds: number; micro: bigint };
+
+// Vendors keep an ended rental readable for about a day.
+const BILL_WAIT_MS = 24 * 3600_000;
 
 export type Job = {
   id: number;
@@ -47,6 +54,8 @@ export type Job = {
   paidMicro: bigint | null;
   feeMicro: bigint | null;
   stopReason: string | null;
+  vendorSeconds: number | null;
+  vendorMicro: bigint | null;
 };
 
 // A jobs table row: amounts are stored as text.
@@ -66,6 +75,8 @@ type Row = {
   paid_micro: string | null;
   fee_micro: string | null;
   stop_reason: string | null;
+  vendor_seconds: number | null;
+  vendor_micro: string | null;
 };
 
 export const feeOn = (micro: bigint) => (micro * FEE_BPS + 5_000n) / 10_000n;
@@ -83,6 +94,12 @@ export function openJobs(store: Store) {
       started_at INTEGER NOT NULL, seconds INTEGER, paid_micro TEXT, fee_micro TEXT, stop_reason TEXT);
     CREATE TABLE IF NOT EXISTS stopped_accounts (account_id INTEGER PRIMARY KEY);
   `);
+  // Added after the first local databases were made.
+  const columns = db.prepare("PRAGMA table_info(jobs)").all();
+  if (!columns.some((c) => c.name === "vendor_seconds"))
+    db.exec(
+      "ALTER TABLE jobs ADD COLUMN vendor_seconds INTEGER; ALTER TABLE jobs ADD COLUMN vendor_micro TEXT;",
+    );
 
   const read = (value: unknown): Job => {
     const row = value as Row;
@@ -102,6 +119,9 @@ export function openJobs(store: Store) {
       paidMicro: row.paid_micro === null ? null : BigInt(row.paid_micro),
       feeMicro: row.fee_micro === null ? null : BigInt(row.fee_micro),
       stopReason: row.stop_reason,
+      vendorSeconds: row.vendor_seconds,
+      vendorMicro:
+        row.vendor_micro === null ? null : BigInt(row.vendor_micro),
     };
   };
 
@@ -124,6 +144,20 @@ export function openJobs(store: Store) {
       .prepare("SELECT 1 FROM stopped_accounts WHERE account_id = ?")
       .get(accountId) !== undefined;
 
+  // The receipt can wait: a bill that cannot be read never undoes a stop.
+  async function readBill(job: Job, vendor: Vendor): Promise<void> {
+    if (!vendor.bill) return;
+    try {
+      const bill = await vendor.bill(job.instanceId as string);
+      if (!bill) return;
+      db.prepare(
+        "UPDATE jobs SET vendor_seconds = ?, vendor_micro = ? WHERE id = ?",
+      ).run(bill.seconds, String(bill.micro), job.id);
+    } catch (error) {
+      console.error(`job ${job.id}: vendor bill not read, will retry`, error);
+    }
+  }
+
   async function stop(
     job: Job,
     vendor: Vendor,
@@ -141,6 +175,7 @@ export function openJobs(store: Store) {
     db.prepare(
       "UPDATE jobs SET status = 'done', seconds = ?, paid_micro = ?, fee_micro = COALESCE(fee_micro, ?), stop_reason = ? WHERE id = ?",
     ).run(seconds, String(paid), String(fee), reason, job.id);
+    await readBill(job, vendor);
   }
 
   // Refuses what the account's rules do not allow. Returns the offer and what it would reserve.
@@ -271,6 +306,15 @@ export function openJobs(store: Store) {
     // Call at least every STOP_MARGIN_S seconds. A stop that fails is retried on the next tick.
     async tick(vendors: Vendor[], now = Date.now()): Promise<void> {
       for (const job of db
+        .prepare(
+          "SELECT * FROM jobs WHERE status = 'done' AND vendor_seconds IS NULL AND started_at > ?",
+        )
+        .all(now - BILL_WAIT_MS)
+        .map(read)) {
+        const vendor = vendors.find((v) => v.name === job.vendor);
+        if (vendor) await readBill(job, vendor);
+      }
+      for (const job of db
         .prepare("SELECT * FROM jobs WHERE status = 'running'")
         .all()
         .map(read)) {
@@ -337,6 +381,8 @@ export function openJobs(store: Store) {
           // Price paid against GRI at the start of the job, in basis points above (+) or below (-).
           vsGriBps: ((job.priceMicro - job.griMicro) * 10_000n) / job.griMicro,
           stopReason: job.stopReason as string,
+          vendorSeconds: job.vendorSeconds,
+          vendorMicro: job.vendorMicro,
         })),
   };
 }

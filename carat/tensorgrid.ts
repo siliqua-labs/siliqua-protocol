@@ -6,7 +6,7 @@
 // machine: never show them to anyone.
 // shortcut: a machine that never boots is refunded by TensorGrid after Carat has taken its fee.
 import { NotStarted, type Vendor } from "./jobs.ts";
-import { isGpuClass, tensorgridMatches } from "./quote.ts";
+import { isGpuClass, tensorgridMatches, toMicro } from "./quote.ts";
 import {
   checkPrice,
   type Price,
@@ -164,9 +164,28 @@ async function readRental(send: typeof fetch, instanceId: string) {
   const response = await rentalRequest(send, instanceId);
   if (!response.ok) throw new Error(`tensorgrid answered ${response.status}`);
   const { rental } = (await response.json()) as {
-    rental: { terminated_at?: string | null; ssh?: unknown };
+    rental: {
+      terminated_at?: string | null;
+      ssh?: unknown;
+      meter?: {
+        seconds?: unknown;
+        settled?: unknown;
+        charged_usdc?: unknown;
+      } | null;
+    };
   };
   return rental;
+}
+
+export async function tensorgridBill(instanceId: string, send = fetch) {
+  const { meter } = await readRental(send, instanceId);
+  if (!meter?.settled) return null;
+  if (!Number.isInteger(meter.seconds))
+    throw new Error("tensorgrid gave an unreadable bill");
+  return {
+    seconds: meter.seconds as number,
+    micro: toMicro(meter.charged_usdc),
+  };
 }
 
 export async function tensorgridSsh(instanceId: string, send = fetch) {

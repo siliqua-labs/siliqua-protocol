@@ -5,7 +5,7 @@
 // The instance id works as the key to the machine: never show it to anyone but its renter.
 import { randomBytes } from "node:crypto";
 import { NotStarted, type Vendor } from "./jobs.ts";
-import { isGpuClass, TEXEL_ID } from "./quote.ts";
+import { isGpuClass, TEXEL_ID, TEXEL_CREDIT_MICRO_USDG } from "./quote.ts";
 
 const BASE_URL = "https://texel.run/api/v1";
 
@@ -203,6 +203,26 @@ export async function texelReadyAt(instanceId: string, send = fetch) {
   const at = typeof runningAt === "string" ? Date.parse(runningAt) : Number.NaN;
   if (Number.isNaN(at)) throw new Error("texel gave an unreadable start time");
   return at;
+}
+
+// What Texel took from the wallet's credits, at the launch price of a credit.
+export async function texelBill(instanceId: string, send = fetch) {
+  const response = await call(send, instancePath(instanceId));
+  if (!response.ok) throw new Error(`texel answered ${response.status}`);
+  const { status, paidSeconds, creditsMicros } = (await response.json()) as {
+    status?: unknown;
+    paidSeconds?: unknown;
+    creditsMicros?: unknown;
+  };
+  if (status !== "ended") return null;
+  if (!Number.isInteger(paidSeconds) || !Number.isInteger(creditsMicros))
+    throw new Error("texel gave an unreadable bill");
+  return {
+    seconds: paidSeconds as number,
+    micro:
+      (BigInt(creditsMicros as number) * TEXEL_CREDIT_MICRO_USDG + 500_000n) /
+      1_000_000n,
+  };
 }
 
 // How to reach a running machine, or null while it is not ready. The answer also holds the

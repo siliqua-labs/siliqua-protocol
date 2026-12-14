@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { NotStarted, openJobs, Refused, type Vendor } from "./jobs.ts";
+import { startingRules } from "./policy.ts";
 import { quote } from "./quote.ts";
 import { openStore, type Policy } from "./store.ts";
 
@@ -225,4 +226,29 @@ test("the paid time is counted from when the machine runs, with a hard limit", a
   assert.equal(stops, 1);
   await jobs.tick([vendor], 1_500_000);
   assert.equal(stops, 2);
+});
+
+test("the receipt takes the vendor's bill, read again if it was not ready", async () => {
+  const store = openStore(":memory:");
+  const jobs = openJobs(store);
+  const address = "0x000000000000000000000000000000000000dEaD";
+  const id = store.account(address, "person");
+  store.savePolicy(id, startingRules());
+  let ready = false;
+  const vendor = {
+    name: "texel" as const,
+    start: async () => ({ instanceId: "i" }),
+    stop: async () => {},
+    bill: async () => (ready ? { seconds: 90, micro: 1_234n } : null),
+  };
+  const gri = { valueMicroUsd: 600_000n, status: "LIVE", updatedAt: new Date() };
+  const offers = [{ vendor: "texel" as const, microUsdPerHour: 600_000n }];
+  const quoted = quote(gri, offers, 12_000n, 1n, new Date());
+  const job = await jobs.start(id, "4090", 1n, quoted, 600_000n, vendor);
+  await jobs.stopJob(id, job.id, [vendor]);
+  assert.equal(jobs.receipts(id)[0]?.vendorSeconds, null);
+  ready = true;
+  await jobs.tick([vendor]);
+  assert.equal(jobs.receipts(id)[0]?.vendorSeconds, 90);
+  assert.equal(jobs.receipts(id)[0]?.vendorMicro, 1_234n);
 });

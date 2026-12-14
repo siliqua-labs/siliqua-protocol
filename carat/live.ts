@@ -9,12 +9,14 @@ import { quote, toMicro } from "./quote.ts";
 import type { fetchQuote } from "./service.ts";
 import type { Policy, Store } from "./store.ts";
 import {
+  tensorgridBill,
   tensorgridOrder,
   tensorgridSsh,
   tensorgridVendor,
 } from "./tensorgrid.ts";
 import {
   type Ssh,
+  texelBill,
   texelOrder,
   texelReadyAt,
   texelSsh,
@@ -59,13 +61,18 @@ const sellers = (send: typeof fetch): Seller[] => [
       start: signedOnly,
       stop: (instanceId) => texelStop(instanceId, send),
       readyAt: (instanceId) => texelReadyAt(instanceId, send),
+      bill: (instanceId) => texelBill(instanceId, send),
     },
     maxHours: 24n,
     order: (order) => texelOrder(order, send),
     ssh: (instanceId) => texelSsh(instanceId, send),
   },
   {
-    vendor: { ...tensorgridVendor(send), start: signedOnly },
+    vendor: {
+      ...tensorgridVendor(send),
+      start: signedOnly,
+      bill: (instanceId) => tensorgridBill(instanceId, send),
+    },
     // TensorGrid allows two hours a rental.
     maxHours: 2n,
     order: (order) => tensorgridOrder(order, send),
