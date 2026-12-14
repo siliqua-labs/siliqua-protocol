@@ -156,6 +156,8 @@ export function openAgent(key: string, api = DEFAULT_API, send = fetch) {
         paymentSignature,
         feeSignature,
       }).catch((error: Error) => {
+        // The server says this only when nothing can be running.
+        if (error.message.includes("the vendor did not start it")) throw error;
         throw new Error(
           `${error.message}. The rental may still have started: check the rentals before trying again`,
         );

@@ -132,7 +132,11 @@ async function start() {
   const breakPayments = () => {
     payStatus = 500;
   };
+  const refusePayments = () => {
+    payStatus = 402;
+  };
   return {
+    refusePayments,
     server,
     base,
     call,
@@ -299,6 +303,20 @@ test("an agent does not pay again while an earlier start is unclear", async () =
   await assert.rejects(agent.rent(wanted), /may still have started/);
   await assert.rejects(agent.rent(wanted), /may be running/);
   assert.equal(sent.length, 1);
+  server.close();
+});
+
+test("a clear refusal is reported as it is, without a warning to check", async () => {
+  const { server, base, refusePayments } = await start();
+  const agent = openAgent(generatePrivateKey(), base);
+  await agent.saveRules(rules);
+  refusePayments();
+  await assert.rejects(
+    agent.rent({ gpu: "4090", hours: 1, sshKey: SSH_KEY }),
+    (error: Error) =>
+      /did not start it/.test(error.message) &&
+      !/may still have started/.test(error.message),
+  );
   server.close();
 });
 
