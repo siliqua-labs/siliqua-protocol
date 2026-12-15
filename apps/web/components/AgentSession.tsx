@@ -59,31 +59,42 @@ async function ask<T>(path: string, body?: object): Promise<T> {
   return data as T;
 }
 
+// Gas comes out of the account, so a server may not name a fee that drains it.
+const MOST_GAS_WEI = 500_000_000_000_000n;
+
+// The most the account can be charged for an operation; it must hold this before anything runs.
+function gasCost({ data }: Prepared): bigint {
+  const big = (name: string) => BigInt(data[name] ?? 0);
+  return (
+    (big("callGasLimit") +
+      big("verificationGasLimit") +
+      big("preVerificationGas")) *
+    big("maxFeePerGas")
+  );
+}
+
 // The wallet shows only a hash when it withdraws, so the hash is computed here and the operation
-// must be exactly one transfer of USDG back to the owner. The server's word is not taken.
+// must be exactly the one call asked for. The server's word is not taken.
 function withdrawalHash(
   prepared: Prepared,
-  { account, owner, usdg }: Balances,
+  account: Address,
+  [target, value, data]: readonly [Address, bigint, Hex],
   chainId: number,
 ): Hex {
-  const transfer = encodeFunctionData({
-    abi: TOKEN,
-    functionName: "transfer",
-    args: [owner, usdg],
-  });
   const callData = encodeFunctionData({
     abi: parseAbi([
       "function execute(address target, uint256 value, bytes data)",
     ]),
     functionName: "execute",
-    args: [USDG, 0n, transfer],
+    args: [target, value, data],
   });
   const d = prepared.data;
   const big = (name: string) => BigInt(d[name] ?? 0);
   if (
     d.sender?.toLowerCase() !== account.toLowerCase() ||
     d.callData?.toLowerCase() !== concatHex([callData]).toLowerCase() ||
-    d.paymaster !== undefined
+    d.paymaster !== undefined ||
+    gasCost(prepared) > MOST_GAS_WEI
   )
     throw new UserError("The withdrawal did not match. Nothing was signed.");
   return getUserOperationHash({
@@ -222,37 +233,77 @@ export function AgentSession({ chain }: { chain: WalletChain }) {
     });
   }
 
+  async function send(
+    prepared: Prepared,
+    { owner, account }: Balances,
+    call: readonly [Address, bigint, Hex],
+  ) {
+    const { walletClient } = await walletClients(chain);
+    const signature = await walletClient.signMessage({
+      account: owner,
+      message: {
+        raw: withdrawalHash(prepared, account, call, chain.chainId),
+      },
+    });
+    const { id } = await ask<{ id: string }>("submit", {
+      prepared,
+      signature,
+    });
+    for (let tries = 0; tries < 45; tries++) {
+      await new Promise((wait) => setTimeout(wait, 2000));
+      const { state } = await ask<{ state: string }>(`status?id=${id}`);
+      if (state === "failed")
+        throw new UserError("The withdrawal failed on chain.");
+      if (state === "done") return;
+    }
+    throw new UserError("No result yet. Check the balance again shortly.");
+  }
+
   function withdraw() {
     act(async () => {
       const current = await read();
       if (current.usdg === 0n)
         throw new UserError("The smart account holds no USDG.");
-      const { walletClient } = await walletClients(chain);
       const prepared = await ask<Prepared>("prepare", {
         owner: current.owner,
         to: current.owner,
         amountMicro: String(current.usdg),
       });
-      const signature = await walletClient.signMessage({
-        account: current.owner,
-        message: { raw: withdrawalHash(prepared, current, chain.chainId) },
+      const transfer = encodeFunctionData({
+        abi: TOKEN,
+        functionName: "transfer",
+        args: [current.owner, current.usdg],
       });
-      const { id } = await ask<{ id: string }>("submit", {
-        prepared,
-        signature,
-      });
-      for (let tries = 0; tries < 45; tries++) {
-        await new Promise((wait) => setTimeout(wait, 2000));
-        const { state } = await ask<{ state: string }>(`status?id=${id}`);
-        if (state === "failed")
-          throw new UserError("The withdrawal failed on chain.");
-        if (state === "done") {
-          await read();
-          setDone("USDG is back in your wallet.");
-          return;
-        }
-      }
-      throw new UserError("No result yet. Check the balance again shortly.");
+      await send(prepared, current, [USDG, 0n, transfer]);
+      await read();
+      setDone("USDG is back in your wallet.");
+    });
+  }
+
+  function withdrawEth() {
+    act(async () => {
+      const current = await read();
+      const ask1 = (wei: bigint) =>
+        ask<Prepared>("prepare", {
+          owner: current.owner,
+          to: current.owner,
+          amountWei: String(wei),
+        });
+      // The withdrawal pays its own gas from the same ETH, so that much stays behind. One wei is
+      // asked for first, only to learn the price; a fifth more covers a price that moves.
+      const reserve =
+        current.eth > 0n ? (gasCost(await ask1(1n)) * 12n) / 10n : 0n;
+      const amount = current.eth - reserve;
+      if (amount <= 0n)
+        throw new UserError(
+          "There is not enough ETH to pay for its own withdrawal.",
+        );
+      const prepared = await ask1(amount);
+      if (amount + gasCost(prepared) > current.eth)
+        throw new UserError("The gas price moved. Try again.");
+      await send(prepared, current, [current.owner, amount, "0x"]);
+      await read();
+      setDone(`${formatEther(amount)} ETH is back in your wallet.`);
     });
   }
 
@@ -323,7 +374,19 @@ export function AgentSession({ chain }: { chain: WalletChain }) {
             >
               Withdraw all USDG
             </button>
+            <button
+              type="button"
+              className={ui.btn}
+              disabled={busy}
+              onClick={withdrawEth}
+            >
+              Withdraw ETH
+            </button>
           </div>
+          <p>
+            Withdraw ETH leaves a little behind: the withdrawal pays its own
+            gas.
+          </p>
           {done && <p role="status">{done}</p>}
         </form>
 

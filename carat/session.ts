@@ -107,16 +107,23 @@ export function openSessions(apiKey: string, send = fetch) {
     async prepare(body: Record<string, unknown> | null) {
       const owner = parseAddress(body?.owner);
       const to = parseAddress(body?.to);
-      if (
-        typeof body?.amountMicro !== "string" ||
-        !/^[1-9]\d{0,14}$/.test(body.amountMicro)
-      )
-        throw new BadRequest("amountMicro must be a positive whole number");
+      // USDG in base units, or ETH in wei. A session key may only move USDG.
+      const eth = body?.amountWei !== undefined;
+      const name = eth ? "amountWei" : "amountMicro";
+      const amount = body?.[name];
+      if (typeof amount !== "string" || !/^[1-9]\d{0,20}$/.test(amount))
+        throw new BadRequest(`${name} must be a positive whole number`);
+      if (eth && body?.session !== undefined)
+        throw new BadRequest("only the owner can move ETH");
       return rpc("wallet_prepareCalls", {
         from: await accountOf(owner),
         chainId: toHex(CHAIN_ID),
-        calls: [usdgTransfer(to, BigInt(body.amountMicro))],
-        capabilities: permissions(body.session),
+        calls: [
+          eth
+            ? { to, data: "0x", value: toHex(BigInt(amount)) }
+            : usdgTransfer(to, BigInt(amount)),
+        ],
+        capabilities: permissions(body?.session),
       });
     },
 
