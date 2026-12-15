@@ -34,3 +34,6 @@ docs/deploy-railway.md
 docs/mainnet-cutover.md
 docs/testnet-deploy.md
 docs/testnet-signoff.md
+
+# Mascot reference sheets used for Flow, not served by the site
+apps/web/public/mascot/
