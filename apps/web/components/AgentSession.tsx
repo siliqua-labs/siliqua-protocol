@@ -274,76 +274,98 @@ export function AgentSession({ chain }: { chain: WalletChain }) {
       <h2 id="agent-session" className={styles.anchor}>
         Agent session
       </h2>
-      <p>
-        Put USDG in a smart account that only your wallet owns. Your agent gets
-        a session key: it may take USDG from the account up to a total, until a
-        date, both enforced on chain. It can send that USDG to any address, so
-        set only what you are willing to let it spend.
-      </p>
-      <button
-        type="button"
-        className={ui.btn}
-        disabled={busy}
-        onClick={() => act(async () => void (await read()))}
-      >
-        {balances ? "Refresh balances" : "Show my smart account"}
-      </button>
-      {balances && (
+      <div className={styles.steps}>
         <p>
-          <code>{balances.account}</code>
-          <br />
-          {formatUnits(balances.usdg, balances.decimals)} USDG and{" "}
-          {formatEther(balances.eth)} ETH for gas
+          Put USDG in a smart account that only your wallet owns. Your agent
+          gets a session key: it may take USDG from the account up to a total,
+          until a date, both enforced on chain. It can send that USDG to any
+          address, so set only what you are willing to let it spend.
         </p>
-      )}
-      <form onSubmit={deposit}>
-        <div className={styles.row}>
-          {input("USDG to add", "usdg", "5")}
-          {input("ETH to add, for gas", "eth", "0.0002")}
+
+        <div className={styles.step}>
+          <p className="label">Your smart account</p>
+          {balances && (
+            <>
+              <p className={styles.address}>
+                <code>{balances.account}</code>
+              </p>
+              <p>
+                {formatUnits(balances.usdg, balances.decimals)} USDG and{" "}
+                {formatEther(balances.eth)} ETH for gas
+              </p>
+            </>
+          )}
+          <button
+            type="button"
+            className={ui.btn}
+            disabled={busy}
+            onClick={() => act(async () => void (await read()))}
+          >
+            {balances ? "Refresh balances" : "Show my smart account"}
+          </button>
         </div>
-        <button type="submit" className={ui.btn} disabled={busy}>
-          Add money
-        </button>{" "}
-        <button
-          type="button"
-          className={ui.btn}
-          disabled={busy}
-          onClick={withdraw}
-        >
-          Withdraw all USDG
-        </button>
-      </form>
-      <form onSubmit={grant}>
-        <div className={styles.row}>
-          <label className={styles.field}>
-            <span className="label">Agent wallet address</span>
-            <input name="agent" className={ui.input} maxLength={42} required />
-          </label>
-          {input("Total limit, USDG", "limit", "5")}
-          {input("Valid for, days", "days", "7")}
-        </div>
-        <button
-          type="submit"
-          className={`${ui.btn} ${ui.primary}`}
-          disabled={busy}
-        >
-          Create session
-        </button>
-      </form>
-      {done && <p role="status">{done}</p>}
-      {code && (
-        <div role="status">
-          <p>Run this on the computer of your agent:</p>
-          <p className={styles.sshKey}>
-            <code style={{ wordBreak: "break-all" }}>{command}</code>
+
+        <form className={styles.step} onSubmit={deposit}>
+          <p className="label">Money</p>
+          <div className={styles.pair}>
+            {input("USDG to add", "usdg", "5")}
+            {input("ETH to add, for gas", "eth", "0.0002")}
+          </div>
+          <div className={styles.actions}>
+            <button type="submit" className={ui.btn} disabled={busy}>
+              Add money
+            </button>
+            <button
+              type="button"
+              className={ui.btn}
+              disabled={busy}
+              onClick={withdraw}
+            >
+              Withdraw all USDG
+            </button>
+          </div>
+          {done && <p role="status">{done}</p>}
+        </form>
+
+        <form className={styles.step} onSubmit={grant}>
+          <p className="label">Session</p>
+          <div className={styles.pair}>
+            <label className={`${styles.field} ${styles.wide}`}>
+              <span className="label">Agent wallet address</span>
+              <input
+                name="agent"
+                className={ui.input}
+                maxLength={42}
+                required
+              />
+            </label>
+            {input("Total limit, USDG", "limit", "5")}
+            {input("Valid for, days", "days", "7")}
+          </div>
+          <button
+            type="submit"
+            className={`${ui.btn} ${ui.primary}`}
+            disabled={busy}
+          >
+            Create session
+          </button>
+          {code && (
+            <div role="status" className={styles.pair}>
+              <div className={styles.wide}>
+                <p>Run this on the computer of your agent:</p>
+                <p className={styles.address}>
+                  <code>{command}</code>
+                </p>
+                <CopyButton text={command} />
+              </div>
+            </div>
+          )}
+          <p>
+            A session ends on its date. To stop it sooner, withdraw the USDG:
+            there is then nothing left for it to take.
           </p>
-          <CopyButton text={command} />
-        </div>
-      )}
-      <p>
-        A session ends on its date. To stop it sooner, withdraw the USDG: there
-        is then nothing left for it to take.
-      </p>
+        </form>
+      </div>
     </section>
   );
 }
