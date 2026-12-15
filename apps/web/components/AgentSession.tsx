@@ -479,9 +479,9 @@ export function AgentSession({ chain }: { chain: WalletChain }) {
             </div>
           )}
           <p>
-            A session ends on its date. Revoke all sessions ends every one of
-            this account sooner. It is a transaction: the account pays a little
-            gas.
+            To stop a session: wait for its date, withdraw the USDG so there is
+            nothing to take, or revoke all sessions, which ends every one of
+            this account at once and costs a little gas.
           </p>
         </form>
       </div>

@@ -171,9 +171,16 @@ export default function CaratDocsPage() {
               <p className={styles.kicker}>
                 The agent takes only what a rental is short of. The chain
                 refuses anything above the limit or after the end date. To stop
-                sooner, withdraw the USDG on the same page. Instead of a session
-                you can send USDG straight to the agent wallet, which needs no
-                ETH for renting.
+                it: revoke all sessions, wait for the end date, or withdraw the
+                USDG. Instead of a session you can send USDG straight to the
+                agent wallet, which needs no ETH for renting.
+              </p>
+              <p className={styles.kicker}>
+                There is no list of sessions. The command is shown once, so copy
+                it then; if you lose it, create a new one. A session that has
+                not been used yet is only your signature and is not on the
+                chain, but it is valid until its date or until you revoke all
+                sessions.
               </p>
             </li>
             <li>
@@ -229,10 +236,11 @@ export default function CaratDocsPage() {
           </p>
           <Command>npx -y siliqua-carat stop-all</Command>
           <p>
-            This does not end a session. To end it, open the{" "}
-            <Link href="/carat#agent-session">Carat page</Link> and revoke all
-            sessions: after that the chain refuses them. The smart account pays
-            a little gas for it.
+            This does not end a session. To stop one, do any of these on the{" "}
+            <Link href="/carat#agent-session">Carat page</Link>: revoke all
+            sessions (the chain then refuses them, and the account pays a little
+            gas), wait for the end date, or withdraw the USDG (the session can
+            take USDG again if you add some before it ends).
           </p>
           <p>
             Send the USDG left in the agent wallet to your own address. This
