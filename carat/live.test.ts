@@ -1,10 +1,22 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { setImmediate } from "node:timers/promises";
-import { verifyMessage } from "viem";
+import { encodeFunctionData, parseAbi, verifyMessage } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import type { Fee } from "./fee.ts";
+import {
+  openAgent,
+  parseSession,
+  runCli,
+  saveSession,
+  sessionFunds,
+  withdraw,
+} from "./agent.ts";
+import { type Prepared, usdgTransfer } from "./session-call.ts";
 import { createApp } from "./http.ts";
 import { quote } from "./quote.ts";
 import { testStore } from "./testing.ts";
@@ -30,6 +42,7 @@ async function start() {
   const sent: string[] = [];
   const fees: Fee[] = [];
   let status = "running";
+  let payStatus = 201;
   const texel = (async (url: string, init: RequestInit = {}) => {
     const headers = (init.headers ?? {}) as Record<string, string>;
     if (url.endsWith("/instances")) {
@@ -43,7 +56,7 @@ async function start() {
           },
         });
       sent.push(headers["payment-signature"]);
-      return Response.json({ id: "ins_secret" }, { status: 201 });
+      return Response.json({ id: "ins_secret" }, { status: payStatus });
     }
     if (url.endsWith("/terminate")) status = "ended";
     return Response.json({
@@ -127,7 +140,26 @@ async function start() {
     token = next;
   };
   const address = wallet.address;
-  return { server, call, sign, prepare, sent, fees, forget, use, address };
+  const breakPayments = () => {
+    payStatus = 500;
+  };
+  const refusePayments = () => {
+    payStatus = 402;
+  };
+  return {
+    refusePayments,
+    server,
+    base,
+    call,
+    sign,
+    prepare,
+    sent,
+    fees,
+    forget,
+    use,
+    address,
+    breakPayments,
+  };
 }
 
 test("a connected wallet rents without signing in, and the payment signs it in", async () => {
@@ -249,6 +281,140 @@ test("a price above the rules is never offered for signing", async () => {
   server.close();
 });
 
+test("an agent rents with its own wallet, inside the rules its owner saved", async () => {
+  const { server, base, sent, fees } = await start();
+  const agent = openAgent(generatePrivateKey(), base);
+  const wanted = { gpu: "4090", hours: 1, sshKey: SSH_KEY };
+  await agent.saveRules({ ...rules, perJobUsdg: "0.6" });
+  // The price with the fee is above the cap, so nothing is signed.
+  await assert.rejects(agent.rent(wanted), /nothing rented: texel/);
+  assert.equal(sent.length, 0);
+
+  await agent.saveRules(rules);
+  const rented = await agent.rent(wanted);
+  assert.equal(rented.priceMicro, "600000");
+  await setImmediate();
+  assert.deepEqual(
+    fees.map((f) => f.value),
+    ["12000"],
+  );
+  const { jobs } = await agent.status();
+  assert.equal(jobs[0].ssh.host, "ssh.texel.run");
+  await agent.stop(jobs[0].id);
+  assert.equal((await agent.status()).receipts.length, 1);
+  server.close();
+});
+
+test("an agent does not pay again while an earlier start is unclear", async () => {
+  const { server, base, sent, breakPayments } = await start();
+  const agent = openAgent(generatePrivateKey(), base);
+  const wanted = { gpu: "4090", hours: 1, sshKey: SSH_KEY };
+  await agent.saveRules(rules);
+  breakPayments();
+  await assert.rejects(agent.rent(wanted), /may still have started/);
+  await assert.rejects(agent.rent(wanted), /may be running/);
+  assert.equal(sent.length, 1);
+  server.close();
+});
+
+test("a clear refusal is reported as it is, without a warning to check", async () => {
+  const { server, base, refusePayments } = await start();
+  const agent = openAgent(generatePrivateKey(), base);
+  await agent.saveRules(rules);
+  refusePayments();
+  await assert.rejects(
+    agent.rent({ gpu: "4090", hours: 1, sshKey: SSH_KEY }),
+    (error: Error) =>
+      /did not start it/.test(error.message) &&
+      !/may still have started/.test(error.message),
+  );
+  server.close();
+});
+
+test("withdraw sends the whole balance, and only to a sound address", async () => {
+  const owner = privateKeyToAccount(generatePrivateKey()).address;
+  const to = privateKeyToAccount(generatePrivateKey()).address;
+  const paid: unknown[] = [];
+  let eth = 1n;
+  const reader = {
+    readContract: async ({ functionName }: { functionName: string }) =>
+      functionName === "decimals" ? 6 : 2_500_000n,
+    getBalance: async () => eth,
+    waitForTransactionReceipt: async () => ({ status: "success" }),
+  } as never;
+  const send = async (recipient: string, value: bigint) => {
+    paid.push([recipient, value]);
+    return "0xhash" as const;
+  };
+  // One letter with the wrong case breaks the checksum.
+  const typo = to.replace(/[a-f]/i, (c) =>
+    c === c.toLowerCase() ? c.toUpperCase() : c.toLowerCase(),
+  );
+  for (const bad of ["", "0x123", typo, owner])
+    await assert.rejects(withdraw(owner, bad, reader, send), /give the address/);
+  eth = 0n;
+  await assert.rejects(withdraw(owner, to, reader, send), /little ETH/);
+  assert.equal(paid.length, 0);
+  eth = 1n;
+  assert.equal((await withdraw(owner, to, reader, send)).sent, "2.5 USDG");
+  assert.deepEqual(paid, [[to, 2_500_000n]]);
+});
+
+test("the rent command sends a public key, never a private one", async () => {
+  const { server, base, sent } = await start();
+  const folder = mkdtempSync(join(tmpdir(), "carat-"));
+  const file = (name: string, text: string) => {
+    writeFileSync(join(folder, name), text);
+    return join(folder, name);
+  };
+  const key = generatePrivateKey();
+  await openAgent(key, base).saveRules(rules);
+  Object.assign(process.env, { CARAT_AGENT_KEY: key, CARAT_API: base });
+  try {
+    const secret = file("id", "-----BEGIN OPENSSH PRIVATE KEY-----");
+    await assert.rejects(
+      runCli(["rent", "4090", "1", secret]),
+      /not a public key/,
+    );
+    assert.equal(sent.length, 0);
+    await runCli(["rent", "4090", "1", file("id.pub", `${SSH_KEY}\n`)]);
+    assert.equal(sent.length, 1);
+  } finally {
+    delete process.env.CARAT_AGENT_KEY;
+    delete process.env.CARAT_API;
+    rmSync(folder, { recursive: true });
+    server.close();
+  }
+});
+
+test("a page from a proxy is reported by its status, not as broken JSON", async () => {
+  const send = (async () =>
+    new Response("<!DOCTYPE html>", { status: 502 })) as typeof fetch;
+  const agent = openAgent(generatePrivateKey(), "http://127.0.0.1:1", send);
+  await assert.rejects(agent.status(), /answered 502 without a reason/);
+});
+
+test("an agent signs nothing when the server names another payee", async () => {
+  const { server, base, sent } = await start();
+  const send = (async (url: string, init?: RequestInit) => {
+    const response = await fetch(url, init);
+    if (!url.endsWith("/jobs/prepare")) return response;
+    const body = (await response.json()) as {
+      payment: { message: { to: string } };
+    };
+    body.payment.message.to = privateKeyToAccount(generatePrivateKey()).address;
+    return Response.json(body);
+  }) as typeof fetch;
+  const agent = openAgent(generatePrivateKey(), base, send);
+  await agent.saveRules(rules);
+  await assert.rejects(
+    agent.rent({ gpu: "4090", hours: 1, sshKey: SSH_KEY }),
+    /refusing to sign/,
+  );
+  assert.equal(sent.length, 0);
+  server.close();
+});
+
 test("Texel is refused before signing while it is paused", async () => {
   const { server, call, prepare, sent } = await start();
   process.env.TEXEL_PAUSED = "1";
@@ -262,4 +428,108 @@ test("Texel is refused before signing while it is paused", async () => {
     delete process.env.TEXEL_PAUSED;
     server.close();
   }
+});
+
+const code = (session: object) =>
+  Buffer.from(JSON.stringify(session)).toString("base64url");
+
+test("the session takes only the shortfall, and signs only that transfer", async () => {
+  const key = generatePrivateKey();
+  const agent = privateKeyToAccount(key).address;
+  const [owner, account, thief] = [1, 2, 3].map(
+    () => privateKeyToAccount(generatePrivateKey()).address,
+  );
+  const session = parseSession(
+    code({ owner, account, sessionId: "0x01", authorization: "0x02" }),
+  );
+  let wallet = 3_000_000n;
+  const reader = {
+    readContract: async ({ functionName, args }: any) =>
+      functionName === "decimals" ? 6 : args[0] === account ? 9_000_000n : wallet,
+    getBalance: async () => 1n,
+  } as any;
+
+  let payee = agent;
+  const asked: any[] = [];
+  const send = (async (url: string, init: any) => {
+    const body = init.body ? JSON.parse(init.body) : {};
+    asked.push([new URL(url).pathname, body]);
+    if (url.includes("/status")) return Response.json({ state: "done" });
+    if (url.endsWith("/submit")) return Response.json({ id: "0x03" });
+    const call = usdgTransfer(payee, BigInt(body.amountMicro));
+    const execute = encodeFunctionData({
+      abi: parseAbi([
+        "function execute(address target, uint256 value, bytes data)",
+      ]),
+      functionName: "execute",
+      args: [call.to, 0n, call.data],
+    });
+    const prepared: Prepared = {
+      type: "user-operation-v070",
+      data: {
+        sender: account!,
+        callData: `0x8dd7712f${execute.slice(2)}`,
+        nonce: "0x1",
+      },
+    };
+    return Response.json(prepared);
+  }) as typeof fetch;
+  const funds = sessionFunds(key, session, reader, "http://carat", send, 0);
+
+  await funds.pull(2_000_000n);
+  assert.equal(asked.length, 0);
+  await funds.pull(4_000_000n);
+  assert.equal(asked[0][1].amountMicro, "1000000");
+  assert.equal(asked[1][0], "/session/submit");
+  await assert.rejects(funds.pull(20_000_000n), /holds 9 USDG/);
+
+  payee = thief!;
+  asked.length = 0;
+  wallet = 0n;
+  await assert.rejects(funds.pull(1_000_000n), /refusing to sign/);
+  assert.equal(asked.length, 1);
+});
+
+test("an agent takes from the limit after the checks and before anything is sent", async () => {
+  const { server, base, sent } = await start();
+  const pulled: [bigint, number][] = [];
+  const agent = openAgent(generatePrivateKey(), base, fetch, {
+    pull: async (need) => {
+      pulled.push([need, sent.length]);
+      throw new Error("no limit left");
+    },
+    state: async () => ({}),
+  });
+  await agent.saveRules(rules);
+  await assert.rejects(
+    agent.rent({ gpu: "4090", hours: 1, sshKey: SSH_KEY }),
+    /no limit left/,
+  );
+  // Price plus the 2% fee, asked for before the vendor got any payment.
+  assert.deepEqual(pulled, [[612_000n, 0]]);
+  assert.equal(sent.length, 0);
+  server.close();
+});
+
+test("the session is kept beside the key, one at a time", () => {
+  const folder = mkdtempSync(join(tmpdir(), "carat-"));
+  const file = join(folder, "agent.env");
+  writeFileSync(file, "CARAT_AGENT_KEY=0xabc\n");
+  const address = () => privateKeyToAccount(generatePrivateKey()).address;
+  const make = () =>
+    code({
+      owner: address(),
+      account: address(),
+      sessionId: "0x01",
+      authorization: "0x02",
+    });
+  const second = make();
+  saveSession(file, make());
+  saveSession(file, second);
+  assert.equal(
+    readFileSync(file, "utf8"),
+    `CARAT_AGENT_KEY=0xabc\nCARAT_SESSION=${second}\n`,
+  );
+  assert.throws(() => saveSession(file, "nonsense"), /not a session code/);
+  rmSync(folder, { recursive: true });
 });

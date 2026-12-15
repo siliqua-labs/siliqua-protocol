@@ -27,6 +27,7 @@ const columns = [
     "Resources",
     [
       ["Docs", "/docs"],
+      ["Carat docs", "/carat/docs"],
       ["Whitepaper", "/whitepaper"],
       ["FAQ", "/faq"],
     ],
@@ -55,7 +56,8 @@ export function SiteFooter() {
               {items
                 // A deployment without the Carat service has no Carat page.
                 .filter(
-                  ([, href]) => href !== "/carat" || process.env.CARAT_API_URL,
+                  ([, href]) =>
+                    !href.startsWith("/carat") || process.env.CARAT_API_URL,
                 )
                 .map(([label, href]) => (
                   <li key={label}>

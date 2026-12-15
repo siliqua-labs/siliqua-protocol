@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import {
   type FormEvent,
   type ReactNode,
@@ -20,6 +21,7 @@ import {
   useAccount,
   type WalletChain,
 } from "../lib/wallet";
+import { AgentSession } from "./AgentSession";
 import { useAppState } from "./AppState";
 import dialogStyles from "./AppState.module.css";
 import styles from "./CaratApp.module.css";
@@ -190,6 +192,7 @@ export function CaratApp({ chain }: { chain: WalletChain }) {
 
   const [renting, setRenting] = useState("off");
   const [texelPaused, setTexelPaused] = useState(false);
+  const [sessions, setSessions] = useState(false);
   const [quote, setQuote] = useState<Quote>();
   const [gpu, setGpu] = useState("h100");
   const [policy, setPolicy] = useState(DEFAULTS);
@@ -240,10 +243,14 @@ export function CaratApp({ chain }: { chain: WalletChain }) {
   );
 
   useEffect(() => {
-    call<{ renting: string; texelPaused?: boolean }>("/config", "").then(
+    call<{ renting: string; texelPaused?: boolean; sessions?: boolean }>(
+      "/config",
+      "",
+    ).then(
       (config) => {
         setRenting(config.renting);
         setTexelPaused(config.texelPaused ?? false);
+        setSessions(config.sessions ?? false);
       },
       (error: unknown) => toast(errorText(error)),
     );
@@ -519,6 +526,9 @@ export function CaratApp({ chain }: { chain: WalletChain }) {
               Your private compute agent. It checks GPU rental quotes against
               GRI before anything is spent.
             </p>
+            <p>
+              <Link href="/carat/docs">Docs: let your AI agent rent</Link>
+            </p>
           </div>
           {/* Decoration only: it has no sound and says nothing the text does not. */}
           <video
@@ -555,8 +565,8 @@ export function CaratApp({ chain }: { chain: WalletChain }) {
               </li>
               <li>
                 Check the total, then sign twice in your wallet: once for the
-                rental and once for the 2% Carat fee. You need USDG, not ETH. The
-                fee is on the amount you buy, not on the time you use.
+                rental and once for the 2% Carat fee. You need USDG, not ETH.
+                The fee is on the amount you buy, not on the time you use.
               </li>
               <li>
                 The paid time counts from when the machine is ready: a few
@@ -816,6 +826,7 @@ export function CaratApp({ chain }: { chain: WalletChain }) {
               </>
             )}
           </section>
+          {sessions && <AgentSession chain={chain} />}
           <section className={styles.panel}>
             <h2>Waitlist</h2>
             <form className={styles.row} onSubmit={join}>
@@ -1027,8 +1038,8 @@ export function CaratApp({ chain }: { chain: WalletChain }) {
               </dl>
               <p>
                 This is real money. Your wallet asks you to sign twice: the
-                rental, then the fee. The price holds for 100 seconds. The fee is
-                on the whole amount, even if you stop early.
+                rental, then the fee. The price holds for 100 seconds. The fee
+                is on the whole amount, even if you stop early.
               </p>
               <button
                 type="button"
@@ -1050,9 +1061,9 @@ export function CaratApp({ chain }: { chain: WalletChain }) {
         </dialog>
 
         <p className={styles.note}>
-          Your rules are visible only to you. Carat does not hold funds. Texel
-          is a vendor here and also one of the price sources of the RTX 4090
-          index.
+          Your rentals and receipts are visible only to you. Carat does not hold
+          funds. Texel is a vendor here and also one of the price sources of the
+          RTX 4090 index.
         </p>
       </div>
     </div>

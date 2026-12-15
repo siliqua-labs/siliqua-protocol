@@ -25,7 +25,7 @@ export function parseContact(value: unknown): string {
   return value;
 }
 
-function amount(value: unknown, name: string): string {
+export function parseAmount(value: unknown, name: string): string {
   if (
     typeof value !== "string" ||
     !/^\d{1,9}(\.\d{1,6})?$/.test(value) ||
@@ -61,8 +61,8 @@ export function parsePolicy(body: Record<string, unknown> | null): Policy {
     throw new BadRequest('ceiling must be a multiple of GRI such as "1.2"');
   }
   const policy = {
-    budgetUsdg: amount(body.budgetUsdg, "budgetUsdg"),
-    perJobUsdg: amount(body.perJobUsdg, "perJobUsdg"),
+    budgetUsdg: parseAmount(body.budgetUsdg, "budgetUsdg"),
+    perJobUsdg: parseAmount(body.perJobUsdg, "perJobUsdg"),
     ceiling: body.ceiling,
     vendors: subset(body.vendors, "vendors", (v) => VENDORS.includes(v)),
     gpus: subset(body.gpus, "gpus", isGpuClass),

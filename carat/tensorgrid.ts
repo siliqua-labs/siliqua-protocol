@@ -17,7 +17,7 @@ import {
 
 const BASE_URL = "https://api.tensorgrid.run/api/v1/gpu";
 // The payee of the 402 answer, and where an in-app top-up went, on 14 Dec 2026.
-const PAY_TO = "0x787b6dde608ce1af50789b39825234e398715b51";
+export const PAY_TO = "0x787b6dde608ce1af50789b39825234e398715b51";
 // Longest a payment signature may stay usable.
 const MAX_VALID_SECONDS = 900;
 
@@ -134,7 +134,13 @@ export async function tensorgridOrder(order: TexelOrder, send = fetch) {
       // another 5xx may have left a machine running.
       if (status === 503 || (status >= 400 && status < 500 && status !== 408))
         throw new NotStarted(`tensorgrid refused the rental (${status})`);
-      if (!response.ok) throw new Error(`tensorgrid rent answered ${status}`);
+      if (!response.ok) {
+        // Their reason, for the log. The rental token is the key to a machine and is cut out.
+        const why = (await response.text())
+          .replace(/("rental_token"\s*:\s*")[^"]*/g, "$1[removed]")
+          .slice(0, 600);
+        throw new Error(`tensorgrid rent answered ${status}: ${why}`);
+      }
       const answer = (await response.json()) as {
         job_id?: unknown;
         rental_token?: unknown;
