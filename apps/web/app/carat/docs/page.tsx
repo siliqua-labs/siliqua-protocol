@@ -79,9 +79,9 @@ export default function CaratDocsPage() {
         </h1>
         <p className={styles.kicker} style={{ marginTop: 20 }}>
           Your AI agent rents GPUs and pays in USDG from its own wallet, without
-          asking you to sign each time. You set the rules. Every price is checked
-          against GRI before anything is bought. To rent by hand, use the{" "}
-          <Link href="/carat">Carat page</Link>.
+          asking you to sign each time. You set the rules. Every price is
+          checked against GRI before anything is bought. To rent by hand, use
+          the <Link href="/carat">Carat page</Link>.
         </p>
 
         <nav aria-label="Choose how to connect" className={styles.paths}>
@@ -119,9 +119,9 @@ export default function CaratDocsPage() {
             <li>
               <h3>Set the rules</h3>
               <p>
-                Do not skip this. A wallet with no saved rules can still rent, on
-                the defaults: 100 USDG in total, 20 per job, up to 1.2 times GRI,
-                every GPU and vendor.
+                Do not skip this. A wallet with no saved rules can still rent,
+                on the defaults: 100 USDG in total, 20 per job, up to 1.2 times
+                GRI, every GPU and vendor.
               </p>
               <p>
                 This example allows 10 USDG in total, 3 per job, up to 1.1 times
@@ -153,23 +153,34 @@ export default function CaratDocsPage() {
                 ]}
               />
               <p className={styles.kicker}>
-                These are enforced by the Carat server, not by the chain, and the
-                agent has no tool to change them. The chain guarantees only that
-                it cannot spend more than the wallet holds.
+                These are enforced by the Carat server, not by the chain, and
+                the agent has no tool to change them. The chain enforces one
+                thing: the agent cannot spend more than the wallet holds plus
+                the total limit of the session you create in step 3.
               </p>
             </li>
             <li>
-              <h3>Fund the wallet</h3>
+              <h3>Create a session</h3>
               <p>
-                Send USDG on Robinhood Chain to the address from step 1. Renting
-                needs no ETH.
+                On the <Link href="/carat#agent-session">Carat page</Link>, add
+                USDG and a little ETH for gas to your smart account, then create
+                a session for the address from step 1 with a total limit and an
+                end date. The page gives you one command:
+              </p>
+              <Command>{"npx -y siliqua-carat session <code>"}</Command>
+              <p className={styles.kicker}>
+                The agent takes only what a rental is short of. The chain
+                refuses anything above the limit or after the end date. To stop
+                sooner, withdraw the USDG on the same page. Instead of a session
+                you can send USDG straight to the agent wallet, which needs no
+                ETH for renting.
               </p>
             </li>
             <li>
               <h3>Connect your agent</h3>
               <p>
-                With Claude Code. On Windows without WSL, put <code>cmd /c</code>{" "}
-                before <code>npx</code>.
+                With Claude Code. On Windows without WSL, put{" "}
+                <code>cmd /c</code> before <code>npx</code>.
               </p>
               <Command>
                 claude mcp add carat -- npx -y siliqua-carat mcp
@@ -312,8 +323,9 @@ export default function CaratDocsPage() {
             <summary>Sign-in example (JavaScript)</summary>
             <p>
               Save as <code>login.mjs</code>, run <code>npm install viem</code>,
-              then <code>node login.mjs</code>. It only signs in: no money moves.
-              Without <code>CARAT_AGENT_KEY</code> it uses a new empty wallet.
+              then <code>node login.mjs</code>. It only signs in: no money
+              moves. Without <code>CARAT_AGENT_KEY</code> it uses a new empty
+              wallet.
             </p>
             <Command>{LOGIN}</Command>
           </details>
@@ -321,21 +333,22 @@ export default function CaratDocsPage() {
           <h3 style={{ marginTop: 32 }}>Check before you sign</h3>
           <p>
             <code>payment</code> and <code>fee</code> are EIP-712 typed data,
-            signed with <code>eth_signTypedData_v4</code>. Check in both that the
-            chain is 4663, the type is <code>TransferWithAuthorization</code>,
-            the sender is your wallet, the amount is one you accept and the fee
-            is at most 2% of the payment, rounded to the nearest millionth of a
-            USDG. Check these addresses too:
+            signed with <code>eth_signTypedData_v4</code>. Check in both that
+            the chain is 4663, the type is{" "}
+            <code>TransferWithAuthorization</code>, the sender is your wallet,
+            the amount is one you accept and the fee is at most 2% of the
+            payment, rounded to the nearest millionth of a USDG. Check these
+            addresses too:
           </p>
           <Rows
             rows={[
-              [
-                "Contract (USDG)",
-                "0x5fc5360d0400a0fd4f2af552add042d716f1d168",
-              ],
+              ["Contract (USDG)", "0x5fc5360d0400a0fd4f2af552add042d716f1d168"],
               ["Pays Texel", "0x0f9ca8534fe3e2282d3e483861319381219445f0"],
               ["Pays TensorGrid", "0x787b6dde608ce1af50789b39825234e398715b51"],
-              ["Pays the Carat fee", "0x02C68B0CC09E9Faf08B436C7f2a0F91EFeaBb35E"],
+              [
+                "Pays the Carat fee",
+                "0x02C68B0CC09E9Faf08B436C7f2a0F91EFeaBb35E",
+              ],
             ]}
           />
           <p>
