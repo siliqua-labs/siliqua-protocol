@@ -1061,9 +1061,9 @@ export function CaratApp({ chain }: { chain: WalletChain }) {
         </dialog>
 
         <p className={styles.note}>
-          Your rules are visible only to you. Carat does not hold funds. Texel
-          is a vendor here and also one of the price sources of the RTX 4090
-          index.
+          Your rentals and receipts are visible only to you. Carat does not hold
+          funds. Texel is a vendor here and also one of the price sources of the
+          RTX 4090 index.
         </p>
       </div>
     </div>
