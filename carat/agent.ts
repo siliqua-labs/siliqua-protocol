@@ -1,7 +1,9 @@
 // An agent that rents with its own wallet, on the user's computer. The key never leaves it, so the
-// most an agent can ever spend is what the user sent to that wallet. The rules (budget, per job,
-// vendors, GPUs, ceiling) are enforced by the Carat server, not by the chain.
+// most an agent can ever spend is what the user sent to that wallet, plus the total limit of a
+// session on the user's smart account, which the account enforces on chain until it expires.
+// The rules (budget, per job, vendors, GPUs, ceiling) are enforced by the Carat server.
 // Usage: node agent.ts new|address|status|stop-all|resume
+//        node agent.ts session <code>                         the code the Carat page gave
 //        node agent.ts rules <budget> <per job> [ceiling] [gpus] [vendors]
 //        node agent.ts withdraw <address>
 //        node agent.ts rent <gpu> <hours> <public key file>    spends money
@@ -25,6 +27,7 @@ import { chain } from "./auth.ts";
 import { FEE_RECIPIENT } from "./fee.ts";
 import { feeOn } from "./jobs.ts";
 import { BETA_PER_JOB_USDG, DEFAULT_RULES } from "./policy.ts";
+import { hashOfTransfer } from "./session-call.ts";
 import { PAY_TO as TENSORGRID_PAY_TO } from "./tensorgrid.ts";
 import { PAYMENT, typedData } from "./texel.ts";
 
@@ -39,7 +42,18 @@ type Offer = { vendor: string; allowed: boolean; refused: string[] };
 
 export type RentRequest = { gpu: string; hours: number; sshKey: string };
 
-export function openAgent(key: string, api = DEFAULT_API, send = fetch) {
+// Money the agent may take from its owner when a rental needs more than its wallet holds.
+export type Funds = {
+  pull(needMicro: bigint): Promise<void>;
+  state(): Promise<object>;
+};
+
+export function openAgent(
+  key: string,
+  api = DEFAULT_API,
+  send = fetch,
+  funds?: Funds,
+) {
   if (!/^0x[0-9a-fA-F]{64}$/.test(key))
     throw new Error("CARAT_AGENT_KEY must be a private key");
   const account = privateKeyToAccount(key as Hex);
@@ -167,6 +181,10 @@ export function openAgent(key: string, api = DEFAULT_API, send = fetch) {
         feeOn(BigInt(data.payment.message.value)),
         hours * 3600 + FEE_SECONDS,
       );
+      // Only after both amounts passed the checks above, so the server cannot choose what is pulled.
+      await funds?.pull(
+        BigInt(data.payment.message.value) + BigInt(data.fee.message.value),
+      );
       const started = await ok("/jobs", "POST", {
         id: data.id,
         paymentSignature,
@@ -204,7 +222,14 @@ export function openAgent(key: string, api = DEFAULT_API, send = fetch) {
           job.ssh = (await ok(`/jobs/${job.id}/ssh`)).ssh;
       const { receipts } = await ok("/receipts");
       const { policy } = await ok("/policy");
-      return { rules: policy, leftMicro, stopped, jobs, receipts };
+      return {
+        rules: policy,
+        leftMicro,
+        stopped,
+        jobs,
+        receipts,
+        funds: await funds?.state(),
+      };
     },
 
     async stop(jobId: number) {
@@ -272,6 +297,142 @@ export async function withdraw(
   return { sent: `${formatUnits(value, decimals)} USDG`, to, transaction: hash };
 }
 
+export type Session = {
+  owner: Address;
+  account: Address;
+  sessionId: Hex;
+  authorization: Hex;
+};
+
+// The Carat page hands the session over as one string. It holds no key.
+export function parseSession(code: string): Session {
+  let session: Partial<Session> = {};
+  try {
+    session = JSON.parse(Buffer.from(code, "base64url").toString("utf8"));
+  } catch {
+    // Reported below with the same words as a code that lacks a field.
+  }
+  const { owner, account, sessionId, authorization } = session;
+  if (
+    !owner ||
+    !isAddress(owner) ||
+    !account ||
+    !isAddress(account) ||
+    !/^0x[0-9a-fA-F]+$/.test(sessionId ?? "") ||
+    !/^0x[0-9a-fA-F]+$/.test(authorization ?? "")
+  )
+    throw new Error("that is not a session code: copy it again from the Carat page");
+  return { owner, account, sessionId, authorization } as Session;
+}
+
+// Takes from the user's smart account only what the wallet is short of. The account refuses
+// anything above the session limit, or after it expires.
+export function sessionFunds(
+  key: Hex,
+  session: Session,
+  reader: Reader,
+  api = DEFAULT_API,
+  send = fetch,
+  wait = 2000,
+): Funds {
+  const signer = privateKeyToAccount(key);
+  const token = { address: PAYMENT.asset as Address, abi: TOKEN } as const;
+  const balanceOf = (who: Address) =>
+    reader.readContract({ ...token, functionName: "balanceOf", args: [who] });
+  const usdg = async (value: bigint) =>
+    `${formatUnits(value, await reader.readContract({ ...token, functionName: "decimals" }))} USDG`;
+
+  async function ask(path: string, body?: object) {
+    const response = await send(api + path, {
+      method: body ? "POST" : "GET",
+      headers: { "content-type": "application/json" },
+      body: body && JSON.stringify(body),
+      signal: AbortSignal.timeout(120_000),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(`${path}: ${data.error}`);
+    return data;
+  }
+
+  return {
+    async pull(need) {
+      // shortcut: a fee signed earlier but not yet collected still counts as money here, so that
+      // fee can fail to collect. Reserve pending fees if the collector is seen to lag.
+      const short = need - (await balanceOf(signer.address));
+      if (short <= 0n) return;
+      const [held, eth] = await Promise.all([
+        balanceOf(session.account),
+        reader.getBalance({ address: session.account }),
+      ]);
+      if (held < short)
+        throw new Error(
+          `your smart account ${session.account} holds ${await usdg(held)}, this rental needs ${await usdg(short)} more`,
+        );
+      if (eth === 0n)
+        throw new Error(
+          `send a little ETH on Robinhood Chain to ${session.account} to pay the gas, then try again`,
+        );
+      const permission = {
+        id: session.sessionId,
+        authorization: session.authorization,
+      };
+      const prepared = await ask("/session/prepare", {
+        owner: session.owner,
+        to: signer.address,
+        amountMicro: String(short),
+        session: permission,
+      });
+      const hash = hashOfTransfer(prepared, {
+        account: session.account,
+        to: signer.address,
+        amount: short,
+        session: true,
+      });
+      const { id } = await ask("/session/submit", {
+        prepared: { type: prepared.type, data: prepared.data },
+        signature: await signer.signMessage({ message: { raw: hash } }),
+        session: permission,
+      });
+      for (let tries = 0; tries < 45; tries++) {
+        await new Promise((done) => setTimeout(done, wait));
+        const { state, transaction } = await ask(`/session/status?id=${id}`);
+        if (state === "done") return;
+        if (state === "failed")
+          throw new Error(`taking USDG with the session failed: ${transaction}`);
+      }
+      throw new Error(`no result yet for taking USDG with the session: ${id}`);
+    },
+    async state() {
+      return {
+        smartAccount: session.account,
+        smartAccountHolds: await usdg(await balanceOf(session.account)),
+        wallet: await usdg(await balanceOf(signer.address)),
+      };
+    },
+  };
+}
+
+function fundsFromEnv(key: Hex): Funds | undefined {
+  const code = process.env.CARAT_SESSION;
+  if (!code) return undefined;
+  return sessionFunds(
+    key,
+    parseSession(code),
+    createPublicClient({ chain, transport: http() }),
+    process.env.CARAT_API,
+  );
+}
+
+// Kept beside the key, replacing any earlier session.
+export function saveSession(file: string, code: string) {
+  const { account } = parseSession(code);
+  const kept = readFileSync(file, "utf8")
+    .split("\n")
+    .filter((line) => line && !line.startsWith("CARAT_SESSION="));
+  writeFileSync(file, `${[...kept, `CARAT_SESSION=${code}`].join("\n")}\n`);
+  return { smartAccount: account, file };
+}
+
 function withdrawOnChain(key: Hex, to: string) {
   const account = privateKeyToAccount(key);
   const wallet = createWalletClient({ account, chain, transport: http() });
@@ -296,7 +457,9 @@ export const agentFromEnv = () => {
   if (!process.env.CARAT_AGENT_KEY && existsSync(keyFile()))
     process.loadEnvFile(keyFile());
   const key = process.env.CARAT_AGENT_KEY;
-  return key ? openAgent(key, process.env.CARAT_API) : undefined;
+  return key
+    ? openAgent(key, process.env.CARAT_API, fetch, fundsFromEnv(key as Hex))
+    : undefined;
 };
 
 export async function runCli([command, ...args]: string[]) {
@@ -320,6 +483,8 @@ export async function runCli([command, ...args]: string[]) {
       status: () => agent.status(),
       "stop-all": () => agent.stopAll(),
       resume: () => agent.resume(),
+      // For the user only: the agent has no tool for it.
+      session: async () => saveSession(keyFile(), budget ?? ""),
       rent: () => {
         const [gpu, hours, file] = args;
         if (!gpu || !hours || !file)
@@ -347,7 +512,7 @@ export async function runCli([command, ...args]: string[]) {
     }[command ?? ""];
     if (!run)
       throw new Error(
-        "commands: new address rules rent status stop-all resume withdraw",
+        "commands: new address session rules rent status stop-all resume withdraw",
       );
     console.log(JSON.stringify(await run(), null, 2));
   }

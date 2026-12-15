@@ -18,6 +18,7 @@ import {
   renderQuote,
   toJson,
 } from "./service.ts";
+import { openSessions } from "./session.ts";
 import { openStore, type Store } from "./store.ts";
 
 function rateLimit(perMinute: number) {
@@ -75,6 +76,7 @@ export function createApp(
   verify: Verify = verifyOnChain,
   vendors: Vendor[] = [],
   real?: { fees: FeeChain; send?: typeof fetch },
+  sessions?: ReturnType<typeof openSessions>,
 ) {
   const auth = walletAuth(ORIGIN, verify);
   const jobs = openJobs(store);
@@ -84,6 +86,7 @@ export function createApp(
   const anyRequest = rateLimit(60);
   const signUp = rateLimit(5);
   const signIn = rateLimit(20);
+  const sessionAsks = rateLimit(40);
   const server = createServer(async (request, response) => {
     const send = (status: number, body: unknown) =>
       response
@@ -180,7 +183,30 @@ export function createApp(
         return send(200, {
           renting: live ? "live" : vendors.length > 0 ? "demo" : "off",
           texelPaused: texelPaused(),
+          sessions: sessions !== undefined,
         });
+
+      // No sign-in: only a signature from the owner or the session key makes anything happen.
+      const sessionRoute = /^(GET|POST) \/session\/(account|grant|prepare|submit|status)$/.exec(route);
+      if (sessions && sessionRoute) {
+        const [, method, name] = sessionRoute;
+        if ((method === "GET") !== (name === "status"))
+          return send(404, { error: "not found" });
+        // Waiting for a status is not counted here; the limit on any request still holds.
+        if (name === "status")
+          return send(200, await sessions.status(url.searchParams.get("id")));
+        if (!sessionAsks(address))
+          return send(429, {
+            error: "too many account requests, wait a minute",
+          });
+        const body = await readJson(request);
+        return send(
+          200,
+          await sessions[name as "account" | "grant" | "prepare" | "submit"](
+            body,
+          ),
+        );
+      }
 
       // Renting for real needs no sign-in: the payment signatures prove the wallet.
       let session: string | undefined;
@@ -358,6 +384,9 @@ if (import.meta.main) {
     verifyOnChain,
     demo ? demoVendors : [],
     real ? { fees: feeChain() } : undefined,
+    process.env.ALCHEMY_API_KEY
+      ? openSessions(process.env.ALCHEMY_API_KEY)
+      : undefined,
   ).listen(port, host, () =>
     console.error(
       `listening on ${host}:${port}${demo ? " (demo rentals)" : ""}${real ? " (REAL rentals)" : ""}`,
