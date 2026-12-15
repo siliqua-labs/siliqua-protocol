@@ -1,4 +1,7 @@
-"""Texel marketplace page: https://texel.run/marketplace
+"""Texel marketplace page: https://app.texel.run/marketplace
+
+texel.run/marketplace answers 308 to this address since 2026-12-15 and the client does not follow
+redirects, so the old address failed every run.
 
 Texel has no price API. `GET /api/v1/gpus` lists open GPU ids only, and robots.txt disallows
 /api/ for crawlers, so this reads the public page. No terms page was found (docs/sources.md);
@@ -21,7 +24,7 @@ from price_collectors.observation import Observation, payload_sha256, price_to_m
 
 NAME = "texel"
 API_KEY_ENV = None
-PAGE_URL = "https://texel.run/marketplace"
+PAGE_URL = "https://app.texel.run/marketplace"
 
 # (listing name, VRAM in GB) -> class. SXM only; PCIe and NVL variants are left out (PLAN B1).
 CLASS_BY_LISTING = {
