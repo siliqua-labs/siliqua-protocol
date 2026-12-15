@@ -229,9 +229,10 @@ export default function CaratDocsPage() {
           </p>
           <Command>npx -y siliqua-carat stop-all</Command>
           <p>
-            This does not end a session. To take away what a session can still
-            spend, open the <Link href="/carat#agent-session">Carat page</Link>{" "}
-            and withdraw all USDG from your smart account.
+            This does not end a session. To end it, open the{" "}
+            <Link href="/carat#agent-session">Carat page</Link> and revoke all
+            sessions: after that the chain refuses them. The smart account pays
+            a little gas for it.
           </p>
           <p>
             Send the USDG left in the agent wallet to your own address. This
@@ -352,6 +353,10 @@ export default function CaratDocsPage() {
               [
                 "POST /session/prepare",
                 "{ owner, to, amountMicro, session? } answers the operation that moves USDG out of the account. session is { id, authorization }; without it the owner signs.",
+              ],
+              [
+                "POST /session/revoke",
+                "{ owner } answers the operation that ends every session of the account. The owner signs.",
               ],
               [
                 "POST /session/submit",

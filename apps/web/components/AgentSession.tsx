@@ -4,6 +4,7 @@ import { type FormEvent, useState } from "react";
 import {
   type Address,
   concatHex,
+  decodeFunctionData,
   encodeFunctionData,
   formatEther,
   formatUnits,
@@ -33,6 +34,13 @@ import ui from "./ui.module.css";
 
 // The token Carat pays with, the same as PAYMENT.asset in carat/texel.ts.
 const USDG = "0x5fc5360d0400a0fd4f2af552add042d716f1d168";
+const SESSION_MODULE = "0x00000000000099de0bf6fa90deb851e2a2df7d83";
+const ACCOUNT = parseAbi([
+  "function execute(address target, uint256 value, bytes data)",
+  "function executeBatch((address target, uint256 value, bytes data)[] calls)",
+  "function uninstallValidation(bytes24 validationFunction, bytes uninstallData, bytes[] hookUninstallData)",
+  "function incrementNonce(uint192 key)",
+]);
 const TOKEN = parseAbi([
   "function decimals() view returns (uint8)",
   "function balanceOf(address owner) view returns (uint256)",
@@ -73,21 +81,42 @@ function gasCost({ data }: Prepared): bigint {
   );
 }
 
-// The wallet shows only a hash when it withdraws, so the hash is computed here and the operation
-// must be exactly the one call asked for. The server's word is not taken.
-function withdrawalHash(
-  prepared: Prepared,
-  account: Address,
-  [target, value, data]: readonly [Address, bigint, Hex],
-  chainId: number,
-): Hex {
-  const callData = encodeFunctionData({
-    abi: parseAbi([
-      "function execute(address target, uint256 value, bytes data)",
-    ]),
+const executeData = (target: Address, value: bigint, data: Hex) =>
+  encodeFunctionData({
+    abi: ACCOUNT,
     functionName: "execute",
     args: [target, value, data],
   });
+
+// A revocation may only remove session keys and burn their nonces: nothing that moves money.
+function onlyRevokes(callData: Hex, account: Address): boolean {
+  const call = (target: string, value: bigint, data: Hex): boolean => {
+    const inner = decodeFunctionData({ abi: ACCOUNT, data });
+    if (value !== 0n) return false;
+    if (inner.functionName === "incrementNonce")
+      return target.toLowerCase() === entryPoint07Address.toLowerCase();
+    return (
+      inner.functionName === "uninstallValidation" &&
+      target.toLowerCase() === account.toLowerCase() &&
+      inner.args[0].toLowerCase().startsWith(SESSION_MODULE)
+    );
+  };
+  const outer = decodeFunctionData({ abi: ACCOUNT, data: callData });
+  if (outer.functionName === "executeBatch")
+    return outer.args[0].every((c) => call(c.target, c.value, c.data));
+  if (outer.functionName === "execute") return call(...outer.args);
+  // One removal is sent to the account itself, without execute around it.
+  return call(account, 0n, callData);
+}
+
+// The wallet shows only a hash, so the hash is computed here from an operation that was checked
+// here. The server's word is not taken.
+function operationHash(
+  prepared: Prepared,
+  account: Address,
+  callData: Hex,
+  chainId: number,
+): Hex {
   const d = prepared.data;
   const big = (name: string) => BigInt(d[name] ?? 0);
   if (
@@ -96,7 +125,7 @@ function withdrawalHash(
     d.paymaster !== undefined ||
     gasCost(prepared) > MOST_GAS_WEI
   )
-    throw new UserError("The withdrawal did not match. Nothing was signed.");
+    throw new UserError("The operation did not match. Nothing was signed.");
   return getUserOperationHash({
     chainId,
     entryPointAddress: entryPoint07Address,
@@ -125,6 +154,7 @@ export function AgentSession({ chain }: { chain: WalletChain }) {
   const [balances, setBalances] = useState<Balances>();
   const [code, setCode] = useState("");
   const [done, setDone] = useState("");
+  const [revoked, setRevoked] = useState(false);
 
   async function read(): Promise<Balances> {
     const owner = await connectWallet(chain);
@@ -148,6 +178,7 @@ export function AgentSession({ chain }: { chain: WalletChain }) {
   async function act(run: () => Promise<void>) {
     setBusy(true);
     setDone("");
+    setRevoked(false);
     try {
       await run();
     } catch (error) {
@@ -236,13 +267,13 @@ export function AgentSession({ chain }: { chain: WalletChain }) {
   async function send(
     prepared: Prepared,
     { owner, account }: Balances,
-    call: readonly [Address, bigint, Hex],
+    callData: Hex,
   ) {
     const { walletClient } = await walletClients(chain);
     const signature = await walletClient.signMessage({
       account: owner,
       message: {
-        raw: withdrawalHash(prepared, account, call, chain.chainId),
+        raw: operationHash(prepared, account, callData, chain.chainId),
       },
     });
     const { id } = await ask<{ id: string }>("submit", {
@@ -252,8 +283,7 @@ export function AgentSession({ chain }: { chain: WalletChain }) {
     for (let tries = 0; tries < 45; tries++) {
       await new Promise((wait) => setTimeout(wait, 2000));
       const { state } = await ask<{ state: string }>(`status?id=${id}`);
-      if (state === "failed")
-        throw new UserError("The withdrawal failed on chain.");
+      if (state === "failed") throw new UserError("It failed on chain.");
       if (state === "done") return;
     }
     throw new UserError("No result yet. Check the balance again shortly.");
@@ -274,7 +304,7 @@ export function AgentSession({ chain }: { chain: WalletChain }) {
         functionName: "transfer",
         args: [current.owner, current.usdg],
       });
-      await send(prepared, current, [USDG, 0n, transfer]);
+      await send(prepared, current, executeData(USDG, 0n, transfer));
       await read();
       setDone("USDG is back in your wallet.");
     });
@@ -301,9 +331,23 @@ export function AgentSession({ chain }: { chain: WalletChain }) {
       const prepared = await ask1(amount);
       if (amount + gasCost(prepared) > current.eth)
         throw new UserError("The gas price moved. Try again.");
-      await send(prepared, current, [current.owner, amount, "0x"]);
+      await send(prepared, current, executeData(current.owner, amount, "0x"));
       await read();
       setDone(`${formatEther(amount)} ETH is back in your wallet.`);
+    });
+  }
+
+  function revoke() {
+    act(async () => {
+      const current = await read();
+      const prepared = await ask<Prepared>("revoke", { owner: current.owner });
+      const callData = prepared.data.callData as Hex;
+      if (!onlyRevokes(callData, current.account))
+        throw new UserError("The operation did not match. Nothing was signed.");
+      await send(prepared, current, callData);
+      await read();
+      setCode("");
+      setRevoked(true);
     });
   }
 
@@ -405,13 +449,24 @@ export function AgentSession({ chain }: { chain: WalletChain }) {
             {input("Total limit, USDG", "limit", "5")}
             {input("Valid for, days", "days", "7")}
           </div>
-          <button
-            type="submit"
-            className={`${ui.btn} ${ui.primary}`}
-            disabled={busy}
-          >
-            Create session
-          </button>
+          <div className={styles.actions}>
+            <button
+              type="submit"
+              className={`${ui.btn} ${ui.primary}`}
+              disabled={busy}
+            >
+              Create session
+            </button>
+            <button
+              type="button"
+              className={ui.btn}
+              disabled={busy}
+              onClick={revoke}
+            >
+              Revoke all sessions
+            </button>
+          </div>
+          {revoked && <p role="status">All sessions are revoked.</p>}
           {code && (
             <div role="status" className={styles.pair}>
               <div className={styles.wide}>
@@ -424,8 +479,9 @@ export function AgentSession({ chain }: { chain: WalletChain }) {
             </div>
           )}
           <p>
-            A session ends on its date. To stop it sooner, withdraw the USDG:
-            there is then nothing left for it to take.
+            A session ends on its date. Revoke all sessions ends every one of
+            this account sooner. It is a transaction: the account pays a little
+            gas.
           </p>
         </form>
       </div>
