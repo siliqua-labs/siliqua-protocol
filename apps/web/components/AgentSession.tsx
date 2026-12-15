@@ -62,7 +62,12 @@ async function ask<T>(path: string, body?: object): Promise<T> {
     headers: body && { "content-type": "application/json" },
     body: body && JSON.stringify(body),
   });
-  const data = await response.json();
+  // A restarting service is answered by the proxy with an HTML page.
+  const data = await response.json().catch(() => {
+    throw new UserError(
+      `The service did not answer (${response.status}). Try again in a minute.`,
+    );
+  });
   if (!response.ok) throw new UserError(data.error);
   return data as T;
 }

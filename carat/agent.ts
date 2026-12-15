@@ -349,7 +349,9 @@ export function sessionFunds(
       body: body && JSON.stringify(body),
       signal: AbortSignal.timeout(120_000),
     });
-    const data = await response.json();
+    const data = await response.json().catch(() => {
+      throw new Error(`${path}: the server answered ${response.status} without a reason`);
+    });
     if (!response.ok) throw new Error(`${path}: ${data.error}`);
     return data;
   }
