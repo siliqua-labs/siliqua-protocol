@@ -229,6 +229,11 @@ export default function CaratDocsPage() {
           </p>
           <Command>npx -y siliqua-carat stop-all</Command>
           <p>
+            This does not end a session. To take away what a session can still
+            spend, open the <Link href="/carat#agent-session">Carat page</Link>{" "}
+            and withdraw all USDG from your smart account.
+          </p>
+          <p>
             Send the USDG left in the agent wallet to your own address. This
             needs a little ETH on Robinhood Chain in the agent wallet for gas.
             Check the address: a transfer cannot be taken back.
@@ -262,6 +267,18 @@ export default function CaratDocsPage() {
                 "Usually the wallet does not hold enough USDG.",
               ],
               [
+                "your smart account holds ... this rental needs more",
+                "Add USDG to the smart account on the Carat page.",
+              ],
+              [
+                "send a little ETH to your smart account",
+                "The account pays its own gas. Add ETH on the Carat page.",
+              ],
+              [
+                "the account service refused",
+                "Usually the rental is above what is left of the session limit, or the session has ended. Create a new session.",
+              ],
+              [
                 "rental may be running",
                 "A start got no clear answer. Check with the vendor, or wait the time shown. The agent will not pay again before that.",
               ],
@@ -280,7 +297,8 @@ export default function CaratDocsPage() {
             Signed-in requests send{" "}
             <code>Authorization: Bearer &lt;token&gt;</code>. Amounts ending in{" "}
             <code>Micro</code> are millionths of a USDG, as strings. Limits per
-            minute: 60 requests, 20 sign-in requests, 5 price requests.
+            minute: 60 requests, 20 sign-in requests, 5 price requests, 40 smart
+            account requests.
           </p>
           <Rows
             rows={[
@@ -318,6 +336,40 @@ export default function CaratDocsPage() {
               ["GET /receipts", "What was paid, against GRI."],
             ]}
           />
+
+          <h3 style={{ marginTop: 32 }}>Smart account sessions</h3>
+          <p>
+            These need no token: nothing happens without a signature from the
+            account owner or the session key.
+          </p>
+          <Rows
+            rows={[
+              ["POST /session/account", "{ owner } answers { account }."],
+              [
+                "POST /session/grant",
+                "{ owner, agent, limitUsdg, days } answers { account, sessionId, request, expiresAt }. The owner signs request as typed data. At most 100 USDG and 30 days.",
+              ],
+              [
+                "POST /session/prepare",
+                "{ owner, to, amountMicro, session? } answers the operation that moves USDG out of the account. session is { id, authorization }; without it the owner signs.",
+              ],
+              [
+                "POST /session/submit",
+                "{ prepared, signature, session? } answers { id }. This moves money.",
+              ],
+              [
+                "GET /session/status?id=",
+                "{ state, transaction }. state is pending, done or failed.",
+              ],
+            ]}
+          />
+          <p>
+            Do not sign the hash the server sends. Check that the sender is your
+            smart account, the call is one USDG transfer to the address you
+            chose and there is no paymaster, then compute the user operation
+            hash yourself (EntryPoint 0.7, chain 4663) and sign that as a
+            message.
+          </p>
 
           <details className={styles.more}>
             <summary>Sign-in example (JavaScript)</summary>
