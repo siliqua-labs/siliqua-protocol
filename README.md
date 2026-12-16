@@ -18,6 +18,7 @@ _The price of a GPU hour, computed by published rules._
 
 <sub>Robinhood Chain (4663) &nbsp;·&nbsp; <a href="https://robinhoodchain.blockscout.com/token/0xa2025b907c4fef3f884fc915bef2d159c8e28943">View on Blockscout</a> &nbsp;·&nbsp; Check every character before you use it</sub>
 
+[![CI](https://github.com/siliqua-labs/siliqua-protocol/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/siliqua-labs/siliqua-protocol/actions/workflows/ci.yml)
 ![Indexes](https://img.shields.io/badge/Indexes-GRI_%C2%B7_CMI-6d001a)
 ![Chain](https://img.shields.io/badge/Chain-Robinhood_4663-1a1a1a)
 ![Runtime](https://img.shields.io/badge/Runtime-Next.js_%C2%B7_TypeScript_%C2%B7_Python-f6f2ec)

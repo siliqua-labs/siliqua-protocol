@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  typescript:
+    name: TypeScript
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://siliqua:ci@127.0.0.1:5432/siliqua
+    # Left empty on purpose: the migration tests apply db/migrations themselves.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: siliqua
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: siliqua
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U siliqua"
+          --health-interval 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm -r --workspace-concurrency=1 test
+      - run: pnpm --filter @siliqua/web build
+      # carat is outside the pnpm workspace and has its own npm lockfile.
+      - run: npm ci
+        working-directory: carat
+      # Not "npm test": that script reads ../.env, which CI does not have.
+      - run: node --test --test-force-exit --test-timeout=60000
+        working-directory: carat
+
+  python:
+    name: Python
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://siliqua:ci@127.0.0.1:5432/siliqua
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: siliqua
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: siliqua
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U siliqua"
+          --health-interval 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.12"
+      - run: uv sync --all-packages --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - name: Apply migrations
+        run: for f in db/migrations/*.sql; do psql -q -v ON_ERROR_STOP=1 "$DATABASE_URL" -f "$f"; done
+      - run: uv run pytest
+
+  contracts:
+    name: Contracts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.8.7
+      - run: forge fmt --check
+        working-directory: contracts
+      - run: forge test
+        working-directory: contracts
+        env:
+          FOUNDRY_PROFILE: ci
