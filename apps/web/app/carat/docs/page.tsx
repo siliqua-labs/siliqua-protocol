@@ -346,7 +346,10 @@ export default function CaratDocsPage() {
                 "SSH user, host and port, or null while booting.",
               ],
               ["POST /jobs/{id}/stop", "Stops one rental."],
-              ["POST /jobs/stop-all", "Blocks new rentals and stops running ones."],
+              [
+                "POST /jobs/stop-all",
+                "Blocks new rentals and stops running ones.",
+              ],
               [
                 "GET /receipts",
                 "What was paid, against GRI. feeTx is null until the fee is on chain.",
