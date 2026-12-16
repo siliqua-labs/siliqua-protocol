@@ -1,6 +1,6 @@
-// Rentals: who may start one, when it must stop, and what is recorded. No money moves here:
-// spending limits are checked by this server only, not yet by a session key on chain, and the
-// amount paid is computed from the quoted price, not read from a vendor receipt.
+// Rentals: who may start one, when it must stop, and what is recorded. This file signs and sends
+// no money: the vendor is paid through start(). Rental rules are checked by this server only, not
+// on chain, and the amount paid is computed from the quoted price, not from the vendor's bill.
 import { applyPolicy, perJobCap } from "./policy.ts";
 import { type Offer, type quote, toMicro } from "./quote.ts";
 import { type Policy, policyIn, type Query, type Store } from "./store.ts";
@@ -393,10 +393,18 @@ export function openJobs(store: Store) {
       await this.tick(vendors, now);
     },
 
-    receipts: async (accountId: number) =>
-      (await byAccount(accountId))
+    async receipts(accountId: number) {
+      const sent = await store.run<{ job_id: number; tx: string }>(
+        "server",
+        "SELECT fees.job_id, fees.tx FROM fees JOIN jobs ON jobs.id = fees.job_id WHERE jobs.account_id = $1 AND fees.tx IS NOT NULL",
+        [accountId],
+      );
+      const feeTx = new Map(sent.map((row) => [row.job_id, row.tx]));
+      return (await byAccount(accountId))
         .filter((job) => job.status === "done")
         .map((job) => ({
+          // Null until Carat's fee transfer has succeeded on chain.
+          feeTx: feeTx.get(job.id) ?? null,
           vendor: job.vendor,
           gpu: job.gpu,
           startedAt: job.startedAt,
@@ -409,6 +417,7 @@ export function openJobs(store: Store) {
           stopReason: job.stopReason as string,
           vendorSeconds: job.vendorSeconds,
           vendorMicro: job.vendorMicro,
-        })),
+        }));
+    },
   };
 }

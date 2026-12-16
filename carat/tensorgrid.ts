@@ -1,6 +1,5 @@
 // TensorGrid over x402: each rental is paid by one signature of the user's own wallet, with no API
 // key. Source: https://api.tensorgrid.run/openapi.json and an unpaid price request on 14 Dec 2026.
-// No paid rental has been made through this code yet.
 // Its clock starts when the machine is ready and it ends the rental itself. Unused paid time goes
 // to the wallet's TensorGrid credits. The job id and rental token together are the key to the
 // machine: never show them to anyone.

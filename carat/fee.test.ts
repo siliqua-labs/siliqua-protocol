@@ -161,4 +161,11 @@ test("the receipt shows the signed fee, not one worked out again", async () => {
     },
   ]);
   assert.equal((await jobs.receipts(1))[0]?.feeMicro, 2077n);
+  assert.equal((await jobs.receipts(1))[0]?.feeTx, null);
+  await fees.collect(fakeChain().chain, NOW * 1000);
+  assert.equal(
+    (await jobs.receipts(1))[0]?.feeTx,
+    (await fees.get(1))?.tx,
+  );
+  assert.ok((await fees.get(1))?.tx);
 });

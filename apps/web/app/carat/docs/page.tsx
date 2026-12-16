@@ -236,6 +236,11 @@ export default function CaratDocsPage() {
           </p>
           <Command>npx -y siliqua-carat stop-all</Command>
           <p>
+            Check the list of rentals after it. A running rental that the vendor
+            did not stop is tried again. One marked <code>unknown</code> is not
+            stopped: check it with the vendor.
+          </p>
+          <p>
             This does not end a session. To stop one, do any of these on the{" "}
             <Link href="/carat#agent-session">Carat page</Link>: revoke all
             sessions (the chain then refuses them, and the account pays a little
@@ -341,8 +346,11 @@ export default function CaratDocsPage() {
                 "SSH user, host and port, or null while booting.",
               ],
               ["POST /jobs/{id}/stop", "Stops one rental."],
-              ["POST /jobs/stop-all", "Stops all and blocks new ones."],
-              ["GET /receipts", "What was paid, against GRI."],
+              ["POST /jobs/stop-all", "Blocks new rentals and stops running ones."],
+              [
+                "GET /receipts",
+                "What was paid, against GRI. feeTx is null until the fee is on chain.",
+              ],
             ]}
           />
 
