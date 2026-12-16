@@ -187,7 +187,10 @@ export function createApp(
         });
 
       // No sign-in: only a signature from the owner or the session key makes anything happen.
-      const sessionRoute = /^(GET|POST) \/session\/(account|grant|prepare|revoke|submit|status)$/.exec(route);
+      const sessionRoute =
+        /^(GET|POST) \/session\/(account|grant|prepare|revoke|submit|status)$/.exec(
+          route,
+        );
       if (sessions && sessionRoute) {
         const [, method, name] = sessionRoute;
         if ((method === "GET") !== (name === "status"))
@@ -202,9 +205,9 @@ export function createApp(
         const body = await readJson(request);
         return send(
           200,
-          await sessions[name as "account" | "grant" | "prepare" | "revoke" | "submit"](
-            body,
-          ),
+          await sessions[
+            name as "account" | "grant" | "prepare" | "revoke" | "submit"
+          ](body),
         );
       }
 

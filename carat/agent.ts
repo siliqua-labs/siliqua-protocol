@@ -70,7 +70,9 @@ export function openAgent(
       signal: AbortSignal.timeout(120_000),
     });
     const data = await response.json().catch(() => {
-      throw new Error(`${method} ${path}: the server answered ${response.status} without a reason`);
+      throw new Error(
+        `${method} ${path}: the server answered ${response.status} without a reason`,
+      );
     });
     return { status: response.status, data };
   }
@@ -294,7 +296,11 @@ export async function withdraw(
   const receipt = await reader.waitForTransactionReceipt({ hash });
   if (receipt.status !== "success")
     throw new Error(`the transfer reverted: ${hash}`);
-  return { sent: `${formatUnits(value, decimals)} USDG`, to, transaction: hash };
+  return {
+    sent: `${formatUnits(value, decimals)} USDG`,
+    to,
+    transaction: hash,
+  };
 }
 
 export type Session = {
@@ -321,7 +327,9 @@ export function parseSession(code: string): Session {
     !/^0x[0-9a-fA-F]+$/.test(sessionId ?? "") ||
     !/^0x[0-9a-fA-F]+$/.test(authorization ?? "")
   )
-    throw new Error("that is not a session code: copy it again from the Carat page");
+    throw new Error(
+      "that is not a session code: copy it again from the Carat page",
+    );
   return { owner, account, sessionId, authorization } as Session;
 }
 
@@ -350,7 +358,9 @@ export function sessionFunds(
       signal: AbortSignal.timeout(120_000),
     });
     const data = await response.json().catch(() => {
-      throw new Error(`${path}: the server answered ${response.status} without a reason`);
+      throw new Error(
+        `${path}: the server answered ${response.status} without a reason`,
+      );
     });
     if (!response.ok) throw new Error(`${path}: ${data.error}`);
     return data;
@@ -400,7 +410,9 @@ export function sessionFunds(
         const { state, transaction } = await ask(`/session/status?id=${id}`);
         if (state === "done") return;
         if (state === "failed")
-          throw new Error(`taking USDG with the session failed: ${transaction}`);
+          throw new Error(
+            `taking USDG with the session failed: ${transaction}`,
+          );
       }
       throw new Error(`no result yet for taking USDG with the session: ${id}`);
     },
