@@ -24,6 +24,7 @@ _The price of a GPU hour, computed by published rules._
 ![Runtime](https://img.shields.io/badge/Runtime-Next.js_%C2%B7_TypeScript_%C2%B7_Python-f6f2ec)
 ![Contracts](https://img.shields.io/badge/Contracts-Solidity_%C2%B7_Foundry-1a1a1a)
 ![Audit](https://img.shields.io/badge/Audit-not_done-a1500b)
+[![License](https://img.shields.io/badge/License-MIT-1a1a1a)](LICENSE)
 
 </div>
 
@@ -36,6 +37,8 @@ Siliqua computes two indexes and runs a weekly YES/NO market on top of the GPU r
 - **Market**: a weekly parimutuel market in USDG. It closes 24 hours before a 24-hour TWAP window of the hourly GRI, and the TWAP settles it.
 
 Siliqua indexes are published data, not investment advice. Nothing here is a statement of fact about any provider, and no provider endorses it.
+
+**Contents:** [Status](#status) · [Architecture](#architecture) · [Mainnet contracts](#mainnet-contracts) · [How GRI is computed](#how-gri-is-computed) · [Trust model](#trust-model) · [Repository](#repository) · [Run it locally](#run-it-locally) · [Checks](#checks) · [Security](#security) · [Documents](#documents) · [License](#license)
 
 ## Status
 
@@ -54,6 +57,41 @@ Live on Robinhood Chain mainnet (chain ID 4663) since 2026-12-02. Markets use re
 | Contract audit                           | Not done |
 
 Addresses, deploy transactions, source verification status and trust boundaries are listed in [contracts/announcement.md](contracts/announcement.md). The methodology is still a draft: [GRI](docs/methodology/gri-v1.0.md) with its [amendments](docs/methodology/gri-v1.0-amendments.md) (GRI uses the median, not the mean in the original text), [CMI](docs/methodology/cmi-v1.0.md).
+
+## Architecture
+
+```mermaid
+flowchart LR
+    P[GPU price sources] --> C[Price collectors]
+    C --> D[(Postgres)]
+    D --> E[Index engine]
+    E --> D
+    D --> O[3 operator nodes]
+    O -->|signed values| R[Relayer]
+    R --> S[SiliquaOracle]
+    S --> M[RangeMarket]
+    K[Market keeper] -->|create, settle| F[MarketFactory]
+    F --> M
+    M -->|fee| FR[FeeRouter]
+    S --> I[Indexer]
+    M --> I
+    I --> D
+    D --> A[API]
+    A --> W[Web]
+```
+
+## Mainnet contracts
+
+Robinhood Chain, chain ID 4663. Deploy transactions and roles are in [contracts/announcement.md](contracts/announcement.md).
+
+| Contract | Address |
+| --- | --- |
+| SiliquaOracle | [`0xB42CeA618e0fF2B964ED7919aef71B4ac8CA4f35`](https://robinhoodchain.blockscout.com/address/0xB42CeA618e0fF2B964ED7919aef71B4ac8CA4f35) |
+| MarketFactory | [`0xF3696C79C40F8c3A2D1197CE8F9e0b64C04cE4Bd`](https://robinhoodchain.blockscout.com/address/0xF3696C79C40F8c3A2D1197CE8F9e0b64C04cE4Bd) |
+| FeeRouter | [`0x29e27243cB06441427d06bc3b5639496c9F6219c`](https://robinhoodchain.blockscout.com/address/0x29e27243cB06441427d06bc3b5639496c9F6219c) |
+| OracleRegistry | [`0x7e5caD996B0c84EFD503A9D13BaD332e13CcdeAe`](https://robinhoodchain.blockscout.com/address/0x7e5caD996B0c84EFD503A9D13BaD332e13CcdeAe) |
+| TimelockController | [`0x4830f199b24F2b3261bc09eF8Fb875905a643421`](https://robinhoodchain.blockscout.com/address/0x4830f199b24F2b3261bc09eF8Fb875905a643421) |
+| Safe (guardian) | [`0x27cF1455E761eBcEbD8dd7354e16Ff36673fD11D`](https://robinhoodchain.blockscout.com/address/0x27cF1455E761eBcEbD8dd7354e16Ff36673fD11D) |
 
 ## How GRI is computed
 
@@ -84,6 +122,7 @@ workers/social-collectors  Farcaster and Bluesky collectors for CMI
 workers/index-engine       Hourly GRI, daily CMI, monthly export, verify
 workers/oracle-node        One per operator: computes and signs
 workers/watchdog           Coverage and freshness alerts
+carat                      GPU rental for AI agents, paid in USDG (beta)
 contracts                  Solidity contracts and Foundry tests
 db/migrations              Plain SQL migrations
 test-vectors               Golden vectors shared by every consumer
@@ -129,6 +168,8 @@ uv run python -m index_engine.verify ./export --sample 100
 
 ## Checks
 
+Every pull request and every push to `main` runs the [CI workflow](.github/workflows/ci.yml). To run the same suites locally:
+
 ```bash
 pnpm lint
 pnpm typecheck
@@ -136,6 +177,10 @@ pnpm -r test
 DATABASE_URL=... uv run --python 3.12 pytest db packages workers
 cd contracts && forge test
 ```
+
+## Security
+
+The contracts have not had an external audit. Report vulnerabilities privately, as described in [SECURITY.md](SECURITY.md).
 
 ## Documents
 
@@ -148,4 +193,4 @@ The $SILQ token and its launch are not part of this repository. Its address is r
 
 ## License
 
-Not yet chosen.
+[MIT](LICENSE). The license covers this project's own code. It does not grant rights to the Siliqua name and logo, or to third-party material such as recorded provider pages in test fixtures.
