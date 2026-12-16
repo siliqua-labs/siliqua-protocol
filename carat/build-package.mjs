@@ -1,6 +1,12 @@
 // Builds the npm package of the agent into dist/: node build-package.mjs
 // Node does not strip types inside node_modules, so the package ships JavaScript.
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 
 const source = JSON.parse(readFileSync("package.json", "utf8"));
@@ -33,7 +39,8 @@ writeFileSync(
     {
       name: "siliqua-carat",
       version: "0.1.1",
-      description: "Let an AI agent rent GPUs through Carat, paid in USDG from its own wallet",
+      description:
+        "Let an AI agent rent GPUs through Carat, paid in USDG from its own wallet",
       type: "module",
       bin: { "siliqua-carat": "bin.js" },
       engines: { node: ">=22" },

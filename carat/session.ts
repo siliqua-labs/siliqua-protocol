@@ -110,7 +110,12 @@ export function openSessions(apiKey: string, send = fetch) {
   }
 
   // Not signed, so nothing is created; it only tells the number the next session would get.
-  function ask(account: Address, key: Address, limit: bigint, expiresAt: number) {
+  function ask(
+    account: Address,
+    key: Address,
+    limit: bigint,
+    expiresAt: number,
+  ) {
     return rpc<{
       sessionId: string;
       signatureRequest: { data: { message: { nonce: string } } };

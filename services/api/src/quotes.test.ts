@@ -60,7 +60,7 @@ test("quotes list the newest price per source since the fast window", async () =
   ]);
   assert.equal(first.json().methodologyVersion, "1.0");
   assert.equal(
-    (seen[0]?.[1] as Date).toISOString(),
+    (seen[0]?.[1] as Date | undefined)?.toISOString(),
     new Date(NOW - 45 * 60 * 1000).toISOString(),
   );
   await app.inject({ method: "GET", url: "/v1/indexes/h100/quotes" });

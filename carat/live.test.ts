@@ -7,7 +7,6 @@ import { test } from "node:test";
 import { setImmediate } from "node:timers/promises";
 import { encodeFunctionData, parseAbi, verifyMessage } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
-import type { Fee } from "./fee.ts";
 import {
   openAgent,
   parseSession,
@@ -16,9 +15,10 @@ import {
   sessionFunds,
   withdraw,
 } from "./agent.ts";
-import { type Prepared, usdgTransfer } from "./session-call.ts";
+import type { Fee } from "./fee.ts";
 import { createApp } from "./http.ts";
 import { quote } from "./quote.ts";
+import { type Prepared, usdgTransfer } from "./session-call.ts";
 import { testStore } from "./testing.ts";
 
 const SSH_KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5 me@laptop";
@@ -351,7 +351,10 @@ test("withdraw sends the whole balance, and only to a sound address", async () =
     c === c.toLowerCase() ? c.toUpperCase() : c.toLowerCase(),
   );
   for (const bad of ["", "0x123", typo, owner])
-    await assert.rejects(withdraw(owner, bad, reader, send), /give the address/);
+    await assert.rejects(
+      withdraw(owner, bad, reader, send),
+      /give the address/,
+    );
   eth = 0n;
   await assert.rejects(withdraw(owner, to, reader, send), /little ETH/);
   assert.equal(paid.length, 0);
@@ -445,7 +448,11 @@ test("the session takes only the shortfall, and signs only that transfer", async
   let wallet = 3_000_000n;
   const reader = {
     readContract: async ({ functionName, args }: any) =>
-      functionName === "decimals" ? 6 : args[0] === account ? 9_000_000n : wallet,
+      functionName === "decimals"
+        ? 6
+        : args[0] === account
+          ? 9_000_000n
+          : wallet,
     getBalance: async () => 1n,
   } as any;
 

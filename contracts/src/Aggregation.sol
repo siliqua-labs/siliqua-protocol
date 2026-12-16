@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: UNLICENSED
+// SPDX-License-Identifier: MIT
 pragma solidity 0.8.28;
 
 /// Median and outlier drop of docs/spec/oracle-v1.md section 7. Integer arithmetic only.

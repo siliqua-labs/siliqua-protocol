@@ -18,8 +18,8 @@ import {
   isRejection,
   signText,
   signTyped,
-  useAccount,
   UserError,
+  useAccount,
   type WalletChain,
 } from "../lib/wallet";
 import { AgentSession } from "./AgentSession";

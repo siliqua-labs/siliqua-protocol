@@ -38,8 +38,12 @@ def build_request(command, argument, key):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["gpus", "credits", "rent", "list", "show", "stop", "receipts"])
-    parser.add_argument("argument", nargs="?", help="GPU id for rent, instance id for show and stop")
+    parser.add_argument(
+        "command", choices=["gpus", "credits", "rent", "list", "show", "stop", "receipts"]
+    )
+    parser.add_argument(
+        "argument", nargs="?", help="GPU id for rent, instance id for show and stop"
+    )
     args = parser.parse_args()
     if args.command in ("rent", "show", "stop") and not args.argument:
         parser.error(f"{args.command} needs an argument")
