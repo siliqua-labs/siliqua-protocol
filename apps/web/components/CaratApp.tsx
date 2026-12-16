@@ -14,11 +14,12 @@ import { formatUnits, parseUnits } from "viem";
 import {
   authorize,
   errorText,
+  explorerTx,
   isRejection,
   signText,
   signTyped,
-  UserError,
   useAccount,
+  UserError,
   type WalletChain,
 } from "../lib/wallet";
 import { AgentSession } from "./AgentSession";
@@ -71,6 +72,8 @@ type Receipt = {
   startedAt: number;
   paidMicro: string;
   feeMicro: string;
+  // Null until the fee transfer has succeeded on chain.
+  feeTx: string | null;
   griMicro: string;
   vsGriBps: string;
   stopReason: string;
@@ -984,7 +987,15 @@ export function CaratApp({ chain }: { chain: WalletChain }) {
                       </td>
                       <td>{(r.seconds / 60).toFixed(1)}</td>
                       <td>{usd(r.paidMicro)}</td>
-                      <td>{usd(r.feeMicro)}</td>
+                      <td>
+                        {usd(r.feeMicro)}
+                        {r.feeTx && (
+                          <>
+                            {" "}
+                            <a href={explorerTx(chain, r.feeTx)}>tx</a>
+                          </>
+                        )}
+                      </td>
                       <td>{usd(r.griMicro)}</td>
                       <td>{(Number(r.vsGriBps) / 100).toFixed(1)}%</td>
                       <td>{r.stopReason}</td>
