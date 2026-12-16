@@ -20,11 +20,11 @@ _The price of a GPU hour, computed by published rules._
 
 [![CI](https://github.com/siliqua-labs/siliqua-protocol/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/siliqua-labs/siliqua-protocol/actions/workflows/ci.yml)
 ![Indexes](https://img.shields.io/badge/Indexes-GRI_%C2%B7_CMI-6d001a)
-![Chain](https://img.shields.io/badge/Chain-Robinhood_4663-1a1a1a)
-![Runtime](https://img.shields.io/badge/Runtime-Next.js_%C2%B7_TypeScript_%C2%B7_Python-f6f2ec)
-![Contracts](https://img.shields.io/badge/Contracts-Solidity_%C2%B7_Foundry-1a1a1a)
+![Chain](https://img.shields.io/badge/Chain-Robinhood_4663-00c805)
+![Runtime](https://img.shields.io/badge/Runtime-Next.js_%C2%B7_TypeScript_%C2%B7_Python-3178c6)
+![Contracts](https://img.shields.io/badge/Contracts-Solidity_%C2%B7_Foundry-2e6e52)
 ![Audit](https://img.shields.io/badge/Audit-not_done-a1500b)
-[![License](https://img.shields.io/badge/License-MIT-1a1a1a)](LICENSE)
+[![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 
 </div>
 
