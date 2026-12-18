@@ -29,7 +29,6 @@ type AgentReceipt = {
   vendor: string;
   gpu: string;
   startedAt: number;
-  seconds: number;
   paidMicro: string;
   feeMicro: string;
   vsGriBps: string;
@@ -41,6 +40,8 @@ type Step = "wallet" | "session" | "rules" | "token" | "revoke";
 const usd = (micro: string) => Number(formatUnits(BigInt(micro), 6)).toFixed(3);
 const utc = (ms: number) =>
   new Date(ms).toISOString().slice(0, 16).replace("T", " ");
+// The column is narrow, so the table drops the year.
+const shortUtc = (ms: number) => utc(ms).slice(5);
 
 async function hosted<T>(
   path: string,
@@ -359,7 +360,6 @@ export function HostedAgent({
                   <tr>
                     <th>Rental</th>
                     <th>Started (UTC)</th>
-                    <th>Minutes</th>
                     <th>Paid USDG</th>
                     <th>Fee USDG</th>
                     <th>vs GRI</th>
@@ -372,8 +372,7 @@ export function HostedAgent({
                       <td>
                         {r.vendor} {r.gpu}
                       </td>
-                      <td>{utc(r.startedAt)}</td>
-                      <td>{(r.seconds / 60).toFixed(1)}</td>
+                      <td>{shortUtc(r.startedAt)}</td>
                       <td>{usd(r.paidMicro)}</td>
                       <td>{usd(r.feeMicro)}</td>
                       <td>{(Number(r.vsGriBps) / 100).toFixed(1)}%</td>
