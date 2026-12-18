@@ -30,6 +30,7 @@ import {
 import { useAppState } from "./AppState";
 import styles from "./CaratApp.module.css";
 import { CopyButton } from "./CopyButton";
+import { HostedAgent } from "./HostedAgent";
 import ui from "./ui.module.css";
 
 // The token Carat pays with, the same as PAYMENT.asset in carat/texel.ts.
@@ -153,13 +154,21 @@ function operationHash(
 
 // A smart account owned by the user's wallet. A session key, held by the agent, may move USDG from
 // it up to a total and until a date, both enforced on chain.
-export function AgentSession({ chain }: { chain: WalletChain }) {
+export function AgentSession({
+  chain,
+  token,
+}: {
+  chain: WalletChain;
+  // The signed-in Carat session, empty when signed out.
+  token: string;
+}) {
   const { toast } = useAppState();
   const [busy, setBusy] = useState(false);
   const [balances, setBalances] = useState<Balances>();
   const [code, setCode] = useState("");
   const [done, setDone] = useState("");
   const [revoked, setRevoked] = useState(false);
+  const [hostedAddress, setHostedAddress] = useState("");
 
   async function read(): Promise<Balances> {
     const owner = await connectWallet(chain);
@@ -445,8 +454,10 @@ export function AgentSession({ chain }: { chain: WalletChain }) {
             <label className={`${styles.field} ${styles.wide}`}>
               <span className="label">Agent wallet address</span>
               <input
+                key={hostedAddress}
                 name="agent"
                 className={ui.input}
+                defaultValue={hostedAddress}
                 maxLength={42}
                 required
               />
@@ -489,6 +500,8 @@ export function AgentSession({ chain }: { chain: WalletChain }) {
             this account at once and costs a little gas.
           </p>
         </form>
+
+        <HostedAgent token={token} code={code} onAddress={setHostedAddress} />
       </div>
     </section>
   );
