@@ -73,6 +73,12 @@ test("three failures pause the vendor and the fourth request never reaches it", 
   await assert.rejects(prepare, /is paused after repeated failures/);
   assert.equal(calls, 3);
   assert.deepEqual(await live.pausedVendors(), ["texel"]);
+  const [texel, tensorgrid] = await live.vendorHealth();
+  assert.deepEqual(
+    [texel?.vendor, texel?.failures, texel?.paused],
+    ["texel", 3, true],
+  );
+  assert.equal(tensorgrid?.paused, false);
 });
 
 test("a price above the user's cap is the rules at work, not a vendor failure", async () => {

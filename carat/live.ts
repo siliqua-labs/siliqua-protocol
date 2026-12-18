@@ -169,20 +169,29 @@ export function openLive(
     }
   }
 
+  // Switched by hand, or paused after repeated failures.
+  async function pausedVendors() {
+    const paused: string[] = [];
+    for (const { vendor } of all)
+      if (
+        (vendor.name === "texel" && texelPaused()) ||
+        (await health.pausedUntil(vendor.name, Date.now())) !== null
+      )
+        paused.push(vendor.name);
+    return paused;
+  }
+
   return {
     vendors: all.map((s) => s.vendor),
     collect,
-    pausedVendors: async () => {
-      const paused: string[] = [];
-      for (const { vendor } of all)
-        if (
-          (vendor.name === "texel" && texelPaused()) ||
-          (await health.pausedUntil(vendor.name, Date.now())) !== null
-        )
-          paused.push(vendor.name);
-      return paused;
+    pausedVendors,
+    // What the status page shows: the last day of each vendor, and whether it is skipped now.
+    async vendorHealth() {
+      const paused = await pausedVendors();
+      return (await health.summary(all.map((s) => s.vendor.name))).map(
+        (entry) => ({ ...entry, paused: paused.includes(entry.vendor) }),
+      );
     },
-    vendorHealth: () => health.summary(all.map((s) => s.vendor.name)),
 
     async prepare(
       address: string,
