@@ -70,6 +70,9 @@ export function HostedAgent({
   const [agentToken, setAgentToken] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState("");
+  // The session code already handed over, so a new code reads as not given yet.
+  const [givenCode, setGivenCode] = useState("");
+  const given = code !== "" && givenCode === code;
 
   const load = useCallback(async () => {
     const found = await hosted<Wallet>("/agent-wallet", token);
@@ -103,7 +106,7 @@ export function HostedAgent({
     act(async () => {
       await hosted("/agent-wallet/session", token, "POST", { code });
       await load();
-      setDone("The hosted agent can now draw funds with this session.");
+      setGivenCode(code);
     });
 
   function saveRules(event: FormEvent<HTMLFormElement>) {
@@ -227,11 +230,13 @@ export function HostedAgent({
               </button>
             </div>
             <p>
-              {code
-                ? "Ready to give."
-                : wallet.hasSession
-                  ? "A session is already saved. Create a new one in step 4 only to replace it."
-                  : "Create the session in step 4 first."}
+              {given
+                ? "Given. The hosted agent can now draw funds with this session."
+                : code
+                  ? "Ready to give."
+                  : wallet.hasSession
+                    ? "A session is already saved. Create a new one in step 4 only to replace it."
+                    : "Create the session in step 4 first."}
             </p>
             <p>
               <strong>b.</strong> Rules: the most it may spend and the highest
