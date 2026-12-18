@@ -7,8 +7,39 @@ import { formatInt, formatUtc } from "../../lib/format";
 
 export const metadata: Metadata = { title: "Status" };
 
+type VendorHealth = {
+  vendor: string;
+  fills: number;
+  failures: number;
+  pausedUntil: number | null;
+  paused: boolean;
+};
+
+const VENDOR_NAMES: Record<string, string> = {
+  texel: "Texel",
+  tensorgrid: "TensorGrid",
+};
+
+// Read from the Carat service by this server, never by the browser. A deployment without it has
+// no vendor section; a service that does not answer says so on the page.
+async function getVendorHealth(): Promise<VendorHealth[] | null | "failed"> {
+  const base = process.env.CARAT_API_URL;
+  if (!base) return null;
+  try {
+    const response = await fetch(`${base}/vendors`, {
+      next: { revalidate: 60 },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) throw new Error(`answered ${response.status}`);
+    return ((await response.json()) as { vendors: VendorHealth[] }).vendors;
+  } catch (error) {
+    console.error("status: vendor health could not be read", error);
+    return "failed";
+  }
+}
+
 export default async function StatusPage() {
-  const status = await getStatus();
+  const [status, vendors] = await Promise.all([getStatus(), getVendorHealth()]);
   return (
     <div className={ui.page}>
       <p className="label">
@@ -37,6 +68,65 @@ export default async function StatusPage() {
           The status feed is not connected to this deployment yet.
         </p>
       )}
+      {vendors && (vendors === "failed" || vendors.length > 0) && (
+        <Vendors vendors={vendors} />
+      )}
+    </div>
+  );
+}
+
+function Vendors({ vendors }: { vendors: VendorHealth[] | "failed" }) {
+  return (
+    <div style={{ marginTop: 24 }}>
+      <h2>GPU vendors</h2>
+      <p>
+        Carat skips a vendor that gives no price within 10 seconds, and pauses
+        it for an hour after three failures inside an hour. The last 24 hours.
+      </p>
+      {vendors === "failed" ? (
+        <p>The vendor feed did not answer. Try again in a minute.</p>
+      ) : (
+        <DataTable caption="Vendors">
+          <thead>
+            <tr>
+              <th scope="col">Vendor</th>
+              <th scope="col">State</th>
+              <th scope="col">Fills</th>
+              <th scope="col">Failures</th>
+              <th scope="col">Fill rate</th>
+            </tr>
+          </thead>
+          <tbody>
+            {vendors.map((vendor) => {
+              const attempts = vendor.fills + vendor.failures;
+              return (
+                <tr key={vendor.vendor}>
+                  <td>{VENDOR_NAMES[vendor.vendor] ?? vendor.vendor}</td>
+                  <td>
+                    {vendor.paused
+                      ? vendor.pausedUntil === null
+                        ? "■ paused"
+                        : `■ paused until ${formatUtc(new Date(vendor.pausedUntil).toISOString())}`
+                      : "● taking rentals"}
+                  </td>
+                  <td>{formatInt(vendor.fills)}</td>
+                  <td>{formatInt(vendor.failures)}</td>
+                  <td>
+                    {attempts === 0
+                      ? "no attempts"
+                      : `${Math.round((vendor.fills * 100) / attempts)}%`}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </DataTable>
+      )}
+      <p>
+        Fill rate is fills divided by fills plus failures. A failure is a vendor
+        that gave no usable price or refused to start a paid rental. A rental
+        refused by a user's own rules is not counted.
+      </p>
     </div>
   );
 }
