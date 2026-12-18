@@ -7,7 +7,9 @@ import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import type { Funds } from "./agent.ts";
 import { createApp } from "./http.ts";
 import { openHosted } from "./hosted.ts";
+import { openJobs } from "./jobs.ts";
 import { openMcpHttp } from "./mcp-http.ts";
+import { quote as priceQuote } from "./quote.ts";
 import { quote } from "./quote.ts";
 import { testStore } from "./testing.ts";
 import { openWallets } from "./wallets.ts";
@@ -106,6 +108,49 @@ test("the owner creates the wallet, saves a session and gets a token that can ro
   const agentId = (await wallets.accountOf(owner.wallet.address)) as number;
   assert.equal(seen.key, await wallets.key(agentId));
   assert.ok(seen.funds);
+  server.close();
+});
+
+test("the wallet reports when its token ends, and revoking clears it", async () => {
+  const { call, signIn, server } = await start(async () => ({}));
+  const owner = await signIn();
+  await call("/agent-wallet", "POST", {}, owner.token);
+  assert.equal((await call("/agent-wallet", "GET", undefined, owner.token)).data.tokenExpiresAt, null);
+  await call("/agent-wallet/token", "POST", {}, owner.token);
+  const ends = (await call("/agent-wallet", "GET", undefined, owner.token)).data.tokenExpiresAt;
+  const days = (ends - Date.now()) / 86_400_000;
+  assert.ok(days > 29.9 && days <= 30);
+  await call("/agent-wallet/revoke", "POST", {}, owner.token);
+  assert.equal((await call("/agent-wallet", "GET", undefined, owner.token)).data.tokenExpiresAt, null);
+  server.close();
+});
+
+test("the owner reads the receipts of the agent wallet, nobody else does", async () => {
+  const { call, signIn, store, wallets, server } = await start(async () => ({}));
+  const owner = await signIn();
+  const other = await signIn();
+  assert.deepEqual((await call("/agent-wallet/receipts", "GET", undefined, owner.token)).data, { receipts: [] });
+  await call("/agent-wallet", "POST", {}, owner.token);
+  const agentId = (await wallets.accountOf(owner.wallet.address)) as number;
+  const t0 = Date.parse("2026-12-13T14:00:00Z");
+  const gri = 2_000_000n;
+  const jobs = openJobs(store);
+  const vendor = { name: "texel" as const, start: async () => ({ instanceId: "i1" }), stop: async () => {} };
+  await store.savePolicy(agentId, { budgetUsdg: "10", perJobUsdg: "5", ceiling: "1.2", vendors: ["texel"], gpus: ["a100"] });
+  const offer = priceQuote(
+    { valueMicroUsd: gri, status: "LIVE", updatedAt: new Date(t0) },
+    [{ vendor: "texel", microUsdPerHour: 1_800_000n }],
+    12_000n,
+    1n,
+    new Date(t0),
+  );
+  await jobs.start(agentId, "a100", 1n, offer, gri, vendor, t0);
+  await jobs.tick([vendor], t0 + 3_540_000);
+  const mine = (await call("/agent-wallet/receipts", "GET", undefined, owner.token)).data.receipts;
+  assert.equal(mine.length, 1);
+  assert.equal(mine[0].vendor, "texel");
+  assert.deepEqual((await call("/agent-wallet/receipts", "GET", undefined, other.token)).data, { receipts: [] });
+  assert.equal((await call("/agent-wallet/receipts", "GET")).status, 401);
   server.close();
 });
 

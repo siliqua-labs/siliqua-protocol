@@ -133,6 +133,15 @@ export function openStore(url: string, schema = "carat", options?: string) {
       if (!row) throw new Error(`account ${accountId} not found`);
       return row.address;
     },
+    // When the longest-lived open session of the account ends, in ms; undefined with none.
+    async sessionExpiry(accountId: number): Promise<number | undefined> {
+      const [row] = await run<{ ends: Date | null }>(
+        "server",
+        "SELECT max(expires_at) AS ends FROM sessions WHERE account_id = $1 AND expires_at > now()",
+        [accountId],
+      );
+      return row?.ends ? new Date(row.ends).getTime() : undefined;
+    },
     async closeAccountSessions(accountId: number): Promise<void> {
       await run("server", "DELETE FROM sessions WHERE account_id = $1", [
         accountId,

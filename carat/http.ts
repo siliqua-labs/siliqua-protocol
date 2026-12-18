@@ -257,6 +257,15 @@ export function createApp(
           const routed = await hosted.route(accountId, await readJson(request));
           return send(routed.status, toJson(routed.body));
         }
+        if (route === "GET /agent-wallet/receipts") {
+          const agentId = await hosted.agentOf(accountId);
+          return send(
+            200,
+            toJson({
+              receipts: agentId === undefined ? [] : await jobs.receipts(agentId),
+            }),
+          );
+        }
         const handled = await hosted.owner(route, accountId, () =>
           readJson(request),
         );

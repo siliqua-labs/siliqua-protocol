@@ -35,6 +35,11 @@ export function openHosted(
   };
 
   return {
+    // The hosted wallet that acts for this owner, if one was created.
+    async agentOf(ownerAccountId: number) {
+      return (await ownedBy(ownerAccountId)).agentId;
+    },
+
     // The owner's side: the signed-in person manages the wallet that acts for them.
     async owner(
       route: string,
@@ -57,6 +62,8 @@ export function openHosted(
           body: {
             address: await store.address(agentId),
             hasSession: (await wallets.session(agentId)) !== undefined,
+            // Only the hash of a token is kept, so the page can say whether one is live but not show it.
+            tokenExpiresAt: (await store.sessionExpiry(agentId)) ?? null,
             rules: (await store.policy(agentId)) ?? null,
           },
         };
