@@ -4,10 +4,13 @@ import { createServer, type IncomingMessage } from "node:http";
 import { createPublicClient, createWalletClient, type Hex, http } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { chain, type Verify, verifyOnChain, walletAuth } from "./auth.ts";
+import { openAgent, parseSession, sessionFunds } from "./agent.ts";
 import { demoVendors } from "./demo.ts";
 import { type FeeChain, usdgChain } from "./fee.ts";
+import { type Hosted, openHosted } from "./hosted.ts";
 import { parseAddress, parseContact, parseKind, parsePolicy } from "./input.ts";
 import { NotStarted, openJobs, Refused, type Vendor } from "./jobs.ts";
+import { openMcpHttp } from "./mcp-http.ts";
 import { openLive, parseSshKey, texelPaused } from "./live.ts";
 import { startingRules } from "./policy.ts";
 import { toMicro } from "./quote.ts";
@@ -20,6 +23,7 @@ import {
 } from "./service.ts";
 import { openSessions } from "./session.ts";
 import { openStore, type Store } from "./store.ts";
+import { openWallets, parseMasterKey } from "./wallets.ts";
 
 function rateLimit(perMinute: number) {
   let window = 0;
@@ -50,16 +54,21 @@ function visitor(request: IncomingMessage): string {
   return request.socket.remoteAddress ?? "";
 }
 
-async function readJson(
-  request: IncomingMessage,
-): Promise<Record<string, unknown> | null> {
-  if (!request.headers["content-type"]?.startsWith("application/json"))
-    throw new BadRequest("send application/json");
+async function readText(request: IncomingMessage): Promise<string> {
   let text = "";
   for await (const chunk of request) {
     text += chunk;
     if (text.length > 16_384) throw new BadRequest("body too large");
   }
+  return text;
+}
+
+async function readJson(
+  request: IncomingMessage,
+): Promise<Record<string, unknown> | null> {
+  if (!request.headers["content-type"]?.startsWith("application/json"))
+    throw new BadRequest("send application/json");
+  const text = await readText(request);
   try {
     return JSON.parse(text);
   } catch {
@@ -77,6 +86,8 @@ export function createApp(
   vendors: Vendor[] = [],
   real?: { fees: FeeChain; send?: typeof fetch },
   sessions?: ReturnType<typeof openSessions>,
+  hosted?: Hosted,
+  mcp?: ReturnType<typeof openMcpHttp>,
 ) {
   const auth = walletAuth(ORIGIN, verify);
   const jobs = openJobs(store);
@@ -87,6 +98,7 @@ export function createApp(
   const signUp = rateLimit(5);
   const signIn = rateLimit(20);
   const sessionAsks = rateLimit(40);
+  const routeAsks = rateLimit(10);
   const server = createServer(async (request, response) => {
     const send = (status: number, body: unknown) =>
       response
@@ -111,6 +123,27 @@ export function createApp(
           error: "session expired or unknown, sign in again",
         });
 
+      if (mcp && url.pathname === "/mcp") {
+        if (route !== "POST /mcp")
+          return send(405, { error: "use POST" });
+        const body = await readText(request);
+        const answered = await mcp.fetch(
+          new Request("http://localhost/mcp", {
+            method: "POST",
+            headers: Object.fromEntries(
+              Object.entries(request.headers).flatMap(([name, value]) =>
+                typeof value === "string" &&
+                !["content-length", "transfer-encoding", "connection"].includes(name)
+                  ? [[name, value]]
+                  : [],
+              ),
+            ),
+            body,
+          }),
+        );
+        response.writeHead(answered.status, Object.fromEntries(answered.headers));
+        return void response.end(Buffer.from(await answered.arrayBuffer()));
+      }
       if (route === "GET /quotes") {
         const param = (name: string) => url.searchParams.get(name) ?? undefined;
         const wanted = parseRequest(
@@ -183,8 +216,12 @@ export function createApp(
         return send(200, {
           renting: live ? "live" : vendors.length > 0 ? "demo" : "off",
           texelPaused: texelPaused(),
+          // Every vendor skipped now: switched by hand, or paused after repeated failures.
+          pausedVendors: live ? await live.pausedVendors() : [],
           sessions: sessions !== undefined,
         });
+      if (route === "GET /vendors")
+        return send(200, toJson({ vendors: live ? await live.vendorHealth() : [] }));
 
       // No sign-in: only a signature from the owner or the session key makes anything happen.
       const sessionRoute =
@@ -209,6 +246,21 @@ export function createApp(
             name as "account" | "grant" | "prepare" | "revoke" | "submit"
           ](body),
         );
+      }
+
+      if (hosted && (route === "POST /route" || route.includes(" /agent-wallet"))) {
+        if (accountId === undefined)
+          return send(401, { error: "sign in first" });
+        if (route === "POST /route") {
+          if (!routeAsks(String(accountId)))
+            return send(429, { error: "too many routes, wait a minute" });
+          const routed = await hosted.route(accountId, await readJson(request));
+          return send(routed.status, toJson(routed.body));
+        }
+        const handled = await hosted.owner(route, accountId, () =>
+          readJson(request),
+        );
+        if (handled) return send(handled.status, toJson(handled.body));
       }
 
       // Renting for real needs no sign-in: the payment signatures prove the wallet.
@@ -381,6 +433,10 @@ if (import.meta.main) {
   const store = openStore(url);
   // A wrong address or a missing schema stops the server here, not at the first visitor.
   await store.idOf("");
+  // Hosted agents call this same server, so the rules and limits are the ones every caller meets.
+  const selfUrl = `http://127.0.0.1:${port}`;
+  const reader = createPublicClient({ chain, transport: http() });
+  const walletKey = process.env.CARAT_WALLET_KEY;
   createApp(
     store,
     fetchQuote,
@@ -390,6 +446,16 @@ if (import.meta.main) {
     process.env.ALCHEMY_API_KEY
       ? openSessions(process.env.ALCHEMY_API_KEY)
       : undefined,
+    real && walletKey
+      ? openHosted(
+          store,
+          openWallets(store, parseMasterKey(walletKey)),
+          fetchQuote,
+          (key, funds) => openAgent(key, selfUrl, fetch, funds),
+          (key, code) => sessionFunds(key, parseSession(code), reader, selfUrl),
+        )
+      : undefined,
+    openMcpHttp(selfUrl),
   ).listen(port, host, () =>
     console.error(
       `listening on ${host}:${port}${demo ? " (demo rentals)" : ""}${real ? " (REAL rentals)" : ""}`,

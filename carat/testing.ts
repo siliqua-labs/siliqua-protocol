@@ -13,10 +13,11 @@ if (!["127.0.0.1", "localhost"].includes(new URL(url).hostname))
     "the tests create and drop schemas: DATABASE_URL must be local",
   );
 
-const migration = readFileSync(
-  new URL("../db/migrations/0008_carat.sql", import.meta.url),
-  "utf8",
-);
+const migration = ["0008_carat.sql", "0009_carat_vendor_failures.sql", "0010_carat_agent_wallets.sql"]
+  .map((file) =>
+    readFileSync(new URL(`../db/migrations/${file}`, import.meta.url), "utf8"),
+  )
+  .join("\n");
 const made: { store: Store; schema: string }[] = [];
 
 async function admin(sql: string): Promise<void> {

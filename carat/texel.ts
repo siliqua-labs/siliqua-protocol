@@ -26,6 +26,9 @@ export type Price = {
   extra: { name: string; version: string };
 };
 
+// The vendor asked a price Carat will not sign. That is the rules at work, not a vendor fault.
+export class PriceRefused extends Error {}
+
 export function checkPrice(
   price: Price,
   maxAmount: bigint,
@@ -39,7 +42,9 @@ export function checkPrice(
     !/^\d+$/.test(price.amount) ||
     BigInt(price.amount) > maxAmount
   ) {
-    throw new Error(`refusing to sign this price: ${JSON.stringify(price)}`);
+    throw new PriceRefused(
+      `refusing to sign this price: ${JSON.stringify(price)}`,
+    );
   }
   return price;
 }

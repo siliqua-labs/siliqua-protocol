@@ -100,14 +100,18 @@ export function openStore(url: string, schema = "carat", options?: string) {
     idOf,
     account,
     // The session token is returned once; only its hash is kept. The kind is fixed at the first sign-in.
-    async openSession(address: string, kind: Kind): Promise<string> {
+    async openSession(
+      address: string,
+      kind: Kind,
+      ttlMs = SESSION_MS,
+    ): Promise<string> {
       const id = await account(address, kind);
       const token = `qt_${randomBytes(32).toString("base64url")}`;
       await tx("server", async (query) => {
         await query("DELETE FROM sessions WHERE expires_at < now()");
         await query(
           "INSERT INTO sessions (token_hash, account_id, expires_at) VALUES ($1, $2, $3)",
-          [hash(token), id, new Date(Date.now() + SESSION_MS)],
+          [hash(token), id, new Date(Date.now() + ttlMs)],
         );
       });
       return token;
@@ -128,6 +132,11 @@ export function openStore(url: string, schema = "carat", options?: string) {
       );
       if (!row) throw new Error(`account ${accountId} not found`);
       return row.address;
+    },
+    async closeAccountSessions(accountId: number): Promise<void> {
+      await run("server", "DELETE FROM sessions WHERE account_id = $1", [
+        accountId,
+      ]);
     },
     async closeSession(token: string): Promise<void> {
       await run("server", "DELETE FROM sessions WHERE token_hash = $1", [

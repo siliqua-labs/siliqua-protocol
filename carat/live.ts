@@ -3,7 +3,8 @@
 import { randomBytes } from "node:crypto";
 import { type FeeChain, feeData, isSignedByPayer, openFees } from "./fee.ts";
 import { BadRequest } from "./input.ts";
-import { type openJobs, Refused, type Vendor } from "./jobs.ts";
+import { openHealth } from "./health.ts";
+import { NotStarted, type openJobs, Refused, type Vendor } from "./jobs.ts";
 import { applyPolicy, perJobCap, startingRules } from "./policy.ts";
 import { quote, toMicro } from "./quote.ts";
 import type { fetchQuote } from "./service.ts";
@@ -15,6 +16,7 @@ import {
   tensorgridVendor,
 } from "./tensorgrid.ts";
 import {
+  PriceRefused,
   type Ssh,
   texelBill,
   texelOrder,
@@ -83,13 +85,28 @@ const sellers = (send: typeof fetch): Seller[] => [
 // Switched by hand: Texel publishes no status, and a price is still quoted during a pause.
 export const texelPaused = () => process.env.TEXEL_PAUSED === "1";
 
+// Brief, failover rule 1: a vendor that gives no price in this time is skipped.
+const READY_MS = 10_000;
+
+class NoAnswer extends Error {}
+
+function within<T>(ms: number, work: Promise<T>): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new NoAnswer()), ms);
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
+
 export function openLive(
   store: Store,
   jobs: ReturnType<typeof openJobs>,
   chain: FeeChain,
   send = fetch,
+  readyMs = READY_MS,
 ) {
   const fees = openFees(store);
+  const health = openHealth(store);
   const all = sellers(send);
   const sellerOf = (name: unknown) => {
     const seller = all.find((s) => s.vendor.name === name);
@@ -134,9 +151,38 @@ export function openLive(
 
   const collect = () => fees.collect(chain);
 
+  // The vendor's price request is the check that it can take a payment now. Nothing is signed
+  // yet, so a vendor that fails here costs the user nothing and the next offer is tried.
+  async function orderWithin(seller: Seller, order: Parameters<Seller["order"]>[0]) {
+    const { name } = seller.vendor;
+    try {
+      return await within(readyMs, seller.order(order));
+    } catch (error) {
+      if (error instanceof PriceRefused) throw error;
+      await health.record(name, "not_ready");
+      console.error(`live: ${name} cannot take a rental now`, error);
+      throw new Refused(
+        error instanceof NoAnswer
+          ? `${name} gave no price in ${readyMs / 1000} seconds`
+          : `${name} gave no usable price`,
+      );
+    }
+  }
+
   return {
     vendors: all.map((s) => s.vendor),
     collect,
+    pausedVendors: async () => {
+      const paused: string[] = [];
+      for (const { vendor } of all)
+        if (
+          (vendor.name === "texel" && texelPaused()) ||
+          (await health.pausedUntil(vendor.name, Date.now())) !== null
+        )
+          paused.push(vendor.name);
+      return paused;
+    },
+    vendorHealth: () => health.summary(all.map((s) => s.vendor.name)),
 
     async prepare(
       address: string,
@@ -156,6 +202,8 @@ export function openLive(
       // Refused before anything is signed. Set while Texel itself turns x402 payments down.
       if (name === "texel" && texelPaused())
         throw new Refused("Texel payments are paused");
+      if ((await health.pausedUntil(name, Date.now())) !== null)
+        throw new Refused(`${name} is paused after repeated failures`);
       if (hours > seller.maxHours)
         throw new BadRequest(
           `${name} rents at most ${seller.maxHours} hours at a time`,
@@ -169,7 +217,7 @@ export function openLive(
       if (!listed.allowed) throw new Refused(listed.refused.join(", "));
 
       const from = address;
-      const order = await seller.order({
+      const order = await orderWithin(seller, {
         gpu,
         from,
         sshKey,
@@ -237,20 +285,26 @@ export function openLive(
       const accountId = await store.account(asked.address, "person");
       const saved = await store.policy(accountId);
       if (!saved) await store.savePolicy(accountId, asked.rules);
-      const job = await jobs.start(
-        accountId,
-        gpu,
-        hours,
-        judged(
-          gri,
+      const job = await jobs
+        .start(
+          accountId,
+          gpu,
           hours,
-          order.amountMicro,
-          seller.vendor.name,
-          saved ?? asked.rules,
-        ),
-        gri.valueMicroUsd,
-        { ...seller.vendor, start: () => order.pay(paymentSignature) },
-      );
+          judged(
+            gri,
+            hours,
+            order.amountMicro,
+            seller.vendor.name,
+            saved ?? asked.rules,
+          ),
+          gri.valueMicroUsd,
+          { ...seller.vendor, start: () => order.pay(paymentSignature) },
+        )
+        .catch(async (error: unknown) => {
+          if (error instanceof NotStarted)
+            await health.record(seller.vendor.name, "not_started");
+          throw error;
+        });
       await fees.add(job.id, { ...fee.message, signature: feeSignature });
       // Not awaited: the answer must not wait for the chain. The monitor retries.
       collect().catch((error) => console.error("fee collection failed", error));
