@@ -213,8 +213,8 @@ export function HostedAgent({
         ) : (
           <>
             <p>
-              <strong>a.</strong> Give the session from step 4 to the hosted
-              agent.
+              <strong>a.</strong> Session: give the one from step 4 to the
+              hosted agent, so it can draw funds from your smart account.
             </p>
             <div className={styles.actions}>
               <button
@@ -234,7 +234,8 @@ export function HostedAgent({
                   : "Create the session in step 4 first."}
             </p>
             <p>
-              <strong>b.</strong> Set what the agent may spend.
+              <strong>b.</strong> Rules: the most it may spend and the highest
+              price it may pay. Carat enforces them on every rental.
             </p>
             <form onSubmit={saveRules}>
               <div className={styles.pair}>
@@ -261,7 +262,8 @@ export function HostedAgent({
               </div>
             </form>
             <p>
-              <strong>c.</strong> Make the token your agent connects with.
+              <strong>c.</strong> Token: who may call Carat for this agent. It
+              holds no money and can be revoked at any time.
             </p>
             <div className={styles.actions}>
               <button

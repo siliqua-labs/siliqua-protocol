@@ -466,6 +466,10 @@ export function AgentSession({
         >
           <form className={styles.step} onSubmit={grant}>
             <p className="label">4 · Session</p>
+            <p>
+              How much the agent may take and until when. The chain enforces
+              both, so nothing else can go past them.
+            </p>
             <div className={styles.pair}>
               <label className={`${styles.field} ${styles.wide}`}>
                 <span className="label">Agent wallet address</span>
