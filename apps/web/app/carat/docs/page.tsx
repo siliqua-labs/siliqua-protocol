@@ -89,6 +89,10 @@ export default function CaratDocsPage() {
             <b>I use an agent with MCP</b>
             <span>Claude Code and similar. Four steps, no code.</span>
           </a>
+          <a className={styles.path} href="#hosted">
+            <b>I want Carat to run the wallet</b>
+            <span>Hosted route over MCP. Nothing to install.</span>
+          </a>
           <a className={styles.path} href="#api">
             <b>I write my own agent</b>
             <span>Call the HTTP API and sign payments yourself.</span>
@@ -194,6 +198,149 @@ export default function CaratDocsPage() {
               </Command>
             </li>
           </ol>
+        </section>
+
+        <section id="hosted" className={styles.part}>
+          <h2>Hosted agent</h2>
+          <p className={styles.kicker}>
+            Carat holds the agent wallet for you and rents when your agent calls{" "}
+            <code>route</code> over MCP. Nothing runs on your computer. The key
+            stays on the Carat server, so the wallet can spend only what the
+            session you give it allows, and nothing more.
+          </p>
+          <Notice tone="danger">
+            The contracts are unaudited and the operators are one team. Carat
+            holds this wallet&apos;s key on its server, so you trust Carat with
+            whatever the session lets the wallet take. Keep the session limit
+            small.
+          </Notice>
+          <ol className={styles.steps}>
+            <li>
+              <h3>Create the agent wallet</h3>
+              <p>
+                On the <Link href="/carat#agent-session">Carat page</Link>, sign
+                in with your wallet (no gas, no funds move) and press Create
+                agent wallet. Its address is filled in for you in the next step.
+              </p>
+            </li>
+            <li>
+              <h3>Create a session and give it</h3>
+              <p>
+                Add USDG and a little ETH for gas to your smart account, create
+                a session with a total limit and an end date, then press Give
+                the session to the hosted agent. The chain refuses anything
+                above the limit or after the end date.
+              </p>
+            </li>
+            <li>
+              <h3>Set the rules</h3>
+              <p>
+                Budget, most per rental and the highest price as a multiple of
+                GRI. Carat checks them on every rental. With no saved rules the
+                defaults apply: 100 USDG in total, 20 per job, up to 1.2 times
+                GRI, so set your own.
+              </p>
+            </li>
+            <li>
+              <h3>Create the agent token</h3>
+              <p>
+                The token only lets your agent call Carat. It holds no money, is
+                valid 30 days and is shown once: copy it then. Creating a new
+                token ends the old one, and Revoke ends all of them. The page
+                tells you until when a token is live, but cannot show it again.
+              </p>
+            </li>
+            <li>
+              <h3>Connect your agent</h3>
+              <p>
+                Any MCP client that can reach an HTTP server and send a header.
+                With Claude Code:
+              </p>
+              <Command>
+                {
+                  'claude mcp add --transport http carat https://siliqua.tech/carat-api/mcp --header "Authorization: Bearer <token>"'
+                }
+              </Command>
+              <p className={styles.kicker}>
+                Without a token only <code>get_quotes</code> is offered. With
+                one the agent also gets the tools below.
+              </p>
+            </li>
+          </ol>
+          <h3>Tools</h3>
+          <Rows
+            rows={[
+              ["get_quotes", "Lists offers against GRI. Buys nothing. No token needed."],
+              [
+                "route",
+                "Takes gpu, hours (1 to 24) and your public SSH key. Quotes, picks the cheapest offer your rules allow, rents and pays, all in one call.",
+              ],
+              [
+                "list_rentals",
+                "Running rentals with SSH access, rules and what is left.",
+              ],
+              ["receipt", "What was paid, against GRI, and the fee transaction."],
+              ["stop_rental", "Stops a rental by its job id."],
+            ]}
+          />
+          <h3>What route does when a vendor fails</h3>
+          <Rows
+            rows={[
+              [
+                "No price in 10 seconds",
+                "The vendor is skipped and the next offer is tried.",
+              ],
+              [
+                "A payment is refused",
+                "The next offer under your ceiling is tried.",
+              ],
+              [
+                "Three failures in an hour",
+                "The vendor is paused for an hour, for every user.",
+              ],
+              [
+                "No offer left",
+                "Nothing is bought. The answer has routed: false, the reason and the best quote.",
+              ],
+            ]}
+          />
+          <p className={styles.kicker}>
+            A price above your ceiling or cap is your rules at work, not a vendor
+            failure, and does not count toward a pause. Status of each vendor is
+            on the <Link href="/status">status page</Link>. Each agent may call{" "}
+            <code>route</code> up to 10 times a minute.
+          </p>
+          <h3>Three limits, three places</h3>
+          <Rows
+            rows={[
+              [
+                "Session",
+                "Enforced by the chain: the total the wallet can ever pull and when it ends.",
+              ],
+              [
+                "Rules",
+                "Enforced by the Carat server: budget, most per rental, ceiling. The agent cannot change them.",
+              ],
+              [
+                "Token",
+                "Enforced by the Carat server: who may call Carat for this agent. It holds no money.",
+              ],
+            ]}
+          />
+          <h3>Stopping and what is left</h3>
+          <p>
+            <code>stop_rental</code> stops the machine but does not send money
+            back. Vendors such as Texel are paid in advance, so unused time stays
+            as credit with the vendor under the agent wallet. This wallet has no
+            ETH and no way to withdraw or export its key yet, so leftover USDG
+            and vendor credit cannot be taken out of it. Fund it only through
+            the session, and set the session limit to what you are willing to
+            spend.
+          </p>
+          <p>
+            Your rentals appear in the table under step 5 on the Carat page, with
+            what was paid, the fee and how the price compared with GRI.
+          </p>
         </section>
 
         <section id="rent" className={styles.part}>
@@ -353,6 +500,54 @@ export default function CaratDocsPage() {
               [
                 "GET /receipts",
                 "What was paid, against GRI. feeTx is null until the fee is on chain.",
+              ],
+              [
+                "GET /vendors",
+                "Per vendor: fills, failures, fill rate and whether it is paused. No token needed.",
+              ],
+            ]}
+          />
+
+          <h3 style={{ marginTop: 32 }}>Hosted agent</h3>
+          <p>
+            The same things the Carat page does for a hosted agent. The owner
+            calls them with their own token, the agent calls{" "}
+            <code>POST /route</code> with the agent token.
+          </p>
+          <Rows
+            rows={[
+              [
+                "POST /agent-wallet",
+                "Creates the wallet, or answers the one that exists: { address }.",
+              ],
+              [
+                "GET /agent-wallet",
+                "{ address, hasSession, tokenExpiresAt, rules }. tokenExpiresAt is in milliseconds, or null with no live token.",
+              ],
+              [
+                "POST /agent-wallet/session",
+                "{ code }: the session code from the Carat page. It must be made by your own wallet.",
+              ],
+              [
+                "PUT /agent-wallet/rules",
+                "{ budgetUsdg, perJobUsdg, ceiling, gpus, vendors }.",
+              ],
+              [
+                "POST /agent-wallet/token",
+                "Answers { token }, once. Valid 30 days. Ends the earlier tokens.",
+              ],
+              ["POST /agent-wallet/revoke", "Ends every token of the agent."],
+              [
+                "GET /agent-wallet/receipts",
+                "The receipts of the hosted agent, for its owner.",
+              ],
+              [
+                "POST /route",
+                "Agent token. { gpu, hours, sshKey } answers { routed: true, ... } or { routed: false, reason, quote }.",
+              ],
+              [
+                "POST /mcp",
+                "The same tools over MCP (streamable HTTP). Long calls stream and may begin with keepalive comment lines, so read the data line.",
               ],
             ]}
           />
