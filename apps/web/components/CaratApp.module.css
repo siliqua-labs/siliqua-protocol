@@ -264,3 +264,43 @@
 .address {
   overflow-wrap: anywhere;
 }
+
+/* A value the user must copy once: label, the value on its own line, and its copy button. */
+.reveal {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  border: 1px solid var(--ln);
+  background: var(--bg2);
+}
+
+.revealNote {
+  margin: 0;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--ln);
+  color: var(--dn);
+}
+
+.revealRow {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 14px 16px;
+}
+
+.revealRow + .revealRow {
+  border-top: 1px solid var(--ln);
+}
+
+.revealRow .label {
+  grid-column: 1 / -1;
+}
+
+.revealValue {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.9rem;
+  color: var(--tx);
+}

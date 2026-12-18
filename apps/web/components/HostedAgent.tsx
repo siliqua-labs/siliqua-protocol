@@ -284,20 +284,21 @@ export function HostedAgent({
               </button>
             </div>
             {agentToken && (
-              <div role="status">
-                <p>
-                  Shown once, valid 30 days. Give your agent this MCP address
-                  and send the token as <code>Authorization: Bearer TOKEN</code>
-                  . Creating a new token ends the old one.
+              <div role="status" className={styles.reveal}>
+                <p className={styles.revealNote}>
+                  Shown once. Valid 30 days. Creating a new token ends this one.
                 </p>
-                <p className={styles.address}>
-                  <code>{MCP_URL}</code>
-                </p>
-                <CopyButton text={MCP_URL} />
-                <p className={styles.address}>
-                  <code>{agentToken}</code>
-                </p>
-                <CopyButton text={agentToken} />
+                {[
+                  ["MCP address", MCP_URL],
+                  ["Token", agentToken],
+                  ["Header to send", `Authorization: Bearer ${agentToken}`],
+                ].map(([name, value]) => (
+                  <div key={name} className={styles.revealRow}>
+                    <span className="label">{name}</span>
+                    <code className={styles.revealValue}>{value}</code>
+                    <CopyButton text={value as string} />
+                  </div>
+                ))}
               </div>
             )}
             {done && <p role="status">{done}</p>}
