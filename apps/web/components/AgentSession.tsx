@@ -157,10 +157,14 @@ function operationHash(
 export function AgentSession({
   chain,
   token,
+  signIn,
+  signingIn,
 }: {
   chain: WalletChain;
   // The signed-in Carat session, empty when signed out.
   token: string;
+  signIn: () => void;
+  signingIn: boolean;
 }) {
   const { toast } = useAppState();
   const [busy, setBusy] = useState(false);
@@ -385,14 +389,19 @@ export function AgentSession({
       </h2>
       <div className={styles.steps}>
         <p>
-          Put USDG in a smart account that only your wallet owns. Your agent
-          gets a session key: it may take USDG from the account up to a total,
-          until a date, both enforced on chain. It can send that USDG to any
-          address, so set only what you are willing to let it spend.
+          Give an AI agent a limited budget for GPUs. It takes USDG from a smart
+          account that only your wallet owns, up to a total and until a date,
+          both enforced on chain. It can send that USDG to any address, so set
+          only what you are willing to let it spend.
+        </p>
+        <p>
+          <strong>Hosted agent</strong> (Carat runs the wallet, no computer
+          needed): do steps 1 to 5. <strong>Your own computer</strong>: do
+          steps 1, 2 and 4, and paste your agent's wallet address in step 4.
         </p>
 
         <div className={styles.step}>
-          <p className="label">Your smart account</p>
+          <p className="label">1 · Your smart account</p>
           {balances && (
             <>
               <p className={styles.address}>
@@ -415,7 +424,7 @@ export function AgentSession({
         </div>
 
         <form className={styles.step} onSubmit={deposit}>
-          <p className="label">Money</p>
+          <p className="label">2 · Money</p>
           <div className={styles.pair}>
             {input("USDG to add", "usdg", "5")}
             {input("ETH to add, for gas", "eth", "0.0002")}
@@ -448,60 +457,66 @@ export function AgentSession({
           {done && <p role="status">{done}</p>}
         </form>
 
-        <form className={styles.step} onSubmit={grant}>
-          <p className="label">Session</p>
-          <div className={styles.pair}>
-            <label className={`${styles.field} ${styles.wide}`}>
-              <span className="label">Agent wallet address</span>
-              <input
-                key={hostedAddress}
-                name="agent"
-                className={ui.input}
-                defaultValue={hostedAddress}
-                maxLength={42}
-                required
-              />
-            </label>
-            {input("Total limit, USDG", "limit", "5")}
-            {input("Valid for, days", "days", "7")}
-          </div>
-          <div className={styles.actions}>
-            <button
-              type="submit"
-              className={`${ui.btn} ${ui.primary}`}
-              disabled={busy}
-            >
-              Create session
-            </button>
-            <button
-              type="button"
-              className={ui.btn}
-              disabled={busy}
-              onClick={revoke}
-            >
-              Revoke all sessions
-            </button>
-          </div>
-          {revoked && <p role="status">All sessions are revoked.</p>}
-          {code && (
-            <div role="status" className={styles.pair}>
-              <div className={styles.wide}>
-                <p>Run this on the computer of your agent:</p>
-                <p className={styles.address}>
-                  <code>{command}</code>
-                </p>
-                <CopyButton text={command} />
-              </div>
+        <HostedAgent
+          token={token}
+          code={code}
+          onAddress={setHostedAddress}
+          signIn={signIn}
+          signingIn={signingIn}
+        >
+          <form className={styles.step} onSubmit={grant}>
+            <p className="label">4 · Session</p>
+            <div className={styles.pair}>
+              <label className={`${styles.field} ${styles.wide}`}>
+                <span className="label">Agent wallet address</span>
+                <input
+                  key={hostedAddress}
+                  name="agent"
+                  className={ui.input}
+                  defaultValue={hostedAddress}
+                  maxLength={42}
+                  required
+                />
+              </label>
+              {input("Total limit, USDG", "limit", "5")}
+              {input("Valid for, days", "days", "7")}
             </div>
-          )}
-          <p>
-            To stop a session: wait for its date, withdraw the USDG so there is
-            nothing to take, or revoke all sessions, which ends every one of
-            this account at once and costs a little gas.
-          </p>
-        </form>
-
-        <HostedAgent token={token} code={code} onAddress={setHostedAddress} />
+            <div className={styles.actions}>
+              <button
+                type="submit"
+                className={`${ui.btn} ${ui.primary}`}
+                disabled={busy}
+              >
+                Create session
+              </button>
+              <button
+                type="button"
+                className={ui.btn}
+                disabled={busy}
+                onClick={revoke}
+              >
+                Revoke all sessions
+              </button>
+            </div>
+            {revoked && <p role="status">All sessions are revoked.</p>}
+            {code && (
+              <div role="status" className={styles.pair}>
+                <div className={styles.wide}>
+                  <p>Run this on the computer of your agent:</p>
+                  <p className={styles.address}>
+                    <code>{command}</code>
+                  </p>
+                  <CopyButton text={command} />
+                </div>
+              </div>
+            )}
+            <p>
+              To stop a session: wait for its date, withdraw the USDG so there is
+              nothing to take, or revoke all sessions, which ends every one of
+              this account at once and costs a little gas.
+            </p>
+          </form>
+        </HostedAgent>
       </div>
     </section>
   );

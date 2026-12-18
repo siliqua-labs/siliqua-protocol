@@ -829,7 +829,14 @@ export function CaratApp({ chain }: { chain: WalletChain }) {
               </>
             )}
           </section>
-          {sessions && <AgentSession chain={chain} token={token} />}
+          {sessions && (
+            <AgentSession
+              chain={chain}
+              token={token}
+              signIn={signIn}
+              signingIn={busy}
+            />
+          )}
           <section className={styles.panel}>
             <h2>Waitlist</h2>
             <form className={styles.row} onSubmit={join}>

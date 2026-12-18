@@ -1,6 +1,12 @@
 "use client";
 
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import {
+  type FormEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useState,
+} from "react";
 import { errorText, UserError } from "../lib/wallet";
 import { useAppState } from "./AppState";
 import styles from "./CaratApp.module.css";
@@ -46,11 +52,18 @@ export function HostedAgent({
   token,
   code,
   onAddress,
+  signIn,
+  signingIn,
+  children,
 }: {
   token: string;
-  // The session code made above, handed to the hosted agent so it can draw funds.
+  // The session code made in step 4, handed to the hosted agent so it can draw funds.
   code: string;
   onAddress: (address: string) => void;
+  signIn: () => void;
+  signingIn: boolean;
+  // Step 4, the session form, sits between the wallet and the last step.
+  children: ReactNode;
 }) {
   const { toast } = useAppState();
   const [wallet, setWallet] = useState<Wallet>();
@@ -141,108 +154,154 @@ export function HostedAgent({
   );
 
   return (
-    <div className={styles.step}>
-      <p className="label">Hosted agent</p>
-      <p>
-        No computer needed: Carat keeps a wallet for your agent and rents when
-        it calls <code>route</code> over MCP. The key stays on the Carat server,
-        so the wallet holds only what the session above lets it take. The
-        contracts are unaudited and the operators are one team.
-      </p>
-      {!token && <p>Sign in above to create the hosted agent wallet.</p>}
-      {token && wallet && !wallet.address && (
-        <button
-          type="button"
-          className={`${ui.btn} ${ui.primary}`}
-          disabled={busy}
-          onClick={create}
-        >
-          Create agent wallet
-        </button>
-      )}
-      {wallet?.address && (
-        <>
-          <p>
-            Agent wallet address. Paste it in the session form above, then
-            create the session:
-          </p>
-          <p className={styles.address}>
-            <code>{wallet.address}</code>
-          </p>
-          <CopyButton text={wallet.address} />
-          <div className={styles.actions}>
-            <button
-              type="button"
-              className={ui.btn}
-              disabled={busy || !code}
-              onClick={giveSession}
-            >
-              Give the session to the hosted agent
-            </button>
-          </div>
-          <p>
-            {wallet.hasSession
-              ? "A session is saved. Creating a new one replaces it after you give it again."
-              : "No session saved yet. Create one above, then give it here."}
-          </p>
-          <form onSubmit={saveRules}>
-            <div className={styles.pair}>
-              {field("Budget, USDG", "budget", wallet.rules?.budgetUsdg ?? "5")}
-              {field(
-                "Most per rental, USDG",
-                "perJob",
-                wallet.rules?.perJobUsdg ?? "5",
-              )}
-              {field(
-                "Ceiling, times GRI",
-                "ceiling",
-                wallet.rules?.ceiling ?? "1.5",
-              )}
-            </div>
-            <div className={styles.actions}>
-              <button type="submit" className={ui.btn} disabled={busy}>
-                Save rules
-              </button>
-            </div>
-          </form>
-          <div className={styles.actions}>
+    <>
+      <div className={styles.step}>
+        <p className="label">3 · Agent wallet (hosted)</p>
+        <p>
+          Skip this step if your agent runs on your own computer. For a hosted
+          agent, Carat keeps its wallet and rents when your agent calls{" "}
+          <code>route</code> over MCP. The key stays on the Carat server, so the
+          wallet holds only what the session in step 4 lets it take. The
+          contracts are unaudited and the operators are one team.
+        </p>
+        {!token && (
+          <>
+            <p>
+              Sign in first, so the wallet is tied to you. Signing moves no
+              funds and costs no gas.
+            </p>
             <button
               type="button"
               className={`${ui.btn} ${ui.primary}`}
-              disabled={busy}
-              onClick={makeToken}
+              disabled={signingIn}
+              onClick={signIn}
             >
-              Create agent token
+              Sign in with your wallet
             </button>
-            <button
-              type="button"
-              className={ui.btn}
-              disabled={busy}
-              onClick={revokeTokens}
-            >
-              Revoke agent tokens
-            </button>
-          </div>
-          {agentToken && (
-            <div role="status">
-              <p>
-                Shown once, valid 30 days. Give your agent this MCP address and
-                send the token as <code>Authorization: Bearer TOKEN</code>.
-                Creating a new token ends the old one.
-              </p>
-              <p className={styles.address}>
-                <code>{MCP_URL}</code>
-              </p>
-              <CopyButton text={MCP_URL} />
-              <p className={styles.address}>
-                <code>{agentToken}</code>
-              </p>
-              <CopyButton text={agentToken} />
+          </>
+        )}
+        {token && wallet && !wallet.address && (
+          <button
+            type="button"
+            className={`${ui.btn} ${ui.primary}`}
+            disabled={busy}
+            onClick={create}
+          >
+            Create agent wallet
+          </button>
+        )}
+        {wallet?.address && (
+          <>
+            <p>
+              Your agent wallet. It is filled in for you in step 4, so you do
+              not need to copy it.
+            </p>
+            <p className={styles.address}>
+              <code>{wallet.address}</code>
+            </p>
+            <CopyButton text={wallet.address} />
+          </>
+        )}
+      </div>
+
+      {children}
+
+      <div className={styles.step}>
+        <p className="label">5 · Run the hosted agent</p>
+        {!wallet?.address ? (
+          <p>Available after step 3 and step 4.</p>
+        ) : (
+          <>
+            <p>
+              <strong>a.</strong> Give the session from step 4 to the hosted
+              agent.
+            </p>
+            <div className={styles.actions}>
+              <button
+                type="button"
+                className={ui.btn}
+                disabled={busy || !code}
+                onClick={giveSession}
+              >
+                Give the session to the hosted agent
+              </button>
             </div>
-          )}
-          {done && <p role="status">{done}</p>}
-        </>
-      )}
-    </div>
+            <p>
+              {code
+                ? "Ready to give."
+                : wallet.hasSession
+                  ? "A session is already saved. Create a new one in step 4 only to replace it."
+                  : "Create the session in step 4 first."}
+            </p>
+            <p>
+              <strong>b.</strong> Set what the agent may spend.
+            </p>
+            <form onSubmit={saveRules}>
+              <div className={styles.pair}>
+                {field(
+                  "Budget, USDG",
+                  "budget",
+                  wallet.rules?.budgetUsdg ?? "5",
+                )}
+                {field(
+                  "Most per rental, USDG",
+                  "perJob",
+                  wallet.rules?.perJobUsdg ?? "5",
+                )}
+                {field(
+                  "Ceiling, times GRI",
+                  "ceiling",
+                  wallet.rules?.ceiling ?? "1.5",
+                )}
+              </div>
+              <div className={styles.actions}>
+                <button type="submit" className={ui.btn} disabled={busy}>
+                  Save rules
+                </button>
+              </div>
+            </form>
+            <p>
+              <strong>c.</strong> Make the token your agent connects with.
+            </p>
+            <div className={styles.actions}>
+              <button
+                type="button"
+                className={`${ui.btn} ${ui.primary}`}
+                disabled={busy}
+                onClick={makeToken}
+              >
+                Create agent token
+              </button>
+              <button
+                type="button"
+                className={ui.btn}
+                disabled={busy}
+                onClick={revokeTokens}
+              >
+                Revoke agent tokens
+              </button>
+            </div>
+            {agentToken && (
+              <div role="status">
+                <p>
+                  Shown once, valid 30 days. Give your agent this MCP address
+                  and send the token as <code>Authorization: Bearer TOKEN</code>
+                  . Creating a new token ends the old one.
+                </p>
+                <p className={styles.address}>
+                  <code>{MCP_URL}</code>
+                </p>
+                <CopyButton text={MCP_URL} />
+                <p className={styles.address}>
+                  <code>{agentToken}</code>
+                </p>
+                <CopyButton text={agentToken} />
+              </div>
+            )}
+            {done && <p role="status">{done}</p>}
+          </>
+        )}
+      </div>
+    </>
   );
 }
