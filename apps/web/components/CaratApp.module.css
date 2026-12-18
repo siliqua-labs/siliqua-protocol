@@ -283,9 +283,12 @@
 
 .revealRow {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "name name"
+    "value copy";
   align-items: center;
-  gap: 4px 16px;
+  gap: 8px 16px;
   padding: 14px 16px;
 }
 
@@ -293,14 +296,21 @@
   border-top: 1px solid var(--ln);
 }
 
-.revealRow .label {
-  grid-column: 1 / -1;
+.revealName {
+  grid-area: name;
+}
+
+.revealCopy {
+  grid-area: copy;
 }
 
 .revealValue {
   min-width: 0;
   overflow-wrap: anywhere;
+  grid-area: value;
   font-family: var(--mono, ui-monospace, monospace);
-  font-size: 0.9rem;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  word-break: break-all;
   color: var(--tx);
 }

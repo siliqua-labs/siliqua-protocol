@@ -294,9 +294,11 @@ export function HostedAgent({
                   ["Header to send", `Authorization: Bearer ${agentToken}`],
                 ].map(([name, value]) => (
                   <div key={name} className={styles.revealRow}>
-                    <span className="label">{name}</span>
+                    <span className={`label ${styles.revealName}`}>{name}</span>
                     <code className={styles.revealValue}>{value}</code>
-                    <CopyButton text={value as string} />
+                    <span className={styles.revealCopy}>
+                      <CopyButton text={value as string} />
+                    </span>
                   </div>
                 ))}
               </div>
