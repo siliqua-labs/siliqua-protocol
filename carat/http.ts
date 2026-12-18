@@ -446,7 +446,7 @@ if (import.meta.main) {
     process.env.ALCHEMY_API_KEY
       ? openSessions(process.env.ALCHEMY_API_KEY)
       : undefined,
-    real && walletKey
+    walletKey
       ? openHosted(
           store,
           openWallets(store, parseMasterKey(walletKey)),
