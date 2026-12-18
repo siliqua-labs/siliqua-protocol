@@ -7,10 +7,12 @@ import {
   useEffect,
   useState,
 } from "react";
+import { formatUnits } from "viem";
 import { errorText, UserError } from "../lib/wallet";
 import { useAppState } from "./AppState";
 import styles from "./CaratApp.module.css";
 import { CopyButton } from "./CopyButton";
+import { DataTable } from "./primitives";
 import ui from "./ui.module.css";
 
 const MCP_URL = "https://siliqua.tech/carat-api/mcp";
@@ -19,7 +21,26 @@ type Wallet = {
   address: string | null;
   hasSession?: boolean;
   rules?: { budgetUsdg: string; perJobUsdg: string; ceiling: string } | null;
+  // Only the hash of a token is kept, so the page knows one is live but cannot show it again.
+  tokenExpiresAt?: number | null;
 };
+
+type AgentReceipt = {
+  vendor: string;
+  gpu: string;
+  startedAt: number;
+  seconds: number;
+  paidMicro: string;
+  feeMicro: string;
+  vsGriBps: string;
+  stopReason: string;
+};
+
+type Step = "wallet" | "session" | "rules" | "token" | "revoke";
+
+const usd = (micro: string) => Number(formatUnits(BigInt(micro), 6)).toFixed(3);
+const utc = (ms: number) =>
+  new Date(ms).toISOString().slice(0, 16).replace("T", " ");
 
 async function hosted<T>(
   path: string,
@@ -68,8 +89,11 @@ export function HostedAgent({
   const { toast } = useAppState();
   const [wallet, setWallet] = useState<Wallet>();
   const [agentToken, setAgentToken] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState("");
+  const [receipts, setReceipts] = useState<AgentReceipt[]>([]);
+  // The step running now, and the one that last finished, so a button can say which.
+  const [working, setWorking] = useState<Step | "">("");
+  const [finished, setFinished] = useState<Step | "">("");
+  const busy = working !== "";
   // The session code already handed over, so a new code reads as not given yet.
   const [givenCode, setGivenCode] = useState("");
   const given = code !== "" && givenCode === code;
@@ -77,7 +101,14 @@ export function HostedAgent({
   const load = useCallback(async () => {
     const found = await hosted<Wallet>("/agent-wallet", token);
     setWallet(found);
-    if (found.address) onAddress(found.address);
+    if (found.address) {
+      onAddress(found.address);
+      const list = await hosted<{ receipts: AgentReceipt[] }>(
+        "/agent-wallet/receipts",
+        token,
+      );
+      setReceipts(list.receipts);
+    }
   }, [token, onAddress]);
 
   useEffect(() => {
@@ -85,25 +116,29 @@ export function HostedAgent({
     load().catch((error: unknown) => toast(errorText(error)));
   }, [token, load, toast]);
 
-  async function act(run: () => Promise<void>) {
-    setBusy(true);
-    setDone("");
+  async function act(step: Step, run: () => Promise<void>) {
+    setWorking(step);
+    setFinished("");
     try {
       await run();
+      setFinished(step);
     } catch (error) {
       toast(errorText(error));
     }
-    setBusy(false);
+    setWorking("");
   }
 
+  const label = (step: Step, idle: string, going: string, ended: string) =>
+    working === step ? going : finished === step ? ended : idle;
+
   const create = () =>
-    act(async () => {
+    act("wallet", async () => {
       await hosted("/agent-wallet", token, "POST", {});
       await load();
     });
 
   const giveSession = () =>
-    act(async () => {
+    act("session", async () => {
       await hosted("/agent-wallet/session", token, "POST", { code });
       await load();
       setGivenCode(code);
@@ -113,7 +148,7 @@ export function HostedAgent({
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const value = (name: string) => String(form.get(name) ?? "").trim();
-    act(async () => {
+    act("rules", async () => {
       await hosted("/agent-wallet/rules", token, "PUT", {
         budgetUsdg: value("budget"),
         perJobUsdg: value("perJob"),
@@ -122,12 +157,11 @@ export function HostedAgent({
         gpus: ["h100", "h200", "b200", "b300", "a100", "4090"],
       });
       await load();
-      setDone("Rules saved.");
     });
   }
 
   const makeToken = () =>
-    act(async () => {
+    act("token", async () => {
       const made = await hosted<{ token: string }>(
         "/agent-wallet/token",
         token,
@@ -135,13 +169,14 @@ export function HostedAgent({
         {},
       );
       setAgentToken(made.token);
+      await load();
     });
 
   const revokeTokens = () =>
-    act(async () => {
+    act("revoke", async () => {
       await hosted("/agent-wallet/revoke", token, "POST", {});
       setAgentToken("");
-      setDone("Every token of this agent is revoked.");
+      await load();
     });
 
   const field = (label: string, name: string, initial: string) => (
@@ -190,7 +225,7 @@ export function HostedAgent({
             disabled={busy}
             onClick={create}
           >
-            Create agent wallet
+            {label("wallet", "Create agent wallet", "Creating…", "Created")}
           </button>
         )}
         {wallet?.address && (
@@ -226,7 +261,12 @@ export function HostedAgent({
                 disabled={busy || !code}
                 onClick={giveSession}
               >
-                Give the session to the hosted agent
+                {label(
+                  "session",
+                  "Give the session to the hosted agent",
+                  "Giving…",
+                  "Given",
+                )}
               </button>
             </div>
             <p>
@@ -262,7 +302,7 @@ export function HostedAgent({
               </div>
               <div className={styles.actions}>
                 <button type="submit" className={ui.btn} disabled={busy}>
-                  Save rules
+                  {label("rules", "Save rules", "Saving…", "Saved")}
                 </button>
               </div>
             </form>
@@ -277,7 +317,7 @@ export function HostedAgent({
                 disabled={busy}
                 onClick={makeToken}
               >
-                Create agent token
+                {label("token", "Create agent token", "Creating…", "Created")}
               </button>
               <button
                 type="button"
@@ -285,9 +325,14 @@ export function HostedAgent({
                 disabled={busy}
                 onClick={revokeTokens}
               >
-                Revoke agent tokens
+                {label("revoke", "Revoke agent tokens", "Revoking…", "Revoked")}
               </button>
             </div>
+            <p>
+              {wallet.tokenExpiresAt
+                ? `A token is active until ${utc(wallet.tokenExpiresAt)} UTC. It cannot be shown again. Creating a new one ends it.`
+                : "No active token."}
+            </p>
             {agentToken && (
               <div role="status" className={styles.reveal}>
                 <p className={styles.revealNote}>
@@ -308,7 +353,36 @@ export function HostedAgent({
                 ))}
               </div>
             )}
-            {done && <p role="status">{done}</p>}
+            {receipts.length > 0 && (
+              <DataTable caption="Rentals of the hosted agent">
+                <thead>
+                  <tr>
+                    <th>Rental</th>
+                    <th>Started (UTC)</th>
+                    <th>Minutes</th>
+                    <th>Paid USDG</th>
+                    <th>Fee USDG</th>
+                    <th>vs GRI</th>
+                    <th>Ended</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {receipts.map((r) => (
+                    <tr key={`${r.startedAt}-${r.vendor}-${r.gpu}`}>
+                      <td>
+                        {r.vendor} {r.gpu}
+                      </td>
+                      <td>{utc(r.startedAt)}</td>
+                      <td>{(r.seconds / 60).toFixed(1)}</td>
+                      <td>{usd(r.paidMicro)}</td>
+                      <td>{usd(r.feeMicro)}</td>
+                      <td>{(Number(r.vsGriBps) / 100).toFixed(1)}%</td>
+                      <td>{r.stopReason}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </DataTable>
+            )}
           </>
         )}
       </div>
