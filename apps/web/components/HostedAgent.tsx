@@ -355,32 +355,34 @@ export function HostedAgent({
               </div>
             )}
             {receipts.length > 0 && (
-              <DataTable caption="Rentals of the hosted agent">
-                <thead>
-                  <tr>
-                    <th>Rental</th>
-                    <th>Started (UTC)</th>
-                    <th>Paid USDG</th>
-                    <th>Fee USDG</th>
-                    <th>vs GRI</th>
-                    <th>Ended</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {receipts.map((r) => (
-                    <tr key={`${r.startedAt}-${r.vendor}-${r.gpu}`}>
-                      <td>
-                        {r.vendor} {r.gpu}
-                      </td>
-                      <td>{shortUtc(r.startedAt)}</td>
-                      <td>{usd(r.paidMicro)}</td>
-                      <td>{usd(r.feeMicro)}</td>
-                      <td>{(Number(r.vsGriBps) / 100).toFixed(1)}%</td>
-                      <td>{r.stopReason}</td>
+              <div className={styles.fullRow}>
+                <DataTable caption="Rentals of the hosted agent">
+                  <thead>
+                    <tr>
+                      <th>Rental</th>
+                      <th>Started (UTC)</th>
+                      <th>Paid USDG</th>
+                      <th>Fee USDG</th>
+                      <th>vs GRI</th>
+                      <th>Ended</th>
                     </tr>
-                  ))}
-                </tbody>
-              </DataTable>
+                  </thead>
+                  <tbody>
+                    {receipts.map((r) => (
+                      <tr key={`${r.startedAt}-${r.vendor}-${r.gpu}`}>
+                        <td>
+                          {r.vendor} {r.gpu}
+                        </td>
+                        <td>{shortUtc(r.startedAt)}</td>
+                        <td>{usd(r.paidMicro)}</td>
+                        <td>{usd(r.feeMicro)}</td>
+                        <td>{(Number(r.vsGriBps) / 100).toFixed(1)}%</td>
+                        <td>{r.stopReason}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </DataTable>
+              </div>
             )}
           </>
         )}

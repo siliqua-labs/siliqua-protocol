@@ -111,9 +111,10 @@
   pointer-events: none;
 }
 
+/* One column: the agent panel holds a wide receipts table and needs the full width. */
 .split {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
   margin-top: 72px;
 }
@@ -228,6 +229,12 @@
 
 .steps p {
   margin: 0;
+  max-width: 70ch;
+}
+
+.fullRow {
+  align-self: stretch;
+  width: 100%;
 }
 
 .step {
