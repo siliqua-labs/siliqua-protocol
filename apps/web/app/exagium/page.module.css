@@ -54,6 +54,34 @@
     monospace;
 }
 
+.weigh {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.weigh legend {
+  width: 100%;
+  margin-bottom: 8px;
+  text-align: center;
+}
+
+.weigh [aria-pressed="true"] {
+  border-color: var(--em);
+  color: var(--em);
+}
+
+.weighNote {
+  margin: 10px 0 0;
+  text-align: center;
+  color: var(--dim);
+  font-size: 13px;
+}
+
 .band {
   background: var(--ink);
   color: #fff;

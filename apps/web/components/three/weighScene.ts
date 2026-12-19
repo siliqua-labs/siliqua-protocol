@@ -5,6 +5,8 @@ import type { SceneDef, Three, Track } from "./mount";
 
 export type Weighing = {
   label: string;
+  // "offer" when the left pan is a price asked, not yet paid.
+  side?: "offer";
   paid: string;
   gri: string;
   // Basis points of the paid price above (+) or below (-) GRI.
@@ -131,7 +133,7 @@ export function weighScene(weighing: Weighing | null): SceneDef<State> {
 
       const pans = (
         [
-          ["PAID USDG/H", weighing?.paid, paid],
+          [weighing?.side === "offer" ? "OFFER USDG/H" : "PAID USDG/H", weighing?.paid, paid],
           ["GRI USD/H", weighing?.gri, gri],
         ] as const
       ).map(([name, value, amount]) => {

@@ -89,7 +89,7 @@ export default async function ExagiumPage() {
             <ButtonLink href="/carat/docs#hosted">Read the docs</ButtonLink>
           </div>
         </div>
-        <Scale weighing={weighing} />
+        <Scale fill={weighing} />
       </div>
 
       <section className={styles.band}>
