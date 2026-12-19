@@ -57,3 +57,10 @@ test("nothing is sent without a token or a Carat address", async () => {
   assert.equal((await app.inject(request)).statusCode, 503);
   await app.close();
 });
+
+test("a browser opening the address is told how to call it", async () => {
+  const never = (async () => assert.fail("must not be called")) as typeof fetch;
+  const response = await call(never, "http://carat", { method: "GET", headers: {}, payload: undefined });
+  assert.equal(response.statusCode, 405);
+  assert.match(response.json().error.message, /carat\/docs/);
+});

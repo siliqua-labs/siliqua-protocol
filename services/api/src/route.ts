@@ -12,6 +12,19 @@ export function registerRoute(
   caratUrl: string | undefined,
   send = fetch,
 ): void {
+  // The address gets opened in a browser, where "not found" reads as a broken service.
+  app.get("/v1/route", async (_request, reply) =>
+    reply
+      .code(405)
+      .header("allow", "POST")
+      .send({
+        error: {
+          code: "method_not_allowed",
+          message: "Send POST with your agent token. Docs: https://siliqua.tech/carat/docs",
+        },
+      }),
+  );
+
   app.post("/v1/route", { bodyLimit: 16_384 }, async (request, reply) => {
     const fail = (status: number, code: string, message: string) =>
       reply.code(status).send({ error: { code, message } });
