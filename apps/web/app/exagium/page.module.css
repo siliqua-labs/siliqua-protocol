@@ -1,0 +1,256 @@
+.page {
+  padding: 0;
+  overflow: hidden;
+}
+
+.wrap {
+  max-width: 1160px;
+  margin-inline: auto;
+  padding-inline: var(--pad);
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 48px;
+  align-items: center;
+  padding-block: clamp(56px, 8vw, 112px);
+}
+
+.hero h1 {
+  margin: 12px 0 20px;
+  font-size: clamp(46px, 6.4vw, 84px);
+  line-height: 1.02;
+}
+
+.lead {
+  max-width: 46ch;
+  color: var(--dim);
+  font-size: 18px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.scale {
+  margin: 0;
+}
+
+.stage {
+  width: 100%;
+  aspect-ratio: 1 / 0.74;
+}
+
+.scale figcaption {
+  margin-top: 8px;
+  text-align: center;
+  color: var(--dim);
+  font:
+    12px var(--font-mono),
+    monospace;
+}
+
+.band {
+  background: var(--ink);
+  color: #fff;
+  padding-block: 48px;
+}
+
+.band h2,
+.section h2 {
+  margin: 0 0 8px;
+  font: 400 36px / 1.2 var(--serif);
+}
+
+.totals {
+  display: grid;
+  grid-template-columns: 1.6fr repeat(3, 1fr);
+  gap: 32px 24px;
+  margin: 28px 0 0;
+}
+
+.totals div {
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  padding-top: 14px;
+}
+
+.totals dt {
+  color: rgba(255, 255, 255, 0.6);
+  font:
+    500 11px var(--font-mono),
+    monospace;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.totals dd {
+  margin: 4px 0 0;
+  font: 500 48px / 1.1 var(--serif);
+  /* The serif's default figures hang below the line and hit the note under them. */
+  font-variant-numeric: lining-nums;
+}
+
+.totals small {
+  display: block;
+  color: rgba(255, 255, 255, 0.6);
+  font:
+    13px var(--sans);
+}
+
+.totals .lead_total {
+  grid-row: span 2;
+}
+
+.totals .lead_total dd {
+  color: var(--em-on-dark);
+  font-size: clamp(96px, 13vw, 168px);
+}
+
+.section {
+  padding-block: 72px 0;
+}
+
+.section > p {
+  max-width: 62ch;
+  color: var(--dim);
+}
+
+/* One line runs through the four steps: a route. */
+.route {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 36px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.route li {
+  position: relative;
+  padding: 36px 24px 0 0;
+  border-top: 2px solid var(--em);
+  counter-increment: step;
+}
+
+.route li::before {
+  content: counter(step);
+  position: absolute;
+  top: -19px;
+  left: 0;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--em);
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--em);
+  font:
+    600 14px var(--font-mono),
+    monospace;
+}
+
+.route h3 {
+  margin: 0 0 8px;
+  font: 600 22px / 1.25 var(--serif);
+}
+
+.route p {
+  margin: 0;
+  color: var(--dim);
+  font-size: 14px;
+}
+
+.meter {
+  display: inline-block;
+  width: 88px;
+  height: 8px;
+  margin-right: 10px;
+  background: linear-gradient(90deg, transparent calc(50% - 1px), var(--ink) 0 calc(50% + 1px), transparent 0), var(--ln);
+  position: relative;
+  vertical-align: middle;
+}
+
+.meter i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.above {
+  left: 50%;
+  background: var(--dn);
+}
+
+.below {
+  right: 50%;
+  background: var(--up);
+}
+
+.call {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 40px;
+  align-items: center;
+  padding-block: 72px 96px;
+}
+
+.call pre {
+  margin: 16px 0;
+  padding: 18px 20px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.call img {
+  width: 100%;
+  height: auto;
+  mix-blend-mode: multiply;
+  /* Lifts the off-white of the picture to the white of the page. */
+  filter: brightness(1.04);
+}
+
+@media (max-width: 900px) {
+  .hero,
+  .call {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .totals .lead_total {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+
+  .route {
+    grid-template-columns: minmax(0, 1fr);
+    margin-left: 18px;
+  }
+
+  .route li {
+    padding: 0 0 28px 40px;
+    border-top: 0;
+    border-left: 2px solid var(--em);
+  }
+
+  .route li::before {
+    top: -4px;
+    left: -19px;
+  }
+
+  .call img {
+    max-width: 240px;
+    margin-inline: auto;
+  }
+}

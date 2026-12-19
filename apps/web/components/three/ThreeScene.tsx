@@ -12,6 +12,7 @@ import { oracleScene } from "./oracleScene";
 import { portfolioScene } from "./portfolioScene";
 import { coinScene, poolsScene, stackScene } from "./scenes";
 import { settleScene } from "./settleScene";
+import { type Weighing, weighScene } from "./weighScene";
 
 type Kind =
   | "coin"
@@ -23,7 +24,8 @@ type Kind =
   | "narrative"
   | "portfolio"
   | "oracle"
-  | "fees";
+  | "fees"
+  | "weigh";
 
 type Props = {
   kind: Kind;
@@ -33,6 +35,8 @@ type Props = {
   readout?: NarrativeReadout;
   // The coins and results to play. Only used by "settle".
   plan?: CoinPlan;
+  // The fill on the balance. Only used by "weigh".
+  weighing?: Weighing | null;
   label: string;
   className?: string;
   // Shown only if the scene fails to start (for example no WebGL), never while loading.
@@ -45,6 +49,7 @@ function mountKind(
   yesShare: number,
   readout: NarrativeReadout | undefined,
   plan: CoinPlan | undefined,
+  weighing: Weighing | null,
 ) {
   switch (kind) {
     case "coin":
@@ -69,6 +74,8 @@ function mountKind(
       return mountScene(el, oracleScene);
     case "fees":
       return mountScene(el, feeScene);
+    case "weigh":
+      return mountScene(el, weighScene(weighing));
   }
 }
 
@@ -79,6 +86,7 @@ export function ThreeScene({
   yesShare = 0.5,
   readout,
   plan,
+  weighing = null,
   label,
   className,
   fallback,
@@ -95,7 +103,7 @@ export function ThreeScene({
       (entries) => {
         if (!entries[0]?.isIntersecting) return;
         io.disconnect();
-        const mounted = mountKind(el, kind, yesShare, readout, plan);
+        const mounted = mountKind(el, kind, yesShare, readout, plan, weighing);
         mounted.then(
           (cleanup) => {
             if (cancelled) return cleanup();
@@ -116,7 +124,7 @@ export function ThreeScene({
       stop?.();
       setFailed(false);
     };
-  }, [kind, yesShare, readout, plan]);
+  }, [kind, yesShare, readout, plan, weighing]);
 
   return (
     <div ref={ref} className={className} role="img" aria-label={label}>

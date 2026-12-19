@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { DataTable, Notice } from "../../components/primitives";
+import { RouterTotalsTable } from "../../components/RouterTotalsTable";
 import ui from "../../components/ui.module.css";
 import { getStatus } from "../../lib/api/client";
 import type { StatusResponse } from "../../lib/api/types";
 import { formatInt, formatUtc } from "../../lib/format";
+import { getRouterTotals } from "../../lib/routerFeed";
 
 export const metadata: Metadata = { title: "Status" };
 
@@ -39,7 +41,11 @@ async function getVendorHealth(): Promise<VendorHealth[] | null | "failed"> {
 }
 
 export default async function StatusPage() {
-  const [status, vendors] = await Promise.all([getStatus(), getVendorHealth()]);
+  const [status, vendors, totals] = await Promise.all([
+    getStatus(),
+    getVendorHealth(),
+    getRouterTotals(),
+  ]);
   return (
     <div className={ui.page}>
       <p className="label">
@@ -70,6 +76,16 @@ export default async function StatusPage() {
       )}
       {vendors && (vendors === "failed" || vendors.length > 0) && (
         <Vendors vendors={vendors} />
+      )}
+      {totals && (
+        <div style={{ marginTop: 24 }}>
+          <h2>Rentals, since launch</h2>
+          <RouterTotalsTable totals={totals} />
+          <p>
+            Contracts are not audited. Operators are one team. Hosted routes are
+            counted from the day the router began to log them.
+          </p>
+        </div>
       )}
     </div>
   );

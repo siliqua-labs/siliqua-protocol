@@ -35,7 +35,15 @@ export function NavLinks({ carat }: { carat: boolean }) {
         aria-label="Primary"
         className={`${styles.nav} ${open ? styles.open : ""}`}
       >
-        {[...links, ...(carat ? [["/carat", "Carat"] as const] : [])].map(
+        {[
+          ...links,
+          ...(carat
+            ? ([
+                ["/carat", "Carat"],
+                ["/exagium", "Exagium"],
+              ] as const)
+            : []),
+        ].map(
           ([href, label]) => {
             const on =
               href === "/"
