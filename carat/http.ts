@@ -211,8 +211,14 @@ export function createApp(
             accountId,
             parsePolicy(await readJson(request)),
           );
+        const [account] = await store.run<{ publish_tx: boolean }>(
+          accountId,
+          "SELECT publish_tx FROM accounts WHERE id = $1",
+          [accountId],
+        );
         return send(200, {
           policy: (await store.policy(accountId)) ?? null,
+          publishTx: account?.publish_tx ?? false,
         });
       }
       // The choice covers the signed-in wallet and the hosted agent that acts for it.
@@ -222,10 +228,7 @@ export function createApp(
         const publish = (await readJson(request))?.publish;
         if (typeof publish !== "boolean")
           throw new BadRequest("publish must be true or false");
-        const agentId = await hosted?.agentOf(accountId);
-        for (const id of [accountId, agentId])
-          if (id !== undefined)
-            await store.run(id, "UPDATE accounts SET publish_tx = $1 WHERE id = $2", [publish, id]);
+        await store.run(accountId, "UPDATE accounts SET publish_tx = $1 WHERE id = $2", [publish, accountId]);
         return send(200, { publish });
       }
       if (route === "GET /config")

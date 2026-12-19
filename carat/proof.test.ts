@@ -95,21 +95,24 @@ test("the server publishes only when the team is configured, and marks a hosted 
   assert.equal((await read(parseTeam(owner), "/kpi")).data.fills, 1);
   assert.deepEqual((await read(parseTeam(owner), "/grix")).data.points, []);
 
-  // The fee transaction shows only after the user turns it on.
+  // The fee transaction shows only after the user turns it on; the hosted agent follows its owner.
   const [job] = await store.run<{ id: number }>("server", "SELECT id FROM jobs WHERE status = 'running'");
   await store.run("server", "INSERT INTO fees (job_id, fee, status, tx) VALUES ($1, '{}', 'collected', '0xabc')", [job?.id]);
   const feeTx = async () => (await read(parseTeam(owner), "/proofs")).data.teamFills[0].feeTx;
   assert.equal(await feeTx(), undefined);
-  const token = await store.openSession("0x2222222222222222222222222222222222222222", "agent");
+  const token = await store.openSession(owner, "person");
   const server = createApp(store);
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
-  const chosen = await fetch(`http://127.0.0.1:${(server.address() as { port: number }).port}/publish-tx`, {
+  const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  const chosen = await fetch(`${base}/publish-tx`, {
     method: "PUT",
     headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
     body: JSON.stringify({ publish: true }),
   });
   assert.equal(chosen.status, 200);
+  const saved = await fetch(`${base}/policy`, { headers: { authorization: `Bearer ${token}` } });
+  assert.equal((await saved.json()).publishTx, true);
   server.close();
   assert.equal(await feeTx(), "0xabc");
 });

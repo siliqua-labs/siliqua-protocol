@@ -229,6 +229,7 @@ export function CaratApp({ chain }: { chain: WalletChain }) {
     if (order && !dialog.open) dialog.showModal();
     if (!order && dialog.open) dialog.close();
   }, [order]);
+  const [publishTx, setPublishTx] = useState(false);
   const [sshKey, setSshKey] = useState("");
   const [access, setAccess] = useState<Record<number, string>>({});
   const live = renting === "live";
@@ -297,8 +298,12 @@ export function CaratApp({ chain }: { chain: WalletChain }) {
   }, [live, token, rentals, access]);
 
   const load = useCallback(async (current: string) => {
-    const saved = await call<{ policy: Policy | null }>("/policy", current);
+    const saved = await call<{ policy: Policy | null; publishTx?: boolean }>(
+      "/policy",
+      current,
+    );
     setPolicy(saved.policy ?? DEFAULTS);
+    setPublishTx(saved.publishTx ?? false);
     setRentals(await call<Rentals>("/jobs", current));
     const list = await call<{ receipts: Receipt[] }>("/receipts", current);
     setReceipts(list.receipts);
@@ -393,6 +398,12 @@ export function CaratApp({ chain }: { chain: WalletChain }) {
       toast("Rules saved");
     });
   };
+
+  const choosePublishTx = (publish: boolean) =>
+    act(async () => {
+      await call("/publish-tx", token, "PUT", { publish });
+      setPublishTx(publish);
+    });
 
   const rent = (vendor: string) =>
     act(async () => {
@@ -881,6 +892,18 @@ export function CaratApp({ chain }: { chain: WalletChain }) {
               ) : (
                 "Save your rules first."
               )}
+            </p>
+            <p>
+              <label className={styles.check}>
+                <input
+                  type="checkbox"
+                  checked={publishTx}
+                  disabled={busy}
+                  onChange={(e) => choosePublishTx(e.target.checked)}
+                />
+                Show my fee transaction on the public fill records, hosted agent
+                included. The transaction shows the paying account.
+              </label>
             </p>
             <div className={styles.row}>
               {rentals?.stopped ? (

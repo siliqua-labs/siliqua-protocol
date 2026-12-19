@@ -157,7 +157,10 @@ export async function loadFills(store: Store, team: Set<string>): Promise<Fill[]
             jobs.gpu, jobs.vendor, jobs.started_at, jobs.price_micro, jobs.gri_micro,
             jobs.paid_micro, jobs.vendor_seconds, jobs.seconds,
             CASE WHEN fees.status = 'collected' THEN jobs.fee_micro ELSE 0 END AS collected_micro,
-            CASE WHEN accounts.publish_tx THEN fees.tx END AS fee_tx
+            CASE WHEN accounts.publish_tx OR EXISTS (
+                   SELECT 1 FROM accounts owner
+                    WHERE owner.address = agent_wallets.owner_address AND owner.publish_tx
+                 ) THEN fees.tx END AS fee_tx
        FROM jobs
        JOIN accounts ON accounts.id = jobs.account_id
        LEFT JOIN agent_wallets ON agent_wallets.account_id = jobs.account_id
