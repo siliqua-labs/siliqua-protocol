@@ -6,7 +6,8 @@
 //        node agent.ts session <code>                         the code the Carat page gave
 //        node agent.ts rules <budget> <per job> [ceiling] [gpus] [vendors]
 //        node agent.ts withdraw <address>
-//        node agent.ts rent <gpu> <hours> <public key file>    spends money
+//        node agent.ts route <gpu> <hours> <public key file>   spends money; "rent" fails where route quotes
+//        node agent.ts receipt | stop <rental>
 // The key is read from CARAT_AGENT_KEY, or else from the file that "new" wrote.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -215,6 +216,23 @@ export function openAgent(
   return {
     address: account.address,
     rent,
+
+    // Like `rent`, but with no offer left the best quote comes back and nothing is bought.
+    async route(wanted: RentRequest) {
+      try {
+        return { routed: true, ...(await rent(wanted)) };
+      } catch (error) {
+        if (!(error instanceof Error && error.message.startsWith("nothing rented")))
+          throw error;
+        const query = new URLSearchParams({ gpu: wanted.gpu, hours: String(wanted.hours) });
+        return { routed: false, reason: error.message, quote: await ok(`/quotes?${query}`) };
+      }
+    },
+
+    async receipts() {
+      await signIn();
+      return ok("/receipts");
+    },
 
     async status() {
       await signIn();
@@ -492,6 +510,16 @@ export async function runCli([command, ...args]: string[]) {
     const agent = agentFromEnv();
     if (!agent) throw new Error('no agent wallet yet: run "new" first');
     const [budget, perJob, ceiling, gpus, vendors] = args;
+    const wanted = (name: string): RentRequest => {
+      const [gpu, hours, file] = args;
+      if (!gpu || !hours || !file)
+        throw new Error(`${name} needs a GPU, hours and a public key file`);
+      const sshKey = readFileSync(file, "utf8").trim();
+      // Checked here so that a private key named by mistake never leaves this computer.
+      if (!/^(ssh-|ecdsa-)/.test(sshKey))
+        throw new Error("that is not a public key: give the .pub file");
+      return { gpu, hours: Number(hours), sshKey };
+    };
     const run = {
       address: async () => agent.address,
       status: () => agent.status(),
@@ -499,15 +527,13 @@ export async function runCli([command, ...args]: string[]) {
       resume: () => agent.resume(),
       // For the user only: the agent has no tool for it.
       session: async () => saveSession(keyFile(), budget ?? ""),
-      rent: () => {
-        const [gpu, hours, file] = args;
-        if (!gpu || !hours || !file)
-          throw new Error("rent needs a GPU, hours and a public key file");
-        const sshKey = readFileSync(file, "utf8").trim();
-        // Checked here so that a private key named by mistake never leaves this computer.
-        if (!/^(ssh-|ecdsa-)/.test(sshKey))
-          throw new Error("that is not a public key: give the .pub file");
-        return agent.rent({ gpu, hours: Number(hours), sshKey });
+      rent: () => agent.rent(wanted("rent")),
+      route: () => agent.route(wanted("route")),
+      receipt: () => agent.receipts(),
+      stop: () => {
+        if (!/^[1-9]\d*$/.test(budget ?? ""))
+          throw new Error("stop needs a rental number");
+        return agent.stop(Number(budget));
       },
       // For the user only, like the rules: the agent has no tool for it.
       withdraw: () =>
@@ -526,7 +552,7 @@ export async function runCli([command, ...args]: string[]) {
     }[command ?? ""];
     if (!run)
       throw new Error(
-        "commands: new address session rules rent status stop-all resume withdraw",
+        "commands: new address session rules route rent status receipt stop stop-all resume withdraw",
       );
     console.log(JSON.stringify(await run(), null, 2));
   }

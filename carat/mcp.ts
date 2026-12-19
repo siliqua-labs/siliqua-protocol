@@ -31,7 +31,7 @@ const answer = async (work: Promise<unknown>) => ({
 });
 
 serveStdio(() => {
-  const server = new McpServer({ name: "gpu-quote", version: "0.1.0" });
+  const server = new McpServer({ name: "gpu-quote", version: "0.2.0" });
   server.registerTool(
     "get_quotes",
     {
@@ -62,21 +62,40 @@ serveStdio(() => {
     }),
   );
   if (!agent) return server;
+  const rental = {
+    inputSchema: z.object({
+      gpu: gpuClass,
+      hours: z.number().int().min(1).max(24),
+      sshKey: z
+        .string()
+        .describe("Public SSH key allowed on the machine, the .pub line"),
+    }),
+    annotations: { destructiveHint: true },
+  };
   server.registerTool(
-    "rent_gpu",
+    "route",
     {
       description:
-        "Rent a GPU now and pay for it in USDG from the agent wallet, within the owner's rules. This spends real money that cannot be taken back. On an error, call list_rentals before trying again.",
-      inputSchema: z.object({
-        gpu: gpuClass,
-        hours: z.number().int().min(1).max(24),
-        sshKey: z
-          .string()
-          .describe("Public SSH key allowed on the machine, the .pub line"),
-      }),
-      annotations: { destructiveHint: true },
+        "Rent the best GPU offer under the owner's rules in one call and pay for it in USDG from the agent wallet. This spends real money that cannot be taken back. With no offer under the rules it returns the best quote and buys nothing. On an error, call list_rentals before trying again.",
+      ...rental,
     },
+    async (wanted) => answer(agent.route(wanted)),
+  );
+  // Kept for one release for agents that already call it.
+  server.registerTool(
+    "rent_gpu",
+    { description: "Old name of route; use route. Spends real money.", ...rental },
     async (wanted) => answer(agent.rent(wanted)),
+  );
+  server.registerTool(
+    "receipt",
+    {
+      description:
+        "Receipts of finished rentals: vendor, GPU, seconds, USDG paid, the fee, and the price against GRI at the start.",
+      inputSchema: z.object({}),
+      annotations: { readOnlyHint: true },
+    },
+    async () => answer(agent.receipts()),
   );
   server.registerTool(
     "list_rentals",

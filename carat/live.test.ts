@@ -288,6 +288,9 @@ test("an agent rents with its own wallet, inside the rules its owner saved", asy
   await agent.saveRules({ ...rules, perJobUsdg: "0.6" });
   // The price with the fee is above the cap, so nothing is signed.
   await assert.rejects(agent.rent(wanted), /nothing rented: texel/);
+  const routed = await agent.route(wanted);
+  assert.equal(routed.routed, false);
+  assert.ok("quote" in routed && routed.quote);
   assert.equal(sent.length, 0);
 
   await agent.saveRules(rules);
