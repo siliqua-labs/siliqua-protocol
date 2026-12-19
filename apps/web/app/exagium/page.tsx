@@ -121,11 +121,17 @@ export default async function ExagiumPage() {
               </div>
               <div>
                 <dt>Hosted routes</dt>
-                <dd>{formatInt(totals.agentRoutes)}</dd>
+                <dd>
+                  {formatInt(totals.agentRoutes)}
+                  <small>since 18 Dec, team test included</small>
+                </dd>
               </div>
               <div>
                 <dt>Failovers saved</dt>
-                <dd>{formatInt(totals.failoversSaved)}</dd>
+                <dd>
+                  {formatInt(totals.failoversSaved)}
+                  <small>since 18 Dec, team test included</small>
+                </dd>
               </div>
               <div>
                 <dt>Agents</dt>
@@ -273,7 +279,7 @@ export default async function ExagiumPage() {
           </Notice>
         </div>
         <Image
-          src="/mascot/Heroic Chibi Robot with Glowing GPU Pack.png"
+          src="/carat-mascot.png"
           alt="Carat, the robot mascot, carrying a GPU pack"
           width={1254}
           height={1254}
