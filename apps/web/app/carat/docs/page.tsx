@@ -358,14 +358,26 @@ export default function CaratDocsPage() {
           <Rows
             rows={[
               ["get_quotes", "Lists offers against GRI. Buys nothing."],
-              ["rent_gpu", "Rents and pays."],
+              [
+                "route",
+                "Rents the best offer and pays. With no offer under your rules it shows the quote and buys nothing. rent_gpu is its old name.",
+              ],
               [
                 "list_rentals",
                 "Running rentals with SSH access, receipts, rules and what is left.",
               ],
+              ["receipt", "What was paid, against GRI, and the fee transaction."],
               ["stop_rental", "Stops a rental."],
             ]}
           />
+          <h3>Without an MCP client</h3>
+          <p>
+            The same from a terminal, with version 0.2.0 or newer.{" "}
+            <code>route</code> spends real money.
+          </p>
+          <Command>
+            {"npx -y siliqua-carat route <gpu> <hours> <public key file>\nnpx -y siliqua-carat status\nnpx -y siliqua-carat receipt\nnpx -y siliqua-carat stop <rental number>"}
+          </Command>
           <h3>What it costs</h3>
           <p>
             The vendor&apos;s price for the time bought, plus a Carat fee of 2%,
@@ -513,6 +525,14 @@ export default function CaratDocsPage() {
             The same things the Carat page does for a hosted agent. The owner
             calls them with their own token, the agent calls{" "}
             <code>POST /route</code> with the agent token.
+          </p>
+          <p>
+            <code>route</code> is also served at{" "}
+            <code>https://api.siliqua.tech/v1/route</code>, with the same token
+            and body. There an error is{" "}
+            <code>{"{ error: { code, message } }"}</code>. On{" "}
+            <code>route_unclear</code>, or no answer, a rental may have started:
+            check your rentals before trying again.
           </p>
           <Rows
             rows={[
