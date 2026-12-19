@@ -253,6 +253,7 @@ test("the receipt takes the vendor's bill, read again if it was not ready", asyn
   const job = await jobs.start(id, "4090", 1n, quoted, 600_000n, vendor);
   await jobs.stopJob(id, job.id, [vendor]);
   assert.equal((await jobs.receipts(id))[0]?.vendorSeconds, null);
+  assert.equal((await jobs.receipts(id))[0]?.creditMicro, null);
   ready = true;
   await jobs.tick([vendor]);
   assert.equal((await jobs.receipts(id))[0]?.vendorSeconds, 90);

@@ -417,6 +417,13 @@ export function openJobs(store: Store) {
           stopReason: job.stopReason as string,
           vendorSeconds: job.vendorSeconds,
           vendorMicro: job.vendorMicro,
+          // Prepaid time the vendor did not use stays with it. Null until its bill is read.
+          creditMicro:
+            job.vendorMicro === null
+              ? null
+              : job.vendorMicro < (job.paidMicro as bigint)
+                ? (job.paidMicro as bigint) - job.vendorMicro
+                : 0n,
         }));
     },
   };

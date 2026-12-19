@@ -33,6 +33,7 @@ type AgentReceipt = {
   feeMicro: string;
   vsGriBps: string;
   stopReason: string;
+  creditMicro: string | null;
 };
 
 type Step = "wallet" | "session" | "rules" | "token" | "revoke";
@@ -363,6 +364,7 @@ export function HostedAgent({
                       <th>Started (UTC)</th>
                       <th>Paid USDG</th>
                       <th>Fee USDG</th>
+                      <th>Vendor credit</th>
                       <th>vs GRI</th>
                       <th>Ended</th>
                     </tr>
@@ -376,6 +378,9 @@ export function HostedAgent({
                         <td>{shortUtc(r.startedAt)}</td>
                         <td>{usd(r.paidMicro)}</td>
                         <td>{usd(r.feeMicro)}</td>
+                        <td>
+                          {r.creditMicro ? usd(r.creditMicro) : "not reported"}
+                        </td>
                         <td>{(Number(r.vsGriBps) / 100).toFixed(1)}%</td>
                         <td>{r.stopReason}</td>
                       </tr>

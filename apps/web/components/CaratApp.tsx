@@ -80,6 +80,8 @@ type Receipt = {
   // What the vendor billed; null until it says.
   vendorSeconds: number | null;
   vendorMicro: string | null;
+  // Paid but not used, held by the vendor; null until it has billed.
+  creditMicro: string | null;
 };
 // The two things a real rental asks the wallet to sign, built by the server.
 type Order = {
@@ -977,6 +979,7 @@ export function CaratApp({ chain }: { chain: WalletChain }) {
                     <th>vs GRI</th>
                     <th>Ended</th>
                     <th>Vendor billed</th>
+                    <th>Vendor credit {coin} USDG</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1010,6 +1013,9 @@ export function CaratApp({ chain }: { chain: WalletChain }) {
                         {r.vendorSeconds === null || r.vendorMicro === null
                           ? "not reported"
                           : `${(r.vendorSeconds / 60).toFixed(1)} min, ${usd(r.vendorMicro)} USDG`}
+                      </td>
+                      <td>
+                        {r.creditMicro ? usd(r.creditMicro) : "not reported"}
                       </td>
                     </tr>
                   ))}
