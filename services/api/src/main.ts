@@ -15,6 +15,7 @@ const pool = new pg.Pool({ connectionString: databaseUrl, max: 5 });
 const app = await buildApp(pool, {
   reportBoard: reportBoardFromEnv(),
   oracleToleranceBps: toleranceFromEnv(),
+  caratUrl: process.env.CARAT_API_URL,
 });
 
 await app.listen({ port, host: "0.0.0.0" });

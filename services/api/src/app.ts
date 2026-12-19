@@ -23,6 +23,7 @@ import {
   toHistoryPoints,
   twap24h,
 } from "./series.ts";
+import { registerRoute } from "./route.ts";
 import { loadStatus } from "./statusView.ts";
 import {
   currentMethodology,
@@ -57,6 +58,8 @@ export async function buildApp(
     // Per-index tolerance is on chain; the page needs the GRI value to mark dropped values.
     oracleToleranceBps?: number;
     windowCacheMs?: number;
+    // Where Carat listens; POST /v1/route is off without it.
+    caratUrl?: string;
     now?: () => number;
   } = {},
 ): Promise<FastifyInstance> {
@@ -78,7 +81,8 @@ export async function buildApp(
       }),
   });
 
-  // Public read-only data: GET is open to any origin, nothing else is allowed.
+  // Public data is read with GET from any origin. No preflight is answered, so another site's page
+  // cannot send the token that POST /v1/route needs.
   app.addHook("onSend", async (_request, reply) => {
     reply.header("access-control-allow-origin", "*");
   });
@@ -300,6 +304,7 @@ export async function buildApp(
 
   app.get("/v1/narratives", () => loadNarratives(pool));
 
+  registerRoute(app, options.caratUrl);
   registerReportBoard(app, pool, options.reportBoard);
   registerFastBoard(app, pool, options.reportBoard, {
     toleranceBps: options.oracleToleranceBps,
