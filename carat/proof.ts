@@ -1,7 +1,7 @@
 // Public numbers about fills: Proof of Fill, the executed-price feed GRI-X and the KPI totals.
 // Nothing that leaves this file names a wallet, an agent, a job, a budget or a time finer than the
 // hour. An hour is published only after it has ended, so a value cannot be watched changing.
-// The fee transaction would show the paying account, so it is left out until a user can opt in.
+// The fee transaction shows the paying account, so it appears only for a user who turned it on.
 import { getAddress } from "viem";
 import type { Store } from "./store.ts";
 
@@ -21,7 +21,11 @@ export type Fill = {
   seconds: number | null;
   feeCollectedMicro: bigint;
   agentId: number | null;
+  // Set only when the user chose to show it.
+  feeTx: string | null;
 };
+
+export type Route = { offered: boolean; filled: boolean; failovers: number; team: boolean };
 
 export function parseTeam(value: string): Set<string> {
   return new Set(
@@ -59,6 +63,7 @@ export function proofs(fills: Fill[], now: number) {
     priceMicroPerHour: fill.priceMicro,
     griMicroPerHour: fill.griMicro,
     vsGriBps: vsGriBps(fill.priceMicro, fill.griMicro),
+    ...(fill.feeTx && { feeTx: fill.feeTx }),
   });
   // Sorted by what is shown, so the order says nothing about who came first within an hour.
   const listed = (team: boolean) =>
@@ -101,12 +106,19 @@ export function grix(fills: Fill[], now: number) {
   };
 }
 
-// Totals only. Routes, fill rate and failovers need a route log, which does not exist yet.
-export function kpi(fills: Fill[]) {
+// Totals only. The route numbers cover the hosted route, from the day it was first logged.
+export function kpi(fills: Fill[], routes: Route[]) {
   const sum = (value: (fill: Fill) => bigint) =>
     fills.reduce((total, fill) => total + value(fill), 0n);
   const outside = fills.filter((fill) => !fill.team);
+  const offered = routes.filter((route) => route.offered);
+  const filled = offered.filter((route) => route.filled);
   return {
+    agentRoutes: routes.length,
+    teamRoutes: routes.filter((route) => route.team).length,
+    // Fills divided by routes that had an offer under the rules, in basis points.
+    fillRateBps: offered.length === 0 ? null : Math.round((filled.length * 10_000) / offered.length),
+    failoversSaved: filled.filter((route) => route.failovers > 0).length,
     fills: fills.length,
     teamFills: fills.length - outside.length,
     gpuSeconds: sum((f) => BigInt(f.seconds ?? 0)),
@@ -117,6 +129,9 @@ export function kpi(fills: Fill[]) {
     agents: new Set(fills.flatMap((f) => (f.agentId === null ? [] : [f.agentId]))).size,
   };
 }
+
+const inTeam = (team: Set<string>, ...addresses: (string | null)[]) =>
+  addresses.some((address) => address !== null && team.has(address.toLowerCase()));
 
 // Every paid and started rental. A hosted agent's fill is a team fill when its owner is in the team.
 // shortcut: reads every job on each request; add a rollup table when this is seen to be slow.
@@ -135,12 +150,14 @@ export async function loadFills(store: Store, team: Set<string>): Promise<Fill[]
     vendor_seconds: number | null;
     seconds: number | null;
     collected_micro: string;
+    fee_tx: string | null;
   }>(
     "server",
     `SELECT jobs.account_id, accounts.kind, accounts.address, agent_wallets.owner_address,
             jobs.gpu, jobs.vendor, jobs.started_at, jobs.price_micro, jobs.gri_micro,
             jobs.paid_micro, jobs.vendor_seconds, jobs.seconds,
-            CASE WHEN fees.status = 'collected' THEN jobs.fee_micro ELSE 0 END AS collected_micro
+            CASE WHEN fees.status = 'collected' THEN jobs.fee_micro ELSE 0 END AS collected_micro,
+            CASE WHEN accounts.publish_tx THEN fees.tx END AS fee_tx
        FROM jobs
        JOIN accounts ON accounts.id = jobs.account_id
        LEFT JOIN agent_wallets ON agent_wallets.account_id = jobs.account_id
@@ -153,13 +170,32 @@ export async function loadFills(store: Store, team: Set<string>): Promise<Fill[]
     startedAt: Number(row.started_at),
     priceMicro: BigInt(row.price_micro),
     griMicro: BigInt(row.gri_micro),
-    team: [row.address, row.owner_address].some(
-      (address) => address !== null && team.has(address.toLowerCase()),
-    ),
+    team: inTeam(team, row.address, row.owner_address),
     paidMicro: row.paid_micro === null ? null : BigInt(row.paid_micro),
     // The vendor's bill when it gave one, else the time until the stop.
     seconds: row.vendor_seconds ?? row.seconds,
     feeCollectedMicro: BigInt(row.collected_micro ?? 0),
     agentId: row.kind === "agent" ? row.account_id : null,
+    feeTx: row.fee_tx,
+  }));
+}
+
+export async function loadRoutes(store: Store, team: Set<string>): Promise<Route[]> {
+  const rows = await store.run<{
+    offered: boolean;
+    filled: boolean;
+    failovers: number;
+    address: string;
+    owner_address: string | null;
+  }>(
+    "server",
+    `SELECT routes.offered, routes.filled, routes.failovers, accounts.address, agent_wallets.owner_address
+       FROM routes
+       JOIN accounts ON accounts.id = routes.account_id
+       LEFT JOIN agent_wallets ON agent_wallets.account_id = routes.account_id`,
+  );
+  return rows.map(({ address, owner_address, ...route }) => ({
+    ...route,
+    team: inTeam(team, address, owner_address),
   }));
 }

@@ -18,6 +18,7 @@ const fill = (priceMicro: bigint, over: Partial<Fill> = {}): Fill => ({
   seconds: 3600,
   feeCollectedMicro: 10n,
   agentId: null,
+  feeTx: null,
   ...over,
 });
 
@@ -51,7 +52,14 @@ test("a record holds only public fields, team fills apart", () => {
 });
 
 test("totals count team fills but keep them out of the price against GRI", () => {
-  const out = kpi([fill(600_000n, { agentId: 1 }), fill(505_000n, { agentId: 1 }), fill(900_000n, { team: true })]);
+  const route = (offered: boolean, filled: boolean, failovers = 0) => ({ offered, filled, failovers, team: false });
+  const out = kpi(
+    [fill(600_000n, { agentId: 1 }), fill(505_000n, { agentId: 1 }), fill(900_000n, { team: true })],
+    [route(true, true, 1), route(true, false), route(false, false)],
+  );
+  assert.equal(out.agentRoutes, 3);
+  assert.equal(out.fillRateBps, 5000);
+  assert.equal(out.failoversSaved, 1);
   assert.equal(out.fills, 3);
   assert.equal(out.teamFills, 1);
   assert.equal(out.agents, 1);
@@ -86,4 +94,22 @@ test("the server publishes only when the team is configured, and marks a hosted 
   assert.equal(data.teamFills.length, 1);
   assert.equal((await read(parseTeam(owner), "/kpi")).data.fills, 1);
   assert.deepEqual((await read(parseTeam(owner), "/grix")).data.points, []);
+
+  // The fee transaction shows only after the user turns it on.
+  const [job] = await store.run<{ id: number }>("server", "SELECT id FROM jobs WHERE status = 'running'");
+  await store.run("server", "INSERT INTO fees (job_id, fee, status, tx) VALUES ($1, '{}', 'collected', '0xabc')", [job?.id]);
+  const feeTx = async () => (await read(parseTeam(owner), "/proofs")).data.teamFills[0].feeTx;
+  assert.equal(await feeTx(), undefined);
+  const token = await store.openSession("0x2222222222222222222222222222222222222222", "agent");
+  const server = createApp(store);
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const chosen = await fetch(`http://127.0.0.1:${(server.address() as { port: number }).port}/publish-tx`, {
+    method: "PUT",
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: JSON.stringify({ publish: true }),
+  });
+  assert.equal(chosen.status, 200);
+  server.close();
+  assert.equal(await feeTx(), "0xabc");
 });

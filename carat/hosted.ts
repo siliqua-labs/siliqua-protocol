@@ -5,6 +5,7 @@ import type { Hex } from "viem";
 import { type Funds, parseSession, type RentRequest } from "./agent.ts";
 import { BadRequest, parseAddress, parsePolicy } from "./input.ts";
 import { parseSshKey } from "./live.ts";
+import { applyPolicy, startingRules } from "./policy.ts";
 import { renderQuote, parseRequest, type fetchQuote } from "./service.ts";
 import type { Store } from "./store.ts";
 import type { openWallets } from "./wallets.ts";
@@ -32,6 +33,19 @@ export function openHosted(
   const ownedBy = async (accountId: number) => {
     const owner = await store.address(accountId);
     return { owner, agentId: await wallets.accountOf(owner) };
+  };
+
+  // A lost log line must never cost the caller the answer about a rental they paid for.
+  const logRoute = async (accountId: number, offered: boolean, filled: boolean, failovers = 0) => {
+    try {
+      await store.run(
+        "server",
+        "INSERT INTO routes (account_id, at, offered, filled, failovers) VALUES ($1, $2, $3, $4, $5)",
+        [accountId, Date.now(), offered, filled, failovers],
+      );
+    } catch (error) {
+      console.error(`route: the call of account ${accountId} was not logged`, error);
+    }
   };
 
   return {
@@ -114,23 +128,23 @@ export function openHosted(
       const code = await wallets.session(accountId);
       const agent = agentFor(key, code ? fundsFor(key, code) : undefined);
       try {
-        return {
-          status: 200,
-          body: { routed: true, ...(await agent.rent({ gpu: wanted.gpu, hours, sshKey })) as object },
-        };
+        const rented = (await agent.rent({ gpu: wanted.gpu, hours, sshKey })) as { failovers?: number };
+        await logRoute(accountId, true, true, rented.failovers);
+        return { status: 200, body: { routed: true, ...rented } };
       } catch (error) {
         // Brief, failover rule 4: with no offer left the best quote comes back and nothing is bought.
         if (error instanceof Error && error.message.startsWith("nothing rented")) {
           const policy = await store.policy(accountId);
-          return {
-            status: 200,
-            body: {
-              routed: false,
-              reason: error.message,
-              quote: JSON.parse(renderQuote(await market(wanted, policy), policy)),
-            },
-          };
+          const found = await market(wanted, policy);
+          const quote = JSON.parse(renderQuote(found, policy));
+          // An owner with no saved rules is held to the default ones.
+          const offered = applyPolicy(wanted.gpu, found.quoted, policy ?? startingRules()).offers.some(
+            (offer) => offer.allowed,
+          );
+          await logRoute(accountId, offered, false);
+          return { status: 200, body: { routed: false, reason: error.message, quote } };
         }
+        await logRoute(accountId, true, false);
         throw error;
       }
     },

@@ -157,6 +157,8 @@ export function openAgent(
       `/quotes?${new URLSearchParams({ gpu, hours: String(hours) })}`,
     )) as { offers: Offer[] };
     const refused: string[] = [];
+    // Vendors that were asked and said no, as opposed to offers the rules left out.
+    let failovers = 0;
     for (const offer of offers) {
       if (!offer.allowed) {
         refused.push(`${offer.vendor}: ${offer.refused.join(", ")}`);
@@ -169,6 +171,7 @@ export function openAgent(
         sshKey,
       });
       if (status !== 200) {
+        failovers++;
         refused.push(`${offer.vendor}: ${data.error ?? status}`);
         continue;
       }
@@ -206,6 +209,7 @@ export function openAgent(
         jobs: started.jobs as unknown[],
         leftMicro: started.leftMicro as string,
         skipped: refused,
+        failovers,
       };
     }
     throw new Error(

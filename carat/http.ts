@@ -21,7 +21,7 @@ import {
   renderQuote,
   toJson,
 } from "./service.ts";
-import { grix, kpi, loadFills, parseTeam, proofs } from "./proof.ts";
+import { grix, kpi, loadFills, loadRoutes, parseTeam, proofs } from "./proof.ts";
 import { openSessions } from "./session.ts";
 import { openStore, type Store } from "./store.ts";
 import { openWallets, parseMasterKey } from "./wallets.ts";
@@ -215,6 +215,19 @@ export function createApp(
           policy: (await store.policy(accountId)) ?? null,
         });
       }
+      // The choice covers the signed-in wallet and the hosted agent that acts for it.
+      if (route === "PUT /publish-tx") {
+        if (accountId === undefined)
+          return send(401, { error: "sign in first" });
+        const publish = (await readJson(request))?.publish;
+        if (typeof publish !== "boolean")
+          throw new BadRequest("publish must be true or false");
+        const agentId = await hosted?.agentOf(accountId);
+        for (const id of [accountId, agentId])
+          if (id !== undefined)
+            await store.run(id, "UPDATE accounts SET publish_tx = $1 WHERE id = $2", [publish, id]);
+        return send(200, { publish });
+      }
       if (route === "GET /config")
         return send(200, {
           renting: live ? "live" : vendors.length > 0 ? "demo" : "off",
@@ -227,7 +240,7 @@ export function createApp(
         const fills = await loadFills(store, team);
         const out =
           route === "GET /kpi"
-            ? kpi(fills)
+            ? kpi(fills, await loadRoutes(store, team))
             : (route === "GET /grix" ? grix : proofs)(fills, Date.now());
         return send(200, toJson(out));
       }

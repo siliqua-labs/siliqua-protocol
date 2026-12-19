@@ -82,7 +82,7 @@ const code = (owner: string) =>
 
 test("the owner creates the wallet, saves a session and gets a token that can route", async () => {
   const seen: { key?: string; funds?: Funds } = {};
-  const { call, signIn, wallets, server } = await start(async (key, funds) => {
+  const { store, call, signIn, wallets, server } = await start(async (key, funds) => {
     Object.assign(seen, { key, funds });
     return { vendor: "texel" };
   });
@@ -105,6 +105,8 @@ test("the owner creates the wallet, saves a session and gets a token that can ro
   const { token } = (await call("/agent-wallet/token", "POST", {}, owner.token)).data;
   const routed = await call("/route", "POST", { gpu: "a100", hours: 1, sshKey: SSH_KEY }, token);
   assert.deepEqual(routed.data, { routed: true, vendor: "texel" });
+  const logged = await store.run("server", "SELECT offered, filled, failovers FROM routes");
+  assert.deepEqual(logged, [{ offered: true, filled: true, failovers: 0 }]);
   const agentId = (await wallets.accountOf(owner.wallet.address)) as number;
   assert.equal(seen.key, await wallets.key(agentId));
   assert.ok(seen.funds);
@@ -186,17 +188,21 @@ test("revoking the agent tokens ends them", async () => {
 });
 
 test("with no offer left the best quote comes back and nothing is rented", async () => {
-  const { call, signIn, server } = await start(async () => {
+  const { store, call, signIn, server } = await start(async () => {
     throw new Error("nothing rented: texel: above your ceiling");
   });
   const owner = await signIn();
   await call("/agent-wallet", "POST", {}, owner.token);
   const { token } = (await call("/agent-wallet/token", "POST", {}, owner.token)).data;
+  // A cap under the price of every offer.
+  await call("/agent-wallet/rules", "PUT", { budgetUsdg: "10", perJobUsdg: "0.5", ceiling: "1.2", vendors: ["texel"], gpus: ["a100"] }, owner.token);
   const routed = await call("/route", "POST", { gpu: "a100", hours: 1, sshKey: SSH_KEY }, token);
   assert.equal(routed.status, 200);
   assert.equal(routed.data.routed, false);
   assert.match(routed.data.reason, /above your ceiling/);
   assert.equal(routed.data.quote.offers[0].vendor, "texel");
+  const logged = await store.run("server", "SELECT offered, filled, failovers FROM routes");
+  assert.deepEqual(logged, [{ offered: false, filled: false, failovers: 0 }]);
   server.close();
 });
 
