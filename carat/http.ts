@@ -21,6 +21,7 @@ import {
   renderQuote,
   toJson,
 } from "./service.ts";
+import { grix, kpi, loadFills, parseTeam, proofs } from "./proof.ts";
 import { openSessions } from "./session.ts";
 import { openStore, type Store } from "./store.ts";
 import { openWallets, parseMasterKey } from "./wallets.ts";
@@ -88,6 +89,8 @@ export function createApp(
   sessions?: ReturnType<typeof openSessions>,
   hosted?: Hosted,
   mcp?: ReturnType<typeof openMcpHttp>,
+  // The team's wallets. Without them the public fill numbers are off: team fills could not be told apart.
+  team?: Set<string>,
 ) {
   const auth = walletAuth(ORIGIN, verify);
   const jobs = openJobs(store);
@@ -220,6 +223,14 @@ export function createApp(
           pausedVendors: live ? await live.pausedVendors() : [],
           sessions: sessions !== undefined,
         });
+      if (team && (route === "GET /proofs" || route === "GET /grix" || route === "GET /kpi")) {
+        const fills = await loadFills(store, team);
+        const out =
+          route === "GET /kpi"
+            ? kpi(fills)
+            : (route === "GET /grix" ? grix : proofs)(fills, Date.now());
+        return send(200, toJson(out));
+      }
       if (route === "GET /vendors")
         return send(200, toJson({ vendors: live ? await live.vendorHealth() : [] }));
 
@@ -465,6 +476,9 @@ if (import.meta.main) {
         )
       : undefined,
     openMcpHttp(selfUrl),
+    process.env.CARAT_TEAM_ADDRESSES
+      ? parseTeam(process.env.CARAT_TEAM_ADDRESSES)
+      : undefined,
   ).listen(port, host, () =>
     console.error(
       `listening on ${host}:${port}${demo ? " (demo rentals)" : ""}${real ? " (REAL rentals)" : ""}`,
