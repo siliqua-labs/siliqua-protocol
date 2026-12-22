@@ -1,0 +1,33 @@
+name: GRI Node image
+
+# Publishes the partner image to GitHub Container Registry, tagged with the short commit hash, so a
+# partner pins one commit without cloning or building. Runs only on a tag or by hand: a partner
+# must never get a new image because main moved.
+on:
+  push:
+    tags: ["gri-node-*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    name: Build and push
+    runs-on: ubuntu-latest
+    env:
+      REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      ACTOR: ${{ github.actor }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Name the image
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/gri-node:${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+      - name: Build
+        run: docker build -f deploy/Dockerfile.gri-node -t "$IMAGE" .
+      - name: Check that the three workers import
+        run: docker run --rm --entrypoint python "$IMAGE" -c "import oracle_node, index_engine, price_collectors"
+      - name: Log in and push
+        run: |
+          echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          docker push "$IMAGE"
