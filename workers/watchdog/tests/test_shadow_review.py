@@ -7,6 +7,7 @@ from siliqua_watchdog.shadow import (
     format_review,
     kept_by_the_contract,
     review,
+    review_window,
 )
 
 PARTNER = "0x" + "aa" * 20
@@ -92,3 +93,22 @@ def test_each_operator_is_judged_on_its_own_reports():
     assert first.passes
     assert not second.passes
     assert "fail" in format_review([first, second])
+
+
+NOW = datetime(2026, 12, 22, 10, 30, tzinfo=UTC)
+
+
+def test_the_window_stops_where_the_late_window_is_still_open():
+    start, end = review_window(NOW, 1, None)
+    assert end == int(datetime(2026, 12, 22, 6, 0, tzinfo=UTC).timestamp())
+    assert end - start == 24 * HOUR
+
+
+def test_since_cuts_the_start_to_the_hour_the_node_began():
+    start, _ = review_window(NOW, 1, datetime(2026, 12, 22, 5, 40, tzinfo=UTC))
+    assert start == int(datetime(2026, 12, 22, 5, 0, tzinfo=UTC).timestamp())
+
+
+def test_since_never_widens_the_days_window():
+    start, _ = review_window(NOW, 1, datetime(2026, 12, 1, tzinfo=UTC))
+    assert start == review_window(NOW, 1, None)[0]

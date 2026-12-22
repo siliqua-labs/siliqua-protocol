@@ -123,20 +123,32 @@ def format_review(reviews: Sequence[OperatorReview]) -> str:
     return "\n".join(lines)
 
 
+def review_window(now: datetime, days: int, since: datetime | None) -> tuple[int, int]:
+    """Slot range [start, end) to review. Slots whose late window is still open are left out:
+    nobody is late yet. `since` cuts the start for a node that began mid-window, so slots from
+    before it started are not counted as missed."""
+    end_dt = now.replace(minute=0, second=0, microsecond=0) - timedelta(seconds=HOUR + LATE_WINDOW)
+    start_dt = end_dt - timedelta(days=days)
+    if since is not None:
+        # The slot at the node's start hour is partial but still expected.
+        start_dt = max(start_dt, since.replace(minute=0, second=0, microsecond=0))
+    return int(start_dt.timestamp()), int(end_dt.timestamp())
+
+
 def main(argv: Sequence[str]) -> None:
     parser = argparse.ArgumentParser(description="Review shadow operators against the live median.")
     parser.add_argument("--days", type=int, default=7)
+    parser.add_argument(
+        "--since",
+        type=lambda text: datetime.fromisoformat(text).astimezone(UTC),
+        help="ISO time when the node started, e.g. 2026-12-22T05:40+00:00",
+    )
     parser.add_argument("--operator", action="append", required=True, help="repeat per operator")
     args = parser.parse_args(argv)
     database_url = os.environ.get("DATABASE_URL")
     if not database_url:
         raise SystemExit("DATABASE_URL is not set")
-    # Slots whose late window is still open are left out: nobody is late yet.
-    end_dt = datetime.now(UTC).replace(minute=0, second=0, microsecond=0) - timedelta(
-        seconds=HOUR + LATE_WINDOW
-    )
-    start = int((end_dt - timedelta(days=args.days)).timestamp())
-    end = int(end_dt.timestamp())
+    start, end = review_window(datetime.now(UTC), args.days, args.since)
     with psycopg.connect(database_url) as conn:
         reports, live = load(conn, start, end)
     operators = [address.lower() for address in args.operator]
