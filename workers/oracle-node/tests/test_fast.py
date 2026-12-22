@@ -36,7 +36,7 @@ def body(prices=None, age_seconds=120):
 
 
 def settings(fast=True):
-    return Settings("http://api", KEY, 31337, ORACLE, ("h100",), 300, fast)
+    return Settings("http://api", "http://api", KEY, 31337, ORACLE, ("h100",), 300, fast)
 
 
 def test_fast_value_is_the_hourly_computation_over_fresh_quotes():

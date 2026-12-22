@@ -91,14 +91,14 @@ def run_once(client: httpx.Client, settings: Settings, now: datetime) -> int:
     held = 0
     for slug in settings.slugs:
         try:
-            response = client.get(f"{settings.api_url}/v1/indexes/{slug}")
+            response = client.get(f"{settings.input_url}/v1/indexes/{slug}")
             response.raise_for_status()
             report = build_report(slug, response.json(), now)
             signed = sign_report(
                 settings.signing_key, settings.chain_id, settings.oracle_address, report
             )
             reply = client.post(
-                f"{settings.api_url}/v1/reports", json={"reports": [board_payload(signed)]}
+                f"{settings.board_url}/v1/reports", json={"reports": [board_payload(signed)]}
             )
             reply.raise_for_status()
         except IndexNotReady as reason:
