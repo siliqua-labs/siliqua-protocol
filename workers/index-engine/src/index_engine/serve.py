@@ -51,8 +51,25 @@ def index_detail(
     }
 
 
+def empty_detail(slug: str, gpu_class: str) -> dict[str, Any]:
+    return {
+        "methodologyVersion": None,
+        "index": {
+            "indexId": f"GRI-{slug.upper()}",
+            "gpuClass": gpu_class,
+            "slug": slug,
+            "valueMicroUsd": None,
+        },
+        "sources": [],
+    }
+
+
 def load_detail(conn: psycopg.Connection, slug: str) -> dict[str, Any] | None:
-    """The latest published row of the class, or None when the class is unknown or has no hours."""
+    """The latest published row of the class, or None when the class is unknown.
+
+    A known class with no hours answers with no sources, like the api: the node reads that as
+    "not ready yet", which is normal on a database that has not collected anything.
+    """
     gpu_class = conn.execute("select sku from gpu_classes where id = %s", (slug,)).fetchone()
     if gpu_class is None:
         return None
@@ -63,7 +80,7 @@ def load_detail(conn: psycopg.Connection, slug: str) -> dict[str, Any] | None:
         (index_id,),
     ).fetchone()
     if latest is None:
-        return None
+        return empty_detail(slug, gpu_class[0])
     hour, value, methodology_version = latest
     rows = conn.execute(
         "select source_id, price::text, kept from gri_inputs"
@@ -99,7 +116,7 @@ def make_handler(database_url: str) -> type[BaseHTTPRequestHandler]:
                 )
                 return
             if detail is None:
-                self._reply(404, {"error": {"code": "not_found", "message": "No hours yet"}})
+                self._reply(404, {"error": {"code": "not_found", "message": "Unknown index"}})
                 return
             self._reply(200, detail)
 

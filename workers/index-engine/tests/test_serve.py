@@ -128,9 +128,12 @@ def test_unknown_class_is_not_found(monkeypatch):
     assert body["error"]["code"] == "not_found"
 
 
-def test_a_class_with_no_hours_is_not_found(monkeypatch):
+def test_a_class_with_no_hours_answers_with_no_sources(monkeypatch):
     answers = {"from gpu_classes": [("H100 80GB SXM",)], "from gri_hourly": []}
-    assert fetch(monkeypatch, "/v1/indexes/h100", answers)[0] == 404
+    status, body = fetch(monkeypatch, "/v1/indexes/h100", answers)
+    assert status == 200
+    assert body["index"]["indexId"] == "GRI-H100"
+    assert body["sources"] == []
 
 
 @pytest.mark.parametrize("path", ["/", "/v1/indexes", "/v1/indexes/h100/quotes", "/other"])
