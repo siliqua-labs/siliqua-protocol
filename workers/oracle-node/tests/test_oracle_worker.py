@@ -182,6 +182,31 @@ def test_run_once_reads_from_the_input_and_posts_to_the_board():
     assert calls == [("GET", "own.example"), ("POST", "board.example")]
 
 
+def test_shadow_mode_posts_to_the_shadow_board():
+    paths = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET":
+            return httpx.Response(200, json=detail())
+        paths.append(request.url.path)
+        return httpx.Response(200, json={"results": [{"operator": "0x1", "outcome": "accepted"}]})
+
+    live = Settings(
+        "http://own.example", "http://board.example", KEY, 31337, ORACLE, ("h100",), 300
+    )
+    shadow = Settings(**{**live.__dict__, "shadow": True})
+    with httpx.Client(transport=httpx.MockTransport(handler)) as http:
+        run_once(http, live, NOW)
+        run_once(http, shadow, NOW)
+    assert paths == ["/v1/reports", "/v1/shadow/reports"]
+
+
+def test_shadow_is_off_unless_set_to_1():
+    assert load_settings(ENV).shadow is False
+    assert load_settings({**ENV, "ORACLE_SHADOW": "1"}).shadow is True
+    assert load_settings({**ENV, "ORACLE_SHADOW": "true"}).shadow is False
+
+
 def test_a_bad_key_is_not_echoed():
     with pytest.raises(ConfigError) as error:
         load_settings({**ENV, "SIGNING_KEY": "secret-value"})

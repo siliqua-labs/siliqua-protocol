@@ -21,6 +21,8 @@ class Settings:
     slugs: tuple[str, ...]
     interval_seconds: int
     fast_enabled: bool = False
+    # Shadow week: reports go to the test board, which never reaches the chain.
+    shadow: bool = False
 
 
 def _required(environ: Mapping[str, str], name: str) -> str:
@@ -70,4 +72,5 @@ def load_settings(environ: Mapping[str, str]) -> Settings:
         slugs=slugs,
         interval_seconds=_integer(environ, "ORACLE_INTERVAL_SECONDS", 300, MIN_INTERVAL_SECONDS),
         fast_enabled=environ.get("ORACLE_FAST", "") == "1",
+        shadow=environ.get("ORACLE_SHADOW", "") == "1",
     )
