@@ -84,7 +84,10 @@ serveStdio(() => {
   // Kept for one release for agents that already call it.
   server.registerTool(
     "rent_gpu",
-    { description: "Old name of route; use route. Spends real money.", ...rental },
+    {
+      description: "Old name of route; use route. Spends real money.",
+      ...rental,
+    },
     async (wanted) => answer(agent.rent(wanted)),
   );
   server.registerTool(

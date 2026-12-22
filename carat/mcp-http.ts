@@ -21,9 +21,12 @@ export function openMcpHttp(api: string, send = fetch) {
         signal: AbortSignal.timeout(150_000),
       });
       const data = await response.json().catch(() => {
-        throw new Error(`${path}: answered ${response.status} without a reason`);
+        throw new Error(
+          `${path}: answered ${response.status} without a reason`,
+        );
       });
-      if (!response.ok) throw new Error(`${path}: ${data.error ?? response.status}`);
+      if (!response.ok)
+        throw new Error(`${path}: ${data.error ?? response.status}`);
       return data;
     }
     const answer = async (work: Promise<unknown>) => ({
@@ -38,7 +41,12 @@ export function openMcpHttp(api: string, send = fetch) {
           "Quote GPU rental offers against the GRI index. Read only: nothing is bought. Prices are micro-USD per GPU-hour.",
         inputSchema: z.object({
           gpu: gpuClass,
-          ceiling: z.string().optional().describe("Highest acceptable price as a multiple of GRI, default 1.2"),
+          ceiling: z
+            .string()
+            .optional()
+            .describe(
+              "Highest acceptable price as a multiple of GRI, default 1.2",
+            ),
           hours: z.number().int().min(1).max(9999).optional(),
         }),
         annotations: { readOnlyHint: true },
@@ -64,7 +72,9 @@ export function openMcpHttp(api: string, send = fetch) {
         inputSchema: z.object({
           gpu: gpuClass,
           hours: z.number().int().min(1).max(24),
-          sshKey: z.string().describe("Public SSH key allowed on the machine, the .pub line"),
+          sshKey: z
+            .string()
+            .describe("Public SSH key allowed on the machine, the .pub line"),
         }),
         annotations: { destructiveHint: true },
       },
@@ -92,7 +102,8 @@ export function openMcpHttp(api: string, send = fetch) {
     server.registerTool(
       "stop_rental",
       {
-        description: "Stop a running rental. Time already paid for is not refunded to the wallet.",
+        description:
+          "Stop a running rental. Time already paid for is not refunded to the wallet.",
         inputSchema: z.object({ jobId: z.number().int().positive() }),
         annotations: { destructiveHint: true },
       },

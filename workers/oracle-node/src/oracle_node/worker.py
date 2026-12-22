@@ -71,6 +71,11 @@ def build_report(slug: str, detail: Mapping, now: datetime) -> Report:
     )
 
 
+def reports_url(settings: Settings) -> str:
+    path = "/v1/shadow/reports" if settings.shadow else "/v1/reports"
+    return f"{settings.board_url}{path}"
+
+
 def board_payload(signed: SignedReport) -> dict:
     r = signed.report
     return {
@@ -91,15 +96,13 @@ def run_once(client: httpx.Client, settings: Settings, now: datetime) -> int:
     held = 0
     for slug in settings.slugs:
         try:
-            response = client.get(f"{settings.api_url}/v1/indexes/{slug}")
+            response = client.get(f"{settings.input_url}/v1/indexes/{slug}")
             response.raise_for_status()
             report = build_report(slug, response.json(), now)
             signed = sign_report(
                 settings.signing_key, settings.chain_id, settings.oracle_address, report
             )
-            reply = client.post(
-                f"{settings.api_url}/v1/reports", json={"reports": [board_payload(signed)]}
-            )
+            reply = client.post(reports_url(settings), json={"reports": [board_payload(signed)]})
             reply.raise_for_status()
         except IndexNotReady as reason:
             log.info("%s", reason)
@@ -128,7 +131,8 @@ def main(argv: Sequence[str]) -> None:
         while True:
             started = time.monotonic()
             run_once(client, settings, datetime.now(UTC))
-            if settings.fast_enabled:
+            # The fast feed has no shadow board; a node in shadow week signs the hourly value only.
+            if settings.fast_enabled and not settings.shadow:
                 # Imported here: fast.py imports this module for IndexNotReady and parse_hour.
                 from oracle_node.fast import run_fast_once
 

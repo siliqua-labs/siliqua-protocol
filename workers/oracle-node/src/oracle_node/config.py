@@ -13,13 +13,16 @@ class ConfigError(RuntimeError):
 
 @dataclass(frozen=True)
 class Settings:
-    api_url: str
+    input_url: str
+    board_url: str
     signing_key: str
     chain_id: int
     oracle_address: str
     slugs: tuple[str, ...]
     interval_seconds: int
     fast_enabled: bool = False
+    # Shadow week: reports go to the test board, which never reaches the chain.
+    shadow: bool = False
 
 
 def _required(environ: Mapping[str, str], name: str) -> str:
@@ -40,6 +43,14 @@ def _integer(environ: Mapping[str, str], name: str, default: int | None, minimum
     return value
 
 
+def _url(environ: Mapping[str, str], name: str) -> str:
+    """INPUT_URL and BOARD_URL each fall back to API_URL, so a node on one api needs only that."""
+    value = environ.get(name) or environ.get("API_URL")
+    if not value:
+        raise ConfigError(f"{name} is not set (and API_URL is not set either)")
+    return value.rstrip("/")
+
+
 def load_settings(environ: Mapping[str, str]) -> Settings:
     signing_key = _required(environ, "SIGNING_KEY")
     # The key is never echoed in an error message.
@@ -53,11 +64,13 @@ def load_settings(environ: Mapping[str, str]) -> Settings:
     if not slugs:
         raise ConfigError("ORACLE_INDEX_SLUGS must name at least one index slug")
     return Settings(
-        api_url=_required(environ, "API_URL").rstrip("/"),
+        input_url=_url(environ, "INPUT_URL"),
+        board_url=_url(environ, "BOARD_URL"),
         signing_key=signing_key if signing_key.startswith("0x") else f"0x{signing_key}",
         chain_id=_integer(environ, "CHAIN_ID", None, 1),
         oracle_address=oracle_address,
         slugs=slugs,
         interval_seconds=_integer(environ, "ORACLE_INTERVAL_SECONDS", 300, MIN_INTERVAL_SECONDS),
         fast_enabled=environ.get("ORACLE_FAST", "") == "1",
+        shadow=environ.get("ORACLE_SHADOW", "") == "1",
     )

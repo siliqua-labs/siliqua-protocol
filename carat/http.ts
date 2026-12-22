@@ -3,16 +3,24 @@
 import { createServer, type IncomingMessage } from "node:http";
 import { createPublicClient, createWalletClient, type Hex, http } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { chain, type Verify, verifyOnChain, walletAuth } from "./auth.ts";
 import { openAgent, parseSession, sessionFunds } from "./agent.ts";
+import { chain, type Verify, verifyOnChain, walletAuth } from "./auth.ts";
 import { demoVendors } from "./demo.ts";
 import { type FeeChain, usdgChain } from "./fee.ts";
 import { type Hosted, openHosted } from "./hosted.ts";
 import { parseAddress, parseContact, parseKind, parsePolicy } from "./input.ts";
 import { NotStarted, openJobs, Refused, type Vendor } from "./jobs.ts";
-import { openMcpHttp } from "./mcp-http.ts";
 import { openLive, parseSshKey, texelPaused } from "./live.ts";
+import { openMcpHttp } from "./mcp-http.ts";
 import { startingRules } from "./policy.ts";
+import {
+  grix,
+  kpi,
+  loadFills,
+  loadRoutes,
+  parseTeam,
+  proofs,
+} from "./proof.ts";
 import { toMicro } from "./quote.ts";
 import {
   BadRequest,
@@ -21,7 +29,6 @@ import {
   renderQuote,
   toJson,
 } from "./service.ts";
-import { grix, kpi, loadFills, loadRoutes, parseTeam, proofs } from "./proof.ts";
 import { openSessions } from "./session.ts";
 import { openStore, type Store } from "./store.ts";
 import { openWallets, parseMasterKey } from "./wallets.ts";
@@ -127,8 +134,7 @@ export function createApp(
         });
 
       if (mcp && url.pathname === "/mcp") {
-        if (route !== "POST /mcp")
-          return send(405, { error: "use POST" });
+        if (route !== "POST /mcp") return send(405, { error: "use POST" });
         const body = await readText(request);
         const answered = await mcp.fetch(
           new Request("http://localhost/mcp", {
@@ -136,7 +142,9 @@ export function createApp(
             headers: Object.fromEntries(
               Object.entries(request.headers).flatMap(([name, value]) =>
                 typeof value === "string" &&
-                !["content-length", "transfer-encoding", "connection"].includes(name)
+                !["content-length", "transfer-encoding", "connection"].includes(
+                  name,
+                )
                   ? [[name, value]]
                   : [],
               ),
@@ -144,7 +152,10 @@ export function createApp(
             body,
           }),
         );
-        response.writeHead(answered.status, Object.fromEntries(answered.headers));
+        response.writeHead(
+          answered.status,
+          Object.fromEntries(answered.headers),
+        );
         return void response.end(Buffer.from(await answered.arrayBuffer()));
       }
       if (route === "GET /quotes") {
@@ -228,7 +239,11 @@ export function createApp(
         const publish = (await readJson(request))?.publish;
         if (typeof publish !== "boolean")
           throw new BadRequest("publish must be true or false");
-        await store.run(accountId, "UPDATE accounts SET publish_tx = $1 WHERE id = $2", [publish, accountId]);
+        await store.run(
+          accountId,
+          "UPDATE accounts SET publish_tx = $1 WHERE id = $2",
+          [publish, accountId],
+        );
         return send(200, { publish });
       }
       if (route === "GET /config")
@@ -239,7 +254,12 @@ export function createApp(
           pausedVendors: live ? await live.pausedVendors() : [],
           sessions: sessions !== undefined,
         });
-      if (team && (route === "GET /proofs" || route === "GET /grix" || route === "GET /kpi")) {
+      if (
+        team &&
+        (route === "GET /proofs" ||
+          route === "GET /grix" ||
+          route === "GET /kpi")
+      ) {
         const fills = await loadFills(store, team);
         const out =
           route === "GET /kpi"
@@ -248,7 +268,10 @@ export function createApp(
         return send(200, toJson(out));
       }
       if (route === "GET /vendors")
-        return send(200, toJson({ vendors: live ? await live.vendorHealth() : [] }));
+        return send(
+          200,
+          toJson({ vendors: live ? await live.vendorHealth() : [] }),
+        );
 
       // No sign-in: only a signature from the owner or the session key makes anything happen.
       const sessionRoute =
@@ -275,7 +298,10 @@ export function createApp(
         );
       }
 
-      if (hosted && (route === "POST /route" || route.includes(" /agent-wallet"))) {
+      if (
+        hosted &&
+        (route === "POST /route" || route.includes(" /agent-wallet"))
+      ) {
         if (accountId === undefined)
           return send(401, { error: "sign in first" });
         if (route === "POST /route") {
@@ -289,7 +315,8 @@ export function createApp(
           return send(
             200,
             toJson({
-              receipts: agentId === undefined ? [] : await jobs.receipts(agentId),
+              receipts:
+                agentId === undefined ? [] : await jobs.receipts(agentId),
             }),
           );
         }

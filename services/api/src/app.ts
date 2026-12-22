@@ -17,13 +17,14 @@ import { findMarket, listMarkets, listPayouts } from "./marketView.ts";
 import { isoSeconds, medianMicro } from "./money.ts";
 import { loadNarratives } from "./narrativesView.ts";
 import { indexLabels, loadOracleView } from "./oracleView.ts";
+import { registerRoute } from "./route.ts";
 import {
   buildSeries,
   buildSnapshot,
   toHistoryPoints,
   twap24h,
 } from "./series.ts";
-import { registerRoute } from "./route.ts";
+import { registerShadowBoard, type ShadowBoardConfig } from "./shadowBoard.ts";
 import { loadStatus } from "./statusView.ts";
 import {
   currentMethodology,
@@ -55,6 +56,8 @@ export async function buildApp(
   options: {
     rateLimitPerMinute?: number;
     reportBoard?: ReportBoardConfig;
+    // Partner nodes in shadow mode; never read by the relayer.
+    shadowBoard?: ShadowBoardConfig;
     // Per-index tolerance is on chain; the page needs the GRI value to mark dropped values.
     oracleToleranceBps?: number;
     windowCacheMs?: number;
@@ -306,6 +309,7 @@ export async function buildApp(
 
   registerRoute(app, options.caratUrl);
   registerReportBoard(app, pool, options.reportBoard);
+  registerShadowBoard(app, pool, options.shadowBoard);
   registerFastBoard(app, pool, options.reportBoard, {
     toleranceBps: options.oracleToleranceBps,
     now: options.now,

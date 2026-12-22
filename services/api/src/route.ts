@@ -20,7 +20,8 @@ export function registerRoute(
       .send({
         error: {
           code: "method_not_allowed",
-          message: "Send POST with your agent token. Docs: https://siliqua.tech/carat/docs",
+          message:
+            "Send POST with your agent token. Docs: https://siliqua.tech/carat/docs",
         },
       }),
   );
@@ -30,11 +31,19 @@ export function registerRoute(
       reply.code(status).send({ error: { code, message } });
     reply.header("cache-control", "no-store");
     if (!caratUrl) {
-      return fail(503, "route_not_configured", "CARAT_API_URL is not set on this deployment");
+      return fail(
+        503,
+        "route_not_configured",
+        "CARAT_API_URL is not set on this deployment",
+      );
     }
     const { authorization } = request.headers;
     if (!authorization) {
-      return fail(401, "unauthorized", "Send your hosted agent token as a Bearer token");
+      return fail(
+        401,
+        "unauthorized",
+        "Send your hosted agent token as a Bearer token",
+      );
     }
     const real = request.headers["x-real-ip"];
     let status: number;

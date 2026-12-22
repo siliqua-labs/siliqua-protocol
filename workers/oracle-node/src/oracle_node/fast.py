@@ -106,7 +106,7 @@ def run_fast_once(
     taken = 0
     for slug in settings.slugs:
         try:
-            response = client.get(f"{settings.api_url}/v1/indexes/{slug}/quotes")
+            response = client.get(f"{settings.input_url}/v1/indexes/{slug}/quotes")
             response.raise_for_status()
             report = build_fast_report(
                 slug, response.json(), now, limits.setdefault(slug, MoveLimit())
@@ -115,7 +115,7 @@ def run_fast_once(
                 settings.signing_key, settings.chain_id, settings.oracle_address, report
             )
             reply = client.post(
-                f"{settings.api_url}/v1/fast-reports", json={"reports": [fast_payload(signed)]}
+                f"{settings.board_url}/v1/fast-reports", json={"reports": [fast_payload(signed)]}
             )
             reply.raise_for_status()
         except IndexNotReady as reason:

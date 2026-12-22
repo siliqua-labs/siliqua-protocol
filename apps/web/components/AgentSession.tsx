@@ -396,8 +396,8 @@ export function AgentSession({
         </p>
         <p>
           <strong>Hosted agent</strong> (Carat runs the wallet, no computer
-          needed): do steps 1 to 5. <strong>Your own computer</strong>: do
-          steps 1, 2 and 4, and paste your agent's wallet address in step 4.
+          needed): do steps 1 to 5. <strong>Your own computer</strong>: do steps
+          1, 2 and 4, and paste your agent's wallet address in step 4.
         </p>
 
         <div className={styles.step}>
@@ -515,9 +515,9 @@ export function AgentSession({
               </div>
             )}
             <p>
-              To stop a session: wait for its date, withdraw the USDG so there is
-              nothing to take, or revoke all sessions, which ends every one of
-              this account at once and costs a little gas.
+              To stop a session: wait for its date, withdraw the USDG so there
+              is nothing to take, or revoke all sessions, which ends every one
+              of this account at once and costs a little gas.
             </p>
           </form>
         </HostedAgent>

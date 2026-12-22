@@ -27,9 +27,12 @@ const usd = (micro: string) => Number(formatUnits(BigInt(micro), 6)).toFixed(3);
 
 // The public quote needs no sign-in and buys nothing.
 async function cheapestOffer(gpu: string, name: string): Promise<Weighing> {
-  const response = await fetch(`/carat-api/quotes?gpu=${gpu}&hours=1&ceiling=1.5`);
+  const response = await fetch(
+    `/carat-api/quotes?gpu=${gpu}&hours=1&ceiling=1.5`,
+  );
   const quote = (await response.json()) as Quote;
-  if (!response.ok) throw new Error(quote.error ?? `quote failed (${response.status})`);
+  if (!response.ok)
+    throw new Error(quote.error ?? `quote failed (${response.status})`);
   const [best] = [...quote.offers].sort((a, b) =>
     Number(BigInt(a.microUsdPerHour) - BigInt(b.microUsdPerHour)),
   );
@@ -78,7 +81,9 @@ export function Scale({ fill }: { fill: Weighing | null }) {
         className={styles.stage}
         fallback={<p>The 3D balance needs WebGL.</p>}
       />
-      <figcaption aria-live="polite">{busy ? "Asking the vendors…" : problem || summary}</figcaption>
+      <figcaption aria-live="polite">
+        {busy ? "Asking the vendors…" : problem || summary}
+      </figcaption>
       <fieldset className={styles.weigh}>
         <legend className="label">Weigh an offer now</legend>
         {GPUS.map(([gpu, name]) => (

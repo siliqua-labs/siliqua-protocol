@@ -101,7 +101,9 @@ export default async function ExagiumPage() {
                 <dt>Fills</dt>
                 <dd>
                   {formatInt(totals.fills)}
-                  <small>{formatInt(totals.teamFills)} of them by the team</small>
+                  <small>
+                    {formatInt(totals.teamFills)} of them by the team
+                  </small>
                 </dd>
               </div>
               <div>
@@ -115,7 +117,9 @@ export default async function ExagiumPage() {
               <div>
                 <dt>Against GRI</dt>
                 <dd>
-                  {totals.medianVsGriBps === null ? "–" : percent(totals.medianVsGriBps)}
+                  {totals.medianVsGriBps === null
+                    ? "–"
+                    : percent(totals.medianVsGriBps)}
                   <small>median, team fills left out</small>
                 </dd>
               </div>
@@ -215,7 +219,9 @@ export default async function ExagiumPage() {
             </DataTable>
           ) : (
             <p>
-              {feed ? "No hour has a value yet." : "The feed is not published yet."}
+              {feed
+                ? "No hour has a value yet."
+                : "The feed is not published yet."}
             </p>
           )}
         </section>
@@ -252,9 +258,7 @@ export default async function ExagiumPage() {
               </tbody>
             </DataTable>
           ) : (
-            <p>
-              {records ? "No fill yet." : "Records are not published yet."}
-            </p>
+            <p>{records ? "No fill yet." : "Records are not published yet."}</p>
           )}
         </section>
       </div>
@@ -264,8 +268,8 @@ export default async function ExagiumPage() {
           <h2>Call it once</h2>
           <pre>
             <code>
-              npx -y siliqua-carat route &lt;gpu&gt; &lt;hours&gt; &lt;public key
-              file&gt;
+              npx -y siliqua-carat route &lt;gpu&gt; &lt;hours&gt; &lt;public
+              key file&gt;
             </code>
           </pre>
           <p>

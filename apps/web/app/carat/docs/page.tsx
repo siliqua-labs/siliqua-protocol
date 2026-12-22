@@ -270,7 +270,10 @@ export default function CaratDocsPage() {
           <h3>Tools</h3>
           <Rows
             rows={[
-              ["get_quotes", "Lists offers against GRI. Buys nothing. No token needed."],
+              [
+                "get_quotes",
+                "Lists offers against GRI. Buys nothing. No token needed.",
+              ],
               [
                 "route",
                 "Takes gpu, hours (1 to 24) and your public SSH key. Quotes, picks the cheapest offer your rules allow, rents and pays, all in one call.",
@@ -279,7 +282,10 @@ export default function CaratDocsPage() {
                 "list_rentals",
                 "Running rentals with SSH access, rules and what is left.",
               ],
-              ["receipt", "What was paid, against GRI, and the fee transaction."],
+              [
+                "receipt",
+                "What was paid, against GRI, and the fee transaction.",
+              ],
               ["stop_rental", "Stops a rental by its job id."],
             ]}
           />
@@ -305,10 +311,10 @@ export default function CaratDocsPage() {
             ]}
           />
           <p className={styles.kicker}>
-            A price above your ceiling or cap is your rules at work, not a vendor
-            failure, and does not count toward a pause. Status of each vendor is
-            on the <Link href="/status">status page</Link>. Each agent may call{" "}
-            <code>route</code> up to 10 times a minute.
+            A price above your ceiling or cap is your rules at work, not a
+            vendor failure, and does not count toward a pause. Status of each
+            vendor is on the <Link href="/status">status page</Link>. Each agent
+            may call <code>route</code> up to 10 times a minute.
           </p>
           <h3>Three limits, three places</h3>
           <Rows
@@ -330,16 +336,16 @@ export default function CaratDocsPage() {
           <h3>Stopping and what is left</h3>
           <p>
             <code>stop_rental</code> stops the machine but does not send money
-            back. Vendors such as Texel are paid in advance, so unused time stays
-            as credit with the vendor under the agent wallet. This wallet has no
-            ETH and no way to withdraw or export its key yet, so leftover USDG
-            and vendor credit cannot be taken out of it. Fund it only through
-            the session, and set the session limit to what you are willing to
-            spend.
+            back. Vendors such as Texel are paid in advance, so unused time
+            stays as credit with the vendor under the agent wallet. This wallet
+            has no ETH and no way to withdraw or export its key yet, so leftover
+            USDG and vendor credit cannot be taken out of it. Fund it only
+            through the session, and set the session limit to what you are
+            willing to spend.
           </p>
           <p>
-            Your rentals appear in the table under step 5 on the Carat page, with
-            what was paid, the fee and how the price compared with GRI.
+            Your rentals appear in the table under step 5 on the Carat page,
+            with what was paid, the fee and how the price compared with GRI.
           </p>
         </section>
 
@@ -366,7 +372,10 @@ export default function CaratDocsPage() {
                 "list_rentals",
                 "Running rentals with SSH access, receipts, rules and what is left.",
               ],
-              ["receipt", "What was paid, against GRI, and the fee transaction."],
+              [
+                "receipt",
+                "What was paid, against GRI, and the fee transaction.",
+              ],
               ["stop_rental", "Stops a rental."],
             ]}
           />
@@ -376,7 +385,9 @@ export default function CaratDocsPage() {
             <code>route</code> spends real money.
           </p>
           <Command>
-            {"npx -y siliqua-carat route <gpu> <hours> <public key file>\nnpx -y siliqua-carat status\nnpx -y siliqua-carat receipt\nnpx -y siliqua-carat stop <rental number>"}
+            {
+              "npx -y siliqua-carat route <gpu> <hours> <public key file>\nnpx -y siliqua-carat status\nnpx -y siliqua-carat receipt\nnpx -y siliqua-carat stop <rental number>"
+            }
           </Command>
           <h3>What it costs</h3>
           <p>

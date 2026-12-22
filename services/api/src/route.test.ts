@@ -6,11 +6,19 @@ import { registerRoute } from "./route.ts";
 const request = {
   method: "POST",
   url: "/v1/route",
-  headers: { authorization: "Bearer t", "x-real-ip": "1.2.3.4", "cf-connecting-ip": "9.9.9.9" },
+  headers: {
+    authorization: "Bearer t",
+    "x-real-ip": "1.2.3.4",
+    "cf-connecting-ip": "9.9.9.9",
+  },
   payload: { gpu: "a100", hours: 1 },
 } as const;
 
-async function call(send: typeof fetch, url: string | undefined = "http://carat", options = {}) {
+async function call(
+  send: typeof fetch,
+  url: string | undefined = "http://carat",
+  options = {},
+) {
   const app = Fastify();
   registerRoute(app, url, send);
   const response = await app.inject({ ...request, ...options });
@@ -36,7 +44,9 @@ test("forwards the token, body and real caller address, and returns Carat's answ
 });
 
 test("a refusal keeps its status, in the API's error shape", async () => {
-  const response = await call(answers(429, { error: "too many routes, wait a minute" }));
+  const response = await call(
+    answers(429, { error: "too many routes, wait a minute" }),
+  );
   assert.equal(response.statusCode, 429);
   assert.equal(response.json().error.message, "too many routes, wait a minute");
 });
@@ -51,7 +61,10 @@ test("no answer warns that a rental may have started", async () => {
 
 test("nothing is sent without a token or a Carat address", async () => {
   const never = (async () => assert.fail("must not be called")) as typeof fetch;
-  assert.equal((await call(never, "http://carat", { headers: {} })).statusCode, 401);
+  assert.equal(
+    (await call(never, "http://carat", { headers: {} })).statusCode,
+    401,
+  );
   const app = Fastify();
   registerRoute(app, undefined, never);
   assert.equal((await app.inject(request)).statusCode, 503);
@@ -60,7 +73,11 @@ test("nothing is sent without a token or a Carat address", async () => {
 
 test("a browser opening the address is told how to call it", async () => {
   const never = (async () => assert.fail("must not be called")) as typeof fetch;
-  const response = await call(never, "http://carat", { method: "GET", headers: {}, payload: undefined });
+  const response = await call(never, "http://carat", {
+    method: "GET",
+    headers: {},
+    payload: undefined,
+  });
   assert.equal(response.statusCode, 405);
   assert.match(response.json().error.message, /carat\/docs/);
 });

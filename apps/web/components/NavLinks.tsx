@@ -43,24 +43,22 @@ export function NavLinks({ carat }: { carat: boolean }) {
                 ["/exagium", "Exagium"],
               ] as const)
             : []),
-        ].map(
-          ([href, label]) => {
-            const on =
-              href === "/"
-                ? path === "/" || path.startsWith("/gpu")
-                : path.startsWith(href);
-            return (
-              <Link
-                key={href}
-                href={href}
-                aria-current={on ? "page" : undefined}
-                onClick={() => setOpen(false)}
-              >
-                {label}
-              </Link>
-            );
-          },
-        )}
+        ].map(([href, label]) => {
+          const on =
+            href === "/"
+              ? path === "/" || path.startsWith("/gpu")
+              : path.startsWith(href);
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-current={on ? "page" : undefined}
+              onClick={() => setOpen(false)}
+            >
+              {label}
+            </Link>
+          );
+        })}
         <div className={styles.extras}>
           <WalletButton />
           <XLink />

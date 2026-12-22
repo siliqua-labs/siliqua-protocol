@@ -2,8 +2,8 @@
 // the payment and Carat's fee, and only then is anything sent. Keys never reach this server.
 import { randomBytes } from "node:crypto";
 import { type FeeChain, feeData, isSignedByPayer, openFees } from "./fee.ts";
-import { BadRequest } from "./input.ts";
 import { openHealth } from "./health.ts";
+import { BadRequest } from "./input.ts";
 import { NotStarted, type openJobs, Refused, type Vendor } from "./jobs.ts";
 import { applyPolicy, perJobCap, startingRules } from "./policy.ts";
 import { quote, toMicro } from "./quote.ts";
@@ -153,7 +153,10 @@ export function openLive(
 
   // The vendor's price request is the check that it can take a payment now. Nothing is signed
   // yet, so a vendor that fails here costs the user nothing and the next offer is tried.
-  async function orderWithin(seller: Seller, order: Parameters<Seller["order"]>[0]) {
+  async function orderWithin(
+    seller: Seller,
+    order: Parameters<Seller["order"]>[0],
+  ) {
     const { name } = seller.vendor;
     try {
       return await within(readyMs, seller.order(order));

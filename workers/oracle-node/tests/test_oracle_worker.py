@@ -69,7 +69,7 @@ def test_inputs_from_two_hours_are_an_error():
 
 
 def settings():
-    return Settings("http://api", KEY, 31337, ORACLE, ("h100",), 300)
+    return Settings("http://api", "http://api", KEY, 31337, ORACLE, ("h100",), 300)
 
 
 def client(board_outcome):
@@ -124,7 +124,8 @@ ENV = {
 
 def test_settings_load_and_normalise():
     s = load_settings(ENV)
-    assert s.api_url == "https://api.example"
+    assert s.input_url == "https://api.example"
+    assert s.board_url == "https://api.example"
     assert s.signing_key == KEY
     assert s.slugs == ("h100", "a100")
     assert s.interval_seconds == 300
@@ -138,12 +139,72 @@ def test_settings_load_and_normalise():
         ("CHAIN_ID", "abc", "must be an integer"),
         ("ORACLE_INDEX_SLUGS", " , ", "at least one"),
         ("ORACLE_INTERVAL_SECONDS", "10", "at least 60"),
-        ("API_URL", "", "API_URL is not set"),
+        ("API_URL", "", "INPUT_URL is not set"),
     ],
 )
 def test_bad_settings_fail_clearly(name, value, message):
     with pytest.raises(ConfigError, match=message):
         load_settings({**ENV, name: value})
+
+
+def test_input_and_board_can_be_different_services():
+    s = load_settings(
+        {**ENV, "INPUT_URL": "https://own.example/", "BOARD_URL": "https://board.example"}
+    )
+    assert s.input_url == "https://own.example"
+    assert s.board_url == "https://board.example"
+
+
+def test_a_node_with_both_urls_needs_no_api_url():
+    env = {k: v for k, v in ENV.items() if k != "API_URL"}
+    s = load_settings({**env, "INPUT_URL": "https://own.example", "BOARD_URL": "https://b.example"})
+    assert (s.input_url, s.board_url) == ("https://own.example", "https://b.example")
+
+
+def test_one_url_alone_is_not_enough_without_api_url():
+    env = {k: v for k, v in ENV.items() if k != "API_URL"}
+    with pytest.raises(ConfigError, match="BOARD_URL is not set"):
+        load_settings({**env, "INPUT_URL": "https://own.example"})
+
+
+def test_run_once_reads_from_the_input_and_posts_to_the_board():
+    calls = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append((request.method, request.url.host))
+        if request.method == "GET":
+            return httpx.Response(200, json=detail())
+        return httpx.Response(200, json={"results": [{"operator": "0x1", "outcome": "accepted"}]})
+
+    s = Settings("http://own.example", "http://board.example", KEY, 31337, ORACLE, ("h100",), 300)
+    with httpx.Client(transport=httpx.MockTransport(handler)) as http:
+        assert run_once(http, s, NOW) == 1
+    assert calls == [("GET", "own.example"), ("POST", "board.example")]
+
+
+def test_shadow_mode_posts_to_the_shadow_board():
+    paths = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET":
+            return httpx.Response(200, json=detail())
+        paths.append(request.url.path)
+        return httpx.Response(200, json={"results": [{"operator": "0x1", "outcome": "accepted"}]})
+
+    live = Settings(
+        "http://own.example", "http://board.example", KEY, 31337, ORACLE, ("h100",), 300
+    )
+    shadow = Settings(**{**live.__dict__, "shadow": True})
+    with httpx.Client(transport=httpx.MockTransport(handler)) as http:
+        run_once(http, live, NOW)
+        run_once(http, shadow, NOW)
+    assert paths == ["/v1/reports", "/v1/shadow/reports"]
+
+
+def test_shadow_is_off_unless_set_to_1():
+    assert load_settings(ENV).shadow is False
+    assert load_settings({**ENV, "ORACLE_SHADOW": "1"}).shadow is True
+    assert load_settings({**ENV, "ORACLE_SHADOW": "true"}).shadow is False
 
 
 def test_a_bad_key_is_not_echoed():
