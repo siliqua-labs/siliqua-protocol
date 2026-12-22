@@ -37,7 +37,10 @@ test("an hour that has not ended is not published", () => {
 });
 
 test("a record holds only public fields, team fills apart", () => {
-  const out = proofs([fill(600_000n, { agentId: 7 }), fill(700_000n, { team: true })], NOW);
+  const out = proofs(
+    [fill(600_000n, { agentId: 7 }), fill(700_000n, { team: true })],
+    NOW,
+  );
   assert.equal(out.fills.length, 1);
   assert.equal(out.teamFills.length, 1);
   assert.deepEqual(Object.keys(out.fills[0] as object).sort(), [
@@ -52,9 +55,18 @@ test("a record holds only public fields, team fills apart", () => {
 });
 
 test("totals count team fills but keep them out of the price against GRI", () => {
-  const route = (offered: boolean, filled: boolean, failovers = 0) => ({ offered, filled, failovers, team: false });
+  const route = (offered: boolean, filled: boolean, failovers = 0) => ({
+    offered,
+    filled,
+    failovers,
+    team: false,
+  });
   const out = kpi(
-    [fill(600_000n, { agentId: 1 }), fill(505_000n, { agentId: 1 }), fill(900_000n, { team: true })],
+    [
+      fill(600_000n, { agentId: 1 }),
+      fill(505_000n, { agentId: 1 }),
+      fill(900_000n, { team: true }),
+    ],
     [route(true, true, 1), route(true, false), route(false, false)],
   );
   assert.equal(out.agentRoutes, 3);
@@ -71,15 +83,32 @@ test("totals count team fills but keep them out of the price against GRI", () =>
 test("the server publishes only when the team is configured, and marks a hosted agent's owner", async () => {
   const store = await testStore();
   const owner = "0x1111111111111111111111111111111111111111";
-  const agent = await store.account("0x2222222222222222222222222222222222222222", "agent");
-  await store.run("server", "INSERT INTO agent_wallets (account_id, owner_address, key_enc) VALUES ($1, $2, 'x')", [agent, owner]);
+  const agent = await store.account(
+    "0x2222222222222222222222222222222222222222",
+    "agent",
+  );
+  await store.run(
+    "server",
+    "INSERT INTO agent_wallets (account_id, owner_address, key_enc) VALUES ($1, $2, 'x')",
+    [agent, owner],
+  );
   await store.run(
     "server",
     "INSERT INTO jobs (account_id, vendor, gpu, status, price_micro, gri_micro, reserved_micro, max_seconds, started_at) VALUES ($1, 'texel', '4090', 'running', 600000, 500000, 612000, 3600, $2), ($1, 'texel', '4090', 'failed', 1, 1, 1, 3600, $2)",
     [agent, Date.now() - 2 * 3_600_000],
   );
   const read = async (team: Set<string> | undefined, path: string) => {
-    const server = createApp(store, undefined, undefined, [], undefined, undefined, undefined, undefined, team);
+    const server = createApp(
+      store,
+      undefined,
+      undefined,
+      [],
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      team,
+    );
     server.listen(0, "127.0.0.1");
     await once(server, "listening");
     const port = (server.address() as { port: number }).port;
@@ -96,9 +125,17 @@ test("the server publishes only when the team is configured, and marks a hosted 
   assert.deepEqual((await read(parseTeam(owner), "/grix")).data.points, []);
 
   // The fee transaction shows only after the user turns it on; the hosted agent follows its owner.
-  const [job] = await store.run<{ id: number }>("server", "SELECT id FROM jobs WHERE status = 'running'");
-  await store.run("server", "INSERT INTO fees (job_id, fee, status, tx) VALUES ($1, '{}', 'collected', '0xabc')", [job?.id]);
-  const feeTx = async () => (await read(parseTeam(owner), "/proofs")).data.teamFills[0].feeTx;
+  const [job] = await store.run<{ id: number }>(
+    "server",
+    "SELECT id FROM jobs WHERE status = 'running'",
+  );
+  await store.run(
+    "server",
+    "INSERT INTO fees (job_id, fee, status, tx) VALUES ($1, '{}', 'collected', '0xabc')",
+    [job?.id],
+  );
+  const feeTx = async () =>
+    (await read(parseTeam(owner), "/proofs")).data.teamFills[0].feeTx;
   assert.equal(await feeTx(), undefined);
   const token = await store.openSession(owner, "person");
   const server = createApp(store);
@@ -107,11 +144,16 @@ test("the server publishes only when the team is configured, and marks a hosted 
   const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
   const chosen = await fetch(`${base}/publish-tx`, {
     method: "PUT",
-    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    headers: {
+      authorization: `Bearer ${token}`,
+      "content-type": "application/json",
+    },
     body: JSON.stringify({ publish: true }),
   });
   assert.equal(chosen.status, 200);
-  const saved = await fetch(`${base}/policy`, { headers: { authorization: `Bearer ${token}` } });
+  const saved = await fetch(`${base}/policy`, {
+    headers: { authorization: `Bearer ${token}` },
+  });
   assert.equal((await saved.json()).publishTx, true);
   server.close();
   assert.equal(await feeTx(), "0xabc");

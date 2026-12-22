@@ -125,8 +125,7 @@
 .totals small {
   display: block;
   color: rgba(255, 255, 255, 0.6);
-  font:
-    13px var(--sans);
+  font: 13px var(--sans);
 }
 
 .totals .lead_total {
@@ -198,7 +197,14 @@
   width: 88px;
   height: 8px;
   margin-right: 10px;
-  background: linear-gradient(90deg, transparent calc(50% - 1px), var(--ink) 0 calc(50% + 1px), transparent 0), var(--ln);
+  background:
+    linear-gradient(
+      90deg,
+      transparent calc(50% - 1px),
+      var(--ink) 0 calc(50% + 1px),
+      transparent 0
+    ),
+    var(--ln);
   position: relative;
   vertical-align: middle;
 }

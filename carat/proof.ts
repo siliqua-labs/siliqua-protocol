@@ -25,7 +25,12 @@ export type Fill = {
   feeTx: string | null;
 };
 
-export type Route = { offered: boolean; filled: boolean; failovers: number; team: boolean };
+export type Route = {
+  offered: boolean;
+  filled: boolean;
+  failovers: number;
+  team: boolean;
+};
 
 export function parseTeam(value: string): Set<string> {
   return new Set(
@@ -38,7 +43,8 @@ export function parseTeam(value: string): Set<string> {
 }
 
 // Same formula as the private receipts.
-const vsGriBps = (price: bigint, gri: bigint) => ((price - gri) * 10_000n) / gri;
+const vsGriBps = (price: bigint, gri: bigint) =>
+  ((price - gri) * 10_000n) / gri;
 const hourOf = (ms: number) => ms - (ms % HOUR_MS);
 const iso = (ms: number) => new Date(ms).toISOString().replace(".000Z", "Z");
 
@@ -100,7 +106,8 @@ export function grix(fills: Fill[], now: number) {
           gpu,
           priceMicroPerHour: price,
           griMicroPerHour: gri,
-          vsGriBps: price === null || gri === null ? null : vsGriBps(price, gri),
+          vsGriBps:
+            price === null || gri === null ? null : vsGriBps(price, gri),
         };
       }),
   };
@@ -117,7 +124,10 @@ export function kpi(fills: Fill[], routes: Route[]) {
     agentRoutes: routes.length,
     teamRoutes: routes.filter((route) => route.team).length,
     // Fills divided by routes that had an offer under the rules, in basis points.
-    fillRateBps: offered.length === 0 ? null : Math.round((filled.length * 10_000) / offered.length),
+    fillRateBps:
+      offered.length === 0
+        ? null
+        : Math.round((filled.length * 10_000) / offered.length),
     failoversSaved: filled.filter((route) => route.failovers > 0).length,
     fills: fills.length,
     teamFills: fills.length - outside.length,
@@ -125,17 +135,26 @@ export function kpi(fills: Fill[], routes: Route[]) {
     usdgPaidMicro: sum((f) => f.paidMicro ?? 0n),
     feeCollectedMicro: sum((f) => f.feeCollectedMicro),
     // From the executed prices, so team fills are not in it.
-    medianVsGriBps: median(outside.map((f) => vsGriBps(f.priceMicro, f.griMicro))),
-    agents: new Set(fills.flatMap((f) => (f.agentId === null ? [] : [f.agentId]))).size,
+    medianVsGriBps: median(
+      outside.map((f) => vsGriBps(f.priceMicro, f.griMicro)),
+    ),
+    agents: new Set(
+      fills.flatMap((f) => (f.agentId === null ? [] : [f.agentId])),
+    ).size,
   };
 }
 
 const inTeam = (team: Set<string>, ...addresses: (string | null)[]) =>
-  addresses.some((address) => address !== null && team.has(address.toLowerCase()));
+  addresses.some(
+    (address) => address !== null && team.has(address.toLowerCase()),
+  );
 
 // Every paid and started rental. A hosted agent's fill is a team fill when its owner is in the team.
 // shortcut: reads every job on each request; add a rollup table when this is seen to be slow.
-export async function loadFills(store: Store, team: Set<string>): Promise<Fill[]> {
+export async function loadFills(
+  store: Store,
+  team: Set<string>,
+): Promise<Fill[]> {
   const rows = await store.run<{
     account_id: number;
     kind: string;
@@ -183,7 +202,10 @@ export async function loadFills(store: Store, team: Set<string>): Promise<Fill[]
   }));
 }
 
-export async function loadRoutes(store: Store, team: Set<string>): Promise<Route[]> {
+export async function loadRoutes(
+  store: Store,
+  team: Set<string>,
+): Promise<Route[]> {
   const rows = await store.run<{
     offered: boolean;
     filled: boolean;

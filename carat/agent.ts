@@ -226,10 +226,21 @@ export function openAgent(
       try {
         return { routed: true, ...(await rent(wanted)) };
       } catch (error) {
-        if (!(error instanceof Error && error.message.startsWith("nothing rented")))
+        if (
+          !(
+            error instanceof Error && error.message.startsWith("nothing rented")
+          )
+        )
           throw error;
-        const query = new URLSearchParams({ gpu: wanted.gpu, hours: String(wanted.hours) });
-        return { routed: false, reason: error.message, quote: await ok(`/quotes?${query}`) };
+        const query = new URLSearchParams({
+          gpu: wanted.gpu,
+          hours: String(wanted.hours),
+        });
+        return {
+          routed: false,
+          reason: error.message,
+          quote: await ok(`/quotes?${query}`),
+        };
       }
     },
 
