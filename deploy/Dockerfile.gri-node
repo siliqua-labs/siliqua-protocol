@@ -1,0 +1,25 @@
+# A GRI Node for a partner: price collectors, index engine, its input endpoint and the oracle node
+# in one container, plus the partner's own Postgres. Build context is the repository root.
+FROM python:3.13-slim-bookworm
+
+COPY --from=ghcr.io/astral-sh/uv:0.13.7 /uv /usr/local/bin/uv
+
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    PYTHONUNBUFFERED=1 \
+    PATH="/app/.venv/bin:$PATH"
+WORKDIR /app
+
+COPY pyproject.toml uv.lock ./
+COPY packages packages
+# The workspace lists every worker, so uv needs all their manifests to read the lock file.
+COPY workers workers
+# The index engine reads the methodology spec from docs/ and the migrations from db/.
+COPY docs/methodology docs/methodology
+COPY db/migrations db/migrations
+COPY deploy/gri-node.sh deploy/gri-node.sh
+RUN uv sync --frozen --no-dev --package price-collectors --package index-engine --package oracle-node
+
+RUN useradd --system --no-create-home grinode
+USER grinode
+CMD ["bash", "deploy/gri-node.sh"]
