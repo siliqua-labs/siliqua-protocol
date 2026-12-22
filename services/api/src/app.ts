@@ -2,6 +2,7 @@ import rateLimit from "@fastify/rate-limit";
 import Fastify, { type FastifyInstance } from "fastify";
 import type { Pool } from "pg";
 import { type ReportBoardConfig, registerReportBoard } from "./board.ts";
+import { registerShadowBoard, type ShadowBoardConfig } from "./shadowBoard.ts";
 import {
   FAST_MAX_AGE_SECONDS,
   registerFastBoard,
@@ -55,6 +56,8 @@ export async function buildApp(
   options: {
     rateLimitPerMinute?: number;
     reportBoard?: ReportBoardConfig;
+    // Partner nodes in shadow mode; never read by the relayer.
+    shadowBoard?: ShadowBoardConfig;
     // Per-index tolerance is on chain; the page needs the GRI value to mark dropped values.
     oracleToleranceBps?: number;
     windowCacheMs?: number;
@@ -306,6 +309,7 @@ export async function buildApp(
 
   registerRoute(app, options.caratUrl);
   registerReportBoard(app, pool, options.reportBoard);
+  registerShadowBoard(app, pool, options.shadowBoard);
   registerFastBoard(app, pool, options.reportBoard, {
     toleranceBps: options.oracleToleranceBps,
     now: options.now,

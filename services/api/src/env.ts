@@ -1,5 +1,6 @@
 import { type Address, isAddress } from "viem";
 import type { ReportBoardConfig } from "./board.ts";
+import type { ShadowBoardConfig } from "./shadowBoard.ts";
 
 function requireEnv(name: string): string {
   const value = process.env[name];
@@ -46,6 +47,28 @@ export function reportBoardFromEnv(): ReportBoardConfig | undefined {
   return {
     domain: { chainId: env.chainId, oracle: env.oracle },
     operators: new Set(env.operators),
+  };
+}
+
+/** Off unless SHADOW_OPERATORS is set; it signs under the same domain as the live oracle. */
+export function shadowBoardFromEnv(): ShadowBoardConfig | undefined {
+  const raw = process.env.SHADOW_OPERATORS;
+  if (!raw) return undefined;
+  const chainId = Number(requireEnv("CHAIN_ID"));
+  if (!Number.isInteger(chainId) || chainId <= 0) {
+    throw new Error(
+      `CHAIN_ID must be a positive integer, got ${process.env.CHAIN_ID}`,
+    );
+  }
+  const operators = raw
+    .split(",")
+    .map((item) => parseAddress("SHADOW_OPERATORS", item.trim()));
+  return {
+    domain: {
+      chainId,
+      oracle: parseAddress("ORACLE_ADDRESS", requireEnv("ORACLE_ADDRESS")),
+    },
+    operators: new Set(operators),
   };
 }
 
