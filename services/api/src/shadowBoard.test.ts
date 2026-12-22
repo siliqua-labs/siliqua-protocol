@@ -45,8 +45,16 @@ function fakeShadowPool() {
   const query = async (sql: string, params: unknown[] = []) => {
     statements.push(sql);
     if (sql.includes("insert into shadow_reports")) {
-      const [indexId, slot, operator, , , , nonce, signature] =
-        params as string[];
+      const [indexId, slot, operator, , , , nonce, signature] = params as [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+      ];
       const clash = rows.some(
         (r) =>
           r.operator === operator &&
@@ -57,7 +65,7 @@ function fakeShadowPool() {
       return { rows: [{ id: "1" }] };
     }
     if (sql.includes("select signature from shadow_reports")) {
-      const [operator, indexId, slot] = params as string[];
+      const [operator, indexId, slot] = params as [string, string, string];
       return {
         rows: rows.filter(
           (r) =>
