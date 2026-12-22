@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { test } from "node:test";
 import { privateKeyToAccount } from "viem/accounts";
-import { openWallets, parseMasterKey } from "./wallets.ts";
 import { testStore } from "./testing.ts";
+import { openWallets, parseMasterKey } from "./wallets.ts";
 
 const master = () => randomBytes(32);
 
@@ -23,7 +23,10 @@ test("a created wallet signs as its public address and its key is not stored in 
 
 test("an owner gets one wallet, however often it asks", async () => {
   const wallets = openWallets(await testStore(), master());
-  assert.equal(await wallets.create("0xOwner"), await wallets.create("0xowner"));
+  assert.equal(
+    await wallets.create("0xOwner"),
+    await wallets.create("0xowner"),
+  );
 });
 
 test("a row moved to another account does not open", async () => {
@@ -31,7 +34,10 @@ test("a row moved to another account does not open", async () => {
   const wallets = openWallets(store, master());
   const a = await wallets.create("0xA");
   const b = await wallets.create("0xB");
-  const [idA, idB] = [(await store.idOf(a)) as number, (await store.idOf(b)) as number];
+  const [idA, idB] = [
+    (await store.idOf(a)) as number,
+    (await store.idOf(b)) as number,
+  ];
   await store.run(
     "server",
     "UPDATE agent_wallets SET key_enc = (SELECT key_enc FROM agent_wallets WHERE account_id = $1) WHERE account_id = $2",
@@ -50,7 +56,9 @@ test("another master key cannot open the key", async () => {
 test("the saved session round trips and is sealed too", async () => {
   const store = await testStore();
   const wallets = openWallets(store, master());
-  const accountId = (await store.idOf(await wallets.create("0xOwner"))) as number;
+  const accountId = (await store.idOf(
+    await wallets.create("0xOwner"),
+  )) as number;
   assert.equal(await wallets.session(accountId), undefined);
   await wallets.saveSession(accountId, '{"sessionId":"s1"}');
   assert.equal(await wallets.session(accountId), '{"sessionId":"s1"}');

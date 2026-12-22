@@ -4,7 +4,10 @@ import { DataTable } from "./primitives";
 
 export function RouterTotalsTable({ totals }: { totals: RouterTotals }) {
   const rows: [string, string][] = [
-    ["Fills", `${formatInt(totals.fills)}, ${formatInt(totals.teamFills)} of them by the team`],
+    [
+      "Fills",
+      `${formatInt(totals.fills)}, ${formatInt(totals.teamFills)} of them by the team`,
+    ],
     ["Hosted routes", formatInt(totals.agentRoutes)],
     ["GPU-hours", (Number(totals.gpuSeconds) / 3600).toFixed(2)],
     ["USDG paid to vendors", (Number(totals.usdgPaidMicro) / 1e6).toFixed(3)],

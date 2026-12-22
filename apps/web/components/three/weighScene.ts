@@ -86,10 +86,21 @@ export function weighScene(weighing: Weighing | null): SceneDef<State> {
         parent.add(mesh);
         return mesh;
       };
-      const cylinder = (top: number, bottom: number, height: number, material: THREE.Material) =>
-        new T.Mesh(track(new T.CylinderGeometry(top, bottom, height, 48)), material);
+      const cylinder = (
+        top: number,
+        bottom: number,
+        height: number,
+        material: THREE.Material,
+      ) =>
+        new T.Mesh(
+          track(new T.CylinderGeometry(top, bottom, height, 48)),
+          material,
+        );
       const ring = (radius: number, tube: number, material: THREE.Material) => {
-        const mesh = new T.Mesh(track(new T.TorusGeometry(radius, tube, 12, 72)), material);
+        const mesh = new T.Mesh(
+          track(new T.TorusGeometry(radius, tube, 12, 72)),
+          material,
+        );
         mesh.rotation.x = Math.PI / 2;
         return mesh;
       };
@@ -99,8 +110,10 @@ export function weighScene(weighing: Weighing | null): SceneDef<State> {
       add(world, ring(0.98, 0.022, wine)).position.y = FLOOR + 0.16;
       add(world, cylinder(0.075, 0.13, PIVOT - FLOOR - 0.3, steel)).position.y =
         (PIVOT + FLOOR + 0.3) / 2;
-      add(world, new T.Mesh(track(new T.ConeGeometry(0.09, 0.36, 24)), silver)).position.y =
-        PIVOT + 0.34;
+      add(
+        world,
+        new T.Mesh(track(new T.ConeGeometry(0.09, 0.36, 24)), silver),
+      ).position.y = PIVOT + 0.34;
 
       const beam = new T.Group();
       beam.position.y = PIVOT;
@@ -108,8 +121,14 @@ export function weighScene(weighing: Weighing | null): SceneDef<State> {
       const bar = add(beam, cylinder(0.055, 0.055, ARM * 2, silver));
       bar.rotation.z = Math.PI / 2;
       for (const side of [-1, 1])
-        add(beam, new T.Mesh(track(new T.SphereGeometry(0.1, 32, 24)), wine)).position.x = side * ARM;
-      add(world, new T.Mesh(track(new T.SphereGeometry(0.19, 40, 32)), wine)).position.y = PIVOT;
+        add(
+          beam,
+          new T.Mesh(track(new T.SphereGeometry(0.1, 32, 24)), wine),
+        ).position.x = side * ARM;
+      add(
+        world,
+        new T.Mesh(track(new T.SphereGeometry(0.19, 40, 32)), wine),
+      ).position.y = PIVOT;
 
       // A shallow bowl, turned from its profile.
       const bowl = track(
@@ -133,7 +152,11 @@ export function weighScene(weighing: Weighing | null): SceneDef<State> {
 
       const pans = (
         [
-          [weighing?.side === "offer" ? "OFFER USDG/H" : "PAID USDG/H", weighing?.paid, paid],
+          [
+            weighing?.side === "offer" ? "OFFER USDG/H" : "PAID USDG/H",
+            weighing?.paid,
+            paid,
+          ],
           ["GRI USD/H", weighing?.gri, gri],
         ] as const
       ).map(([name, value, amount]) => {
@@ -144,16 +167,27 @@ export function weighScene(weighing: Weighing | null): SceneDef<State> {
         add(pan, ring(0.78, 0.028, silver)).position.y = -DROP + 0.04;
         for (let i = 0; i < 3; i++) {
           const angle = (i * Math.PI * 2) / 3 + Math.PI / 2;
-          const end = new T.Vector3(Math.cos(angle) * 0.76, -DROP + 0.04, Math.sin(angle) * 0.76);
+          const end = new T.Vector3(
+            Math.cos(angle) * 0.76,
+            -DROP + 0.04,
+            Math.sin(angle) * 0.76,
+          );
           const chain = add(pan, cylinder(0.012, 0.012, end.length(), silver));
           chain.position.copy(end).multiplyScalar(0.5);
-          chain.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), end.clone().normalize().negate());
+          chain.quaternion.setFromUnitVectors(
+            new T.Vector3(0, 1, 0),
+            end.clone().normalize().negate(),
+          );
         }
         // Three small stacks, filled in turn.
-        const count = most === 0 ? 0 : Math.max(1, Math.round((COINS * amount) / most));
+        const count =
+          most === 0 ? 0 : Math.max(1, Math.round((COINS * amount) / most));
         for (let i = 0; i < count; i++) {
           const angle = ((i % 3) * Math.PI * 2) / 3;
-          const piece = add(pan, new T.Mesh(coin, Math.floor(i / 3) % 3 === 2 ? wine : silver));
+          const piece = add(
+            pan,
+            new T.Mesh(coin, Math.floor(i / 3) % 3 === 2 ? wine : silver),
+          );
           piece.position.set(
             Math.cos(angle) * 0.25,
             -DROP - 0.1 + Math.floor(i / 3) * 0.078,
@@ -175,13 +209,21 @@ export function weighScene(weighing: Weighing | null): SceneDef<State> {
       floor.receiveShadow = true;
       world.add(floor);
 
-      return { world, beam, pans, target: tiltOf(weighing?.vsGriBps ?? 0), started: null };
+      return {
+        world,
+        beam,
+        pans,
+        target: tiltOf(weighing?.vsGriBps ?? 0),
+        started: null,
+      };
     },
     frame(s, f) {
       s.started ??= f.time;
       const t = f.time - s.started;
       // The beam swings and settles, as a real balance does.
-      const tilt = f.reduced ? s.target : s.target * (1 - Math.exp(-1.6 * t) * Math.cos(4.2 * t));
+      const tilt = f.reduced
+        ? s.target
+        : s.target * (1 - Math.exp(-1.6 * t) * Math.cos(4.2 * t));
       s.beam.rotation.z = tilt;
       s.pans.forEach((pan, i) => {
         const side = i === 0 ? -1 : 1;
@@ -191,7 +233,9 @@ export function weighScene(weighing: Weighing | null): SceneDef<State> {
           0,
         );
       });
-      s.world.rotation.y = f.reduced ? -0.18 : -0.18 + Math.sin(f.time * 0.35) * 0.1 + f.pointer.x * 0.7;
+      s.world.rotation.y = f.reduced
+        ? -0.18
+        : -0.18 + Math.sin(f.time * 0.35) * 0.1 + f.pointer.x * 0.7;
     },
   };
 }
