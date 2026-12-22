@@ -2,7 +2,6 @@ import rateLimit from "@fastify/rate-limit";
 import Fastify, { type FastifyInstance } from "fastify";
 import type { Pool } from "pg";
 import { type ReportBoardConfig, registerReportBoard } from "./board.ts";
-import { registerShadowBoard, type ShadowBoardConfig } from "./shadowBoard.ts";
 import {
   FAST_MAX_AGE_SECONDS,
   registerFastBoard,
@@ -18,13 +17,14 @@ import { findMarket, listMarkets, listPayouts } from "./marketView.ts";
 import { isoSeconds, medianMicro } from "./money.ts";
 import { loadNarratives } from "./narrativesView.ts";
 import { indexLabels, loadOracleView } from "./oracleView.ts";
+import { registerRoute } from "./route.ts";
 import {
   buildSeries,
   buildSnapshot,
   toHistoryPoints,
   twap24h,
 } from "./series.ts";
-import { registerRoute } from "./route.ts";
+import { registerShadowBoard, type ShadowBoardConfig } from "./shadowBoard.ts";
 import { loadStatus } from "./statusView.ts";
 import {
   currentMethodology,
