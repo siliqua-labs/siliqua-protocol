@@ -2,5 +2,7 @@ packages:
   - apps/*
   - services/*
   - packages/*
+allowBuilds:
+  esbuild: false
 minimumReleaseAgeExclude:
   - "@fastify/rate-limit@11.3.0"
