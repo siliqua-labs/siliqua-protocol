@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ButtonLink } from "../../components/primitives";
 import ui from "../../components/ui.module.css";
+import { getIndexes } from "../../lib/api/client";
 import styles from "./page.module.css";
+import { TrutinaPreview } from "./TrutinaPreview";
 
 export const metadata: Metadata = {
   title: "Trutina",
@@ -35,7 +37,8 @@ const STATES = [
 
 const SITES = ["RunPod", "Vast.ai", "Lambda", "Hyperstack", "Nebius"];
 
-export default function TrutinaPage() {
+export default async function TrutinaPage() {
+  const { indexes } = await getIndexes();
   return (
     <div className={`${ui.page} ${styles.page}`}>
       <div className={`${styles.wrap} ${styles.hero}`}>
@@ -59,6 +62,7 @@ export default function TrutinaPage() {
             <ButtonLink href="/trutina/privacy">Privacy</ButtonLink>
           </div>
         </div>
+        <TrutinaPreview indexes={indexes} />
       </div>
 
       <section className={styles.band}>

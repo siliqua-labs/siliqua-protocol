@@ -10,6 +10,10 @@
 }
 
 .hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  align-items: center;
+  gap: clamp(32px, 5vw, 72px);
   padding-block: clamp(56px, 8vw, 112px);
 }
 
@@ -125,6 +129,172 @@
   padding-block: 32px 56px;
   color: var(--dim);
   font-size: 13px;
+}
+
+/* Illustration of a provider page: a dark frame so the white badge reads as a layer on top. */
+.preview {
+  margin: 0;
+  border: 1px solid var(--ln);
+  border-radius: 16px;
+  background: #0f1115;
+  color: #e7e9ee;
+  box-shadow: 0 24px 60px -28px rgba(17, 17, 17, 0.45);
+}
+
+.preview figcaption {
+  padding: 12px 18px 16px;
+  color: #8d93a0;
+  font-size: 12px;
+}
+
+.chrome {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #23272f;
+}
+
+.chrome span {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #2b303a;
+}
+
+.chrome em {
+  margin-left: 10px;
+  color: #6f7683;
+  font:
+    12px var(--font-mono),
+    monospace;
+  font-style: normal;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.table thead th {
+  padding: 14px 18px 8px;
+  color: #6f7683;
+  font: 500 11px var(--sans);
+  letter-spacing: 0.08em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.table tbody th {
+  padding: 18px;
+  font: 600 20px var(--serif);
+  text-align: left;
+}
+
+.table td {
+  padding: 18px;
+}
+
+.table tbody tr {
+  border-top: 1px solid #1d2128;
+}
+
+.amount {
+  margin-right: 12px;
+  font: 500 17px var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.cell {
+  position: relative;
+  display: inline-block;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 10px 0 8px;
+  border: 1px solid #8a8f98;
+  border-radius: 11px;
+  background: #fff;
+  color: #111;
+  font: 600 12px var(--sans);
+  white-space: nowrap;
+  cursor: default;
+}
+
+.badge:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.card {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 8px);
+  left: 0;
+  display: none;
+  width: 220px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #fff;
+  color: #111;
+  font: 12px / 1.5 var(--sans);
+  box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.5);
+}
+
+.card b {
+  display: block;
+  margin-bottom: 6px;
+  font: 600 13px var(--serif);
+}
+
+.card span {
+  display: flex;
+  justify-content: space-between;
+}
+
+.card i {
+  color: #666;
+  font-style: normal;
+}
+
+.card small {
+  display: block;
+  margin-top: 6px;
+  color: #666;
+  font-size: 11.5px;
+}
+
+.cell:hover .card,
+.cell:focus-within .card {
+  display: block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .badge {
+    transition: box-shadow 0.15s ease;
+  }
+
+  .badge:hover {
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.18);
+  }
+}
+
+@media (max-width: 900px) {
+  .hero {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 760px) {
