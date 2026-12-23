@@ -15,6 +15,8 @@
       "!**/next-env.d.ts",
       "!**/*.md",
       "!**/tests/fixtures",
+      "!apps/trutina/test/snapshots",
+      "!apps/trutina/dist",
       "!test-vectors",
       "!contracts/lib",
       "!contracts/verify/*.json"

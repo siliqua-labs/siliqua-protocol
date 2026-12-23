@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "Trutina: GPU price check by Siliqua",
+  "short_name": "Trutina",
+  "version": "1.0.0",
+  "description": "Shows how a GPU price compares with GRI, the hourly index signed on Robinhood Chain.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": { "default_title": "Trutina", "default_popup": "popup.html" },
+  "permissions": ["storage", "alarms", "notifications"],
+  "host_permissions": [
+    "https://lambda.com/pricing*",
+    "https://www.hyperstack.cloud/gpu-pricing*",
+    "https://www.runpod.io/pricing*",
+    "https://cloud.vast.ai/create*",
+    "https://nebius.com/prices*",
+    "https://api.siliqua.tech/*"
+  ],
+  "background": { "service_worker": "worker.js", "type": "module" },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://lambda.com/pricing*",
+        "https://www.hyperstack.cloud/gpu-pricing*",
+        "https://www.runpod.io/pricing*",
+        "https://cloud.vast.ai/create*",
+        "https://nebius.com/prices*"
+      ],
+      "js": ["inject.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
