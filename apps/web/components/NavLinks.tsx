@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import styles from "./SiteHeader.module.css";
 import { WalletButton } from "./WalletButton";
 import { XLink } from "./XLink";
@@ -14,12 +14,44 @@ const links = [
   ["/portfolio", "Portfolio"],
   ["/methodology", "Methodology"],
   ["/oracle", "Oracle"],
-  ["/trutina", "Trutina"],
+] as const;
+
+const tools = [
+  ["/carat", "Carat", "Rent GPUs through one agent endpoint", true],
+  ["/exagium", "Exagium", "Weigh a paid price against GRI", true],
+  ["/trutina", "Trutina", "GRI badges on provider pricing pages", false],
 ] as const;
 
 export function NavLinks({ carat }: { carat: boolean }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const group = useRef<HTMLDivElement>(null);
+  // A deployment without the Carat service has no Carat or Exagium page.
+  const visibleTools = tools.filter(
+    ([, , , needsCarat]) => carat || !needsCarat,
+  );
+  const isOn = (href: string) =>
+    href === "/"
+      ? path === "/" || path.startsWith("/gpu")
+      : path.startsWith(href);
+  const onTool = visibleTools.some(([href]) => isOn(href));
+
+  useEffect(() => {
+    if (!toolsOpen) return;
+    const close = (event: Event) => {
+      if (!group.current?.contains(event.target as Node)) setToolsOpen(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setToolsOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [toolsOpen]);
   return (
     <>
       <button
@@ -36,30 +68,45 @@ export function NavLinks({ carat }: { carat: boolean }) {
         aria-label="Primary"
         className={`${styles.nav} ${open ? styles.open : ""}`}
       >
-        {[
-          ...links,
-          ...(carat
-            ? ([
-                ["/carat", "Carat"],
-                ["/exagium", "Exagium"],
-              ] as const)
-            : []),
-        ].map(([href, label]) => {
-          const on =
-            href === "/"
-              ? path === "/" || path.startsWith("/gpu")
-              : path.startsWith(href);
-          return (
-            <Link
-              key={href}
-              href={href}
-              aria-current={on ? "page" : undefined}
-              onClick={() => setOpen(false)}
-            >
-              {label}
-            </Link>
-          );
-        })}
+        {links.map(([href, label]) => (
+          <Link
+            key={href}
+            href={href}
+            aria-current={isOn(href) ? "page" : undefined}
+            onClick={() => setOpen(false)}
+          >
+            {label}
+          </Link>
+        ))}
+        <div className={styles.group} ref={group}>
+          <button
+            type="button"
+            className={styles.groupButton}
+            aria-expanded={toolsOpen}
+            aria-controls="tools-menu"
+            aria-current={onTool ? "true" : undefined}
+            onClick={() => setToolsOpen((o) => !o)}
+          >
+            Tools
+          </button>
+          <span className={styles.groupLabel}>Tools</span>
+          <div id="tools-menu" className={styles.menu} hidden={!toolsOpen}>
+            {visibleTools.map(([href, label, note]) => (
+              <Link
+                key={href}
+                href={href}
+                aria-current={isOn(href) ? "page" : undefined}
+                onClick={() => {
+                  setOpen(false);
+                  setToolsOpen(false);
+                }}
+              >
+                <strong>{label}</strong>
+                <span>{note}</span>
+              </Link>
+            ))}
+          </div>
+        </div>
         <div className={styles.extras}>
           <WalletButton />
           <XLink />
