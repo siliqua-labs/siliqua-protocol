@@ -14,6 +14,7 @@ const links = [
   ["/portfolio", "Portfolio"],
   ["/methodology", "Methodology"],
   ["/oracle", "Oracle"],
+  ["/trutina", "Trutina"],
 ] as const;
 
 export function NavLinks({ carat }: { carat: boolean }) {

@@ -1,0 +1,39 @@
+.page {
+  padding-block: clamp(40px, 6vw, 88px);
+}
+
+.wrap {
+  max-width: 760px;
+  margin-inline: auto;
+  padding-inline: var(--pad);
+}
+
+.wrap h1 {
+  margin: 12px 0 4px;
+  font-size: clamp(36px, 5vw, 56px);
+  line-height: 1.05;
+}
+
+.updated {
+  margin: 0 0 24px;
+  color: var(--dim);
+  font-size: 13px;
+}
+
+.lead {
+  font-size: 18px;
+}
+
+.wrap h2 {
+  margin: 40px 0 8px;
+  font-size: 22px;
+}
+
+.wrap p,
+.wrap td {
+  max-width: 68ch;
+}
+
+.back {
+  margin-top: 48px;
+}

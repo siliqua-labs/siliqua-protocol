@@ -1,0 +1,135 @@
+.page {
+  padding: 0;
+  overflow: hidden;
+}
+
+.wrap {
+  max-width: 1160px;
+  margin-inline: auto;
+  padding-inline: var(--pad);
+}
+
+.hero {
+  padding-block: clamp(56px, 8vw, 112px);
+}
+
+.hero h1 {
+  margin: 12px 0 20px;
+  max-width: 14ch;
+  font-size: clamp(46px, 6.4vw, 84px);
+  line-height: 1.02;
+}
+
+.lead {
+  max-width: 50ch;
+  color: var(--dim);
+  font-size: 18px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.soon {
+  color: var(--dim);
+  cursor: default;
+}
+
+.band {
+  padding-block: clamp(40px, 6vw, 80px);
+  border-block: 1px solid var(--ln);
+  background: #fafafa;
+}
+
+.page h2 {
+  margin: 8px 0 12px;
+}
+
+.sub {
+  max-width: 62ch;
+  color: var(--dim);
+}
+
+.states {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 24px 32px;
+  margin: 32px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.states p {
+  margin: 10px 0 0;
+  color: var(--dim);
+  font-size: 14px;
+}
+
+/* The same pill the extension draws on the provider page. */
+.pill {
+  display: inline-block;
+  height: 22px;
+  padding: 0 11px;
+  border: 1px solid #8a8f98;
+  border-radius: 11px;
+  background: #fff;
+  color: var(--tx);
+  font: 600 12px / 20px var(--sans);
+  white-space: nowrap;
+}
+
+.above {
+  border-color: #7a1f2b;
+}
+
+.neutral {
+  border-color: #8a8f98;
+}
+
+.below {
+  border-color: #2e7d4f;
+}
+
+.stale {
+  border-color: #b4b8bf;
+  color: #6b7078;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 48px;
+  padding-block: clamp(40px, 6vw, 80px);
+}
+
+.sites {
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sites li {
+  padding: 10px 0;
+  border-top: 1px solid var(--ln);
+  font-weight: 600;
+}
+
+.sites li:last-child {
+  border-bottom: 1px solid var(--ln);
+}
+
+.foot {
+  padding-block: 32px 56px;
+  color: var(--dim);
+  font-size: 13px;
+}
+
+@media (max-width: 760px) {
+  .split {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+}

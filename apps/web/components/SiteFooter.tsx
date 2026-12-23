@@ -14,6 +14,7 @@ const columns = [
       ["Portfolio", "/portfolio"],
       ["Carat", "/carat"],
       ["Exagium", "/exagium"],
+      ["Trutina", "/trutina"],
     ],
   ],
   [
