@@ -12,6 +12,9 @@ export const metadata: Metadata = {
     "A Chrome extension that shows how a GPU price compares with GRI, the hourly index signed on Robinhood Chain.",
 };
 
+const STORE_URL =
+  "https://chromewebstore.google.com/detail/iaopagdopmiielpegloljngbkiffjbgf";
+
 const STATES = [
   {
     pill: "+X% vs GRI",
@@ -56,9 +59,9 @@ export default async function TrutinaPage() {
             wallet, no account, no key.
           </p>
           <div className={styles.actions}>
-            <span className={`${ui.btn} ${styles.soon}`} aria-disabled="true">
-              Chrome Web Store: coming soon
-            </span>
+            <ButtonLink href={STORE_URL} primary>
+              Add to Chrome
+            </ButtonLink>
             <ButtonLink href="/trutina/privacy">Privacy</ButtonLink>
           </div>
         </div>
