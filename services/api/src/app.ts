@@ -309,7 +309,12 @@ export async function buildApp(
 
   registerRoute(app, options.caratUrl);
   registerReportBoard(app, pool, options.reportBoard);
-  registerShadowBoard(app, pool, options.shadowBoard);
+  registerShadowBoard(
+    app,
+    pool,
+    options.shadowBoard,
+    options.reportBoard?.operators,
+  );
   registerFastBoard(app, pool, options.reportBoard, {
     toleranceBps: options.oracleToleranceBps,
     now: options.now,

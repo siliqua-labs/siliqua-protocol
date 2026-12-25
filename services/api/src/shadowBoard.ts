@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import type { Pool } from "pg";
 import type { Address } from "viem";
-import type { StoreOutcome } from "./board.ts";
+import { type StoreOutcome, storeReport } from "./board.ts";
 import {
   type OracleDomain,
   parseSignedReport,
@@ -10,8 +10,8 @@ import {
   signerOf,
 } from "./report.ts";
 
-// A separate table from oracle_reports: the relayer reads only oracle_reports, so nothing stored
-// here can reach the chain.
+// A separate table from oracle_reports: the relayer reads only oracle_reports, so a report stored
+// here reaches the chain only if its signer is also a live operator (see liveOperators below).
 export type ShadowBoardConfig = {
   domain: OracleDomain;
   operators: ReadonlySet<Address>;
@@ -57,6 +57,7 @@ export function registerShadowBoard(
   app: FastifyInstance,
   pool: Pool,
   config: ShadowBoardConfig | undefined,
+  liveOperators: ReadonlySet<Address> = new Set(),
 ): void {
   app.post<{ Body: { reports?: unknown } }>(
     "/v1/shadow/reports",
@@ -96,6 +97,20 @@ export function registerShadowBoard(
             );
           }
           const outcome = await storeShadowReport(pool, operator, signed);
+          // Shadow and live reports are signed the same way. Once a partner is a live operator its
+          // node can stay in shadow mode: the report goes on to the live board from here.
+          if (
+            liveOperators.has(operator) &&
+            (outcome === "accepted" || outcome === "duplicate")
+          ) {
+            const live = await storeReport(pool, operator, signed);
+            if (live !== "accepted" && live !== "duplicate") {
+              request.log.warn(
+                { operator, outcome: live },
+                "shadow report not taken by the live board",
+              );
+            }
+          }
           results.push({ operator, outcome });
         } catch (error) {
           if (!(error instanceof ReportRejected)) throw error;

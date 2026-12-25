@@ -64,6 +64,9 @@ function fakeShadowPool() {
       rows.push({ indexId, slot, operator, nonce, signature });
       return { rows: [{ id: "1" }] };
     }
+    if (sql.includes("insert into oracle_reports")) {
+      return { rows: [{ id: "1" }] };
+    }
     if (sql.includes("select signature from shadow_reports")) {
       const [operator, indexId, slot] = params as [string, string, string];
       return {
@@ -142,6 +145,29 @@ test("a shadow report never touches the live report table", async () => {
   });
   assert.ok(statements.length > 0);
   assert.ok(statements.every((sql) => !sql.includes("oracle_reports")));
+});
+
+test("a shadow report from a live operator also reaches the live board, others do not", async () => {
+  const fake = fakeShadowPool();
+  const partner = PARTNER.address.toLowerCase() as Address;
+  const stranger = STRANGER.address.toLowerCase() as Address;
+  const app = await buildApp(fake.pool, {
+    reportBoard: { domain: DOMAIN, operators: new Set([partner]) },
+    shadowBoard: { domain: DOMAIN, operators: new Set([partner, stranger]) },
+  });
+  const live = () =>
+    fake.statements.filter((sql) => sql.includes("insert into oracle_reports"))
+      .length;
+  await post(app, [await signed(STRANGER, REPORT)]);
+  assert.equal(live(), 0);
+  await post(app, [await signed(PARTNER, REPORT)]);
+  assert.equal(live(), 1);
+  // A slot the shadow board already held when the partner went live still gets through.
+  await post(app, [await signed(PARTNER, REPORT)]);
+  assert.equal(live(), 2);
+  // A second value for the same slot is a conflict and goes nowhere.
+  await post(app, [await signed(PARTNER, { ...REPORT, value: 3600000n })]);
+  assert.equal(live(), 2);
 });
 
 test("without a shadow allowlist the board says so", async () => {
