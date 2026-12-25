@@ -31,8 +31,8 @@ const GUIDE = [
   },
   {
     key: "operator",
-    title: "3 operators",
-    text: "The three buttons on the lower rim. Each operator signs its own value, and the contract stores the median.",
+    title: "Operators",
+    text: "The buttons on the lower rim. Each operator signs its own value, and the contract stores the median.",
   },
   {
     key: "narrative",
@@ -107,7 +107,7 @@ export default async function MethodologyPage() {
             </p>
             <ThreeScene
               kind="method"
-              label="Schematic: a layered circular instrument. Source studs on its rim mark valid prices and outliers, a stepped lens leads to the median, three buttons stand for the operators and a segmented arc shows the narrative split"
+              label="Schematic: a layered circular instrument. Source studs on its rim mark valid prices and outliers, a stepped lens leads to the median, buttons stand for the operators and a segmented arc shows the narrative split"
               className={styles.scene}
               fallback={<MethodArt step="filter" />}
             />
@@ -419,8 +419,9 @@ export default async function MethodologyPage() {
             Data quality differs between providers.
           </li>
           <li data-block data-reveal style={{ "--i": 2 } as CSSProperties}>
-            In v1 the oracle has three operators, all from the Siliqua team, so
-            they are not independent. There is no stake and no slashing.
+            The oracle has five operators: three run by the Siliqua team, one by
+            Bell and one by Heph. The team still holds the majority, so the
+            oracle is not independent yet. There is no stake and no slashing.
           </li>
           <li data-block data-reveal style={{ "--i": 3 } as CSSProperties}>
             CMI labelling is not third-party reproducible.

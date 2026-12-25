@@ -17,7 +17,7 @@ export default function TermsPage() {
         {
           heading: "Use of index data",
           paragraphs: [
-            "Siliqua publishes the GPU rent index (GRI) and the compute narrative index (CMI) for information. Values come from third-party price pages and public posts, are computed under the published methodology, and may be delayed, stale or wrong. The oracle is run by three operators from the Siliqua team, with no stake or slashing in version 1, so it is a trusted setup.",
+            "Siliqua publishes the GPU rent index (GRI) and the compute narrative index (CMI) for information. Values come from third-party price pages and public posts, are computed under the published methodology, and may be delayed, stale or wrong. The oracle is run by five operators, three of them from the Siliqua team, with no stake or slashing in version 1, so it is a trusted setup.",
             "You may read and reuse the published index values. Sources have their own terms, and redistribution of their raw data is not granted by us.",
           ],
         },

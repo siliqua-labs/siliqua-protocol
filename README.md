@@ -50,7 +50,7 @@ Live on Robinhood Chain mainnet (chain ID 4663) since 2026-12-02. Markets use re
 | API (`services/api`)                     | Live. Indexes, narratives, markets and oracle status, rate limited |
 | Price collectors, index engine, watchdog | Running. A class is published only with at least 5 valid sources after the outlier filter; otherwise the hour is marked and not published |
 | CMI                                      | Farcaster and Bluesky, keyword classifier. X is off. The 500-post evaluation of the classifier is not done |
-| Oracle contract and 3 operator nodes     | Running on mainnet |
+| Oracle contract and 5 operator nodes     | Running on mainnet |
 | Relayer, indexer, market keeper          | Running on mainnet |
 | Market contracts and fee router          | Deployed on mainnet, source verified on Sourcify and Blockscout (markets after the first four are not verified automatically) |
 | Admin                                    | 2 of 3 Safe and a timelock with a 1 hour delay. The Safe pauses buying and removes an operator without the delay |
@@ -66,7 +66,7 @@ flowchart LR
     C --> D[(Postgres)]
     D --> E[Index engine]
     E --> D
-    D --> O[3 operator nodes]
+    D --> O[5 operator nodes]
     O -->|signed values| R[Relayer]
     R --> S[SiliquaOracle]
     S --> M[RangeMarket]
@@ -105,7 +105,7 @@ All arithmetic is integer micro-USD with half-up rounding. No floating point tou
 
 ## Trust model
 
-Three oracle operators, all from the Siliqua team, sign their own values (EIP-712). The contract drops values more than 1% from the median and needs at least 2 left. There is **no stake and no slashing in v1**. This is trust in one team, not economic security. Market contracts are immutable and pin the oracle address at creation. Pausing stops buying only; it never blocks claims or refunds.
+Five oracle operators sign their own values (EIP-712): three from the Siliqua team and two run by partners. The contract drops values more than 1% from the median and needs at least 2 left. There is **no stake and no slashing in v1**. The Siliqua team still holds the majority, so this is trust in one team, not economic security. Market contracts are immutable and pin the oracle address at creation. Pausing stops buying only; it never blocks claims or refunds.
 
 ## Repository
 

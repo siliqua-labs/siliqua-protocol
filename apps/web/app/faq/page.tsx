@@ -86,9 +86,9 @@ const GROUPS: [string, [string, ReactNode][]][] = [
       [
         "Who runs the oracle?",
         <>
-          Three operators, all from the Siliqua team, with no stake and no
-          slashing in version 1. They are not independent. See{" "}
-          <Link href="/oracle">Oracle</Link>.
+          Five operators: three run by the Siliqua team, one by Bell and one by
+          Heph. There is no stake and no slashing in version 1, and the team
+          still holds the majority. See <Link href="/oracle">Oracle</Link>.
         </>,
       ],
       [

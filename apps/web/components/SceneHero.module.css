@@ -145,8 +145,8 @@ div.top {
 }
 
 /* The oracle scene writes how many values it keeps onto its host element. */
-.figure .scene:not([data-kept="2"]) ~ figcaption [data-when="2"],
-.figure .scene[data-kept="2"] ~ figcaption [data-when="3"] {
+.figure .scene:not([data-kept="4"]) ~ figcaption [data-when="4"],
+.figure .scene[data-kept="4"] ~ figcaption [data-when="5"] {
   display: none;
 }
 

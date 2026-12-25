@@ -51,7 +51,7 @@ export const SPLIT = [
   { bps: 700, colour: 0xea9aad },
   { bps: 200, colour: 0xaeaeb6 },
 ] as const;
-// The three operators, as buttons on the lower rim.
+// The operators, as three buttons on the lower rim.
 export const OPERATORS: Point[] = [
   [192, 368],
   [208, 370],
@@ -248,7 +248,7 @@ export function bezelLines(c: Ink) {
   ring(c, 148, SEAM, 0.4, 0.55, [1.2, 1.6]);
   ring(c, 150, SEAM, 0.5, 0.8);
   for (let i = 0; i < 10; i++) screw(c, around(141, i * 36 + 8), 2.4);
-  text(c, "3 OPERATORS", 208, 357, 4, {
+  text(c, "OPERATORS", 208, 357, 4, {
     colour: DARK,
     weight: 700,
     align: "center",

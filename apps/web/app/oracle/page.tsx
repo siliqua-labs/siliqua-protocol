@@ -9,15 +9,43 @@ import { getOracle } from "../../lib/api/client";
 import type { OracleResponse } from "../../lib/api/types";
 import { factoryOracle, marketChainConfig } from "../../lib/chain";
 import { formatBpsPercent, formatUsd, formatUtc } from "../../lib/format";
+import {
+  isTeamOperator,
+  operatorRunBy,
+  sortOperators,
+} from "../../lib/operators";
 
 export const metadata: Metadata = { title: "Oracle" };
 
 const W = 800;
 const H = 220;
-const COLORS = ["#111111", "#6D001A", "#666666"];
+// Team lines share one grey, so a partner line stands out against them.
+const TEAM_COLOR = "#8A8A8A";
+const PARTNER_COLORS = ["#6D001A", "#111111"];
 
 const short = (address: string) =>
   `${address.slice(0, 6)}...${address.slice(-4)}`;
+
+const nameOf = (address: string) => operatorRunBy(address) ?? "Not named";
+
+function RunBy({ address }: { address: string }) {
+  const team = isTeamOperator(address);
+  return (
+    <span
+      style={{
+        display: "inline-block",
+        padding: "2px 8px",
+        border: `1px solid ${team ? "#111111" : "#6D001A"}`,
+        background: team ? "#111111" : "transparent",
+        color: team ? "#FFFFFF" : "#6D001A",
+        fontWeight: 600,
+        whiteSpace: "nowrap",
+      }}
+    >
+      {nameOf(address)}
+    </span>
+  );
+}
 
 export default async function OraclePage() {
   const o = await getOracle();
@@ -34,7 +62,7 @@ export default async function OraclePage() {
             Who signs the print<span style={{ color: "var(--em)" }}>.</span>
           </h1>
           <p className={hero.lead}>
-            Three operators sign each value. Anything more than the tolerance
+            Five operators sign each value. Anything more than the tolerance
             from the median is dropped.
           </p>
           <p style={{ marginTop: 20 }}>
@@ -44,20 +72,28 @@ export default async function OraclePage() {
         </div>
         <SceneFigure
           kind="oracle"
-          label="Schematic: three operator wedges circle a domed core on a layered instrument panel; a wedge pushed onto the dark ring turns white and is dropped"
+          label="Schematic: five operator wedges circle a domed core on a layered instrument panel; a wedge pushed onto the dark ring turns white and is dropped"
           legend={[
             ["main", "Kept"],
             ["hollow", "Dropped"],
           ]}
         >
-          <b data-when="3">3 kept</b>
-          <b data-when="2">2 kept · 1 dropped</b>
+          <b data-when="5">5 kept</b>
+          <b data-when="4">4 kept · 1 dropped</b>
         </SceneFigure>
       </div>
       <Notice>
         <span className="label">v1 trust model</span>
         <ul>
-          <li>Three operators, all from the Siliqua team. Not independent.</li>
+          <li>
+            Five operators: three run by the Siliqua team, one by Bell and one
+            by Heph. The team still holds the majority, so this is not
+            independent yet.
+          </li>
+          <li>
+            Bell and Heph collect prices and compute GRI on their own servers.
+            Bell also runs a GPU perps venue that uses GRI.
+          </li>
           <li>
             Each operator signs its own value. Values more than the tolerance
             from the median are dropped, and at least 2 must remain.
@@ -100,7 +136,8 @@ function NotConfigured() {
 
 function OracleData({ o }: { o: OracleResponse }) {
   const tol = formatBpsPercent(o.toleranceBps).replace(".00", "");
-  const operators = o.operators.map((op) => op.address);
+  const listed = sortOperators(o.operators);
+  const operators = listed.map((op) => op.address);
   const sample = o.isSample ? <SampleTag /> : null;
   return (
     <>
@@ -108,6 +145,7 @@ function OracleData({ o }: { o: OracleResponse }) {
         <DataTable caption={<>Operators {sample}</>}>
           <thead>
             <tr>
+              <th scope="col">Run by</th>
               <th scope="col">Wallet</th>
               <th scope="col">Status</th>
               <th scope="col">Last signed report</th>
@@ -115,8 +153,11 @@ function OracleData({ o }: { o: OracleResponse }) {
             </tr>
           </thead>
           <tbody>
-            {o.operators.map((op) => (
+            {listed.map((op) => (
               <tr key={op.address}>
+                <td>
+                  <RunBy address={op.address} />
+                </td>
                 <td>{short(op.address)}</td>
                 <td>{op.active ? "● on the allowlist" : "■ removed"}</td>
                 <td>{formatUtc(op.lastSignedAt)}</td>
@@ -135,6 +176,8 @@ function OracleData({ o }: { o: OracleResponse }) {
               <th scope="col">Slot</th>
               {operators.map((address) => (
                 <th scope="col" key={address}>
+                  <RunBy address={address} />
+                  <br />
                   {short(address)}
                 </th>
               ))}
@@ -190,7 +233,12 @@ function OracleData({ o }: { o: OracleResponse }) {
                 <tr key={`${r.slot}-${r.operator}-${r.at}-${r.reason}`}>
                   <td>{r.indexLabel}</td>
                   <td>{formatUtc(r.slot)}</td>
-                  <td>{short(r.operator)}</td>
+                  <td>
+                    {short(r.operator)}
+                    {operatorRunBy(r.operator)
+                      ? ` (${operatorRunBy(r.operator)})`
+                      : ""}
+                  </td>
                   <td>{r.reason}</td>
                   <td>{formatUtc(r.at)}</td>
                 </tr>
@@ -220,6 +268,11 @@ function Spread({
   const y = (bps: number) =>
     H / 2 - (Math.max(-span, Math.min(span, bps)) / span) * (H / 2);
   const last = Math.max(slots.length - 1, 1);
+  const partners = operators.filter((address) => !isTeamOperator(address));
+  const colorOf = (address: string) =>
+    isTeamOperator(address)
+      ? TEAM_COLOR
+      : PARTNER_COLORS[partners.indexOf(address) % PARTNER_COLORS.length];
   return (
     <>
       <h3 className={ui.h3}>Operator spread, latest {slots.length} slots</h3>
@@ -247,13 +300,12 @@ function Spread({
           </g>
         ))}
         <line x1={40} x2={780} y1={y(0)} y2={y(0)} stroke="#E8E8E8" />
-        {operators.map((address, j) => (
+        {operators.map((address) => (
           <polyline
             key={address}
             fill="none"
-            stroke={COLORS[j % COLORS.length]}
+            stroke={colorOf(address)}
             strokeWidth={1.5}
-            strokeDasharray={j % 3 === 2 ? "4 3" : undefined}
             points={slots
               .flatMap((slot, i) => {
                 const v = slot.values.find((x) => x.operator === address);
@@ -266,7 +318,13 @@ function Spread({
         ))}
       </svg>
       <p style={{ fontSize: 13 }}>
-        One line per operator, in the column order above. Dotted lines mark the
+        <b style={{ color: TEAM_COLOR }}>■</b> Siliqua{" "}
+        {partners.map((address) => (
+          <span key={address}>
+            <b style={{ color: colorOf(address) }}>■</b> {nameOf(address)}{" "}
+          </span>
+        ))}
+        One line per operator; team lines often overlap. Dotted lines mark the
         contract tolerance ({tol}, a parameter).
       </p>
     </>

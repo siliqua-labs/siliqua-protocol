@@ -33,7 +33,7 @@ export default function WhitepaperPage() {
       </h1>
       <p style={{ marginTop: 20 }}>
         Open indexes of GPU rent and compute narratives, and a weekly prediction
-        market on the rent index. Updated 2 December 2026.
+        market on the rent index. Updated 25 December 2026.
       </p>
       <Notice>
         This paper is not an offer, and not investment, legal or tax advice.
@@ -125,9 +125,9 @@ export default function WhitepaperPage() {
 
       <h3 id="oracle">Oracle</h3>
       <p>
-        Three operators each compute GRI and sign their own value with EIP-712.
-        A relayer submits the signed reports. The contract drops values more
-        than 1% from the median, needs at least 2 values left, and stores their
+        Five operators each compute GRI and sign their own value with EIP-712. A
+        relayer submits the signed reports. The contract drops values more than
+        1% from the median, needs at least 2 values left, and stores their
         median. With 2 values it stores the mean, rounded half up. Every
         operator value is emitted in an event, including dropped ones.
       </p>
@@ -203,9 +203,10 @@ export default function WhitepaperPage() {
       <h3 id="limits">Limitations and risks</h3>
       <ul className={ui.list}>
         <li>
-          The three operators are one team. There is no stake and no slashing in
-          version 1, and two operators together can set the value. This is trust
-          in one team, not economic security.
+          The Siliqua team runs three of the five operators; Bell and Heph run
+          one each. The team can still set the value on its own, and there is no
+          stake and no slashing in version 1. This is trust, not economic
+          security.
         </li>
         <li>
           GRI uses listed prices, not executed trades. A listed price can differ

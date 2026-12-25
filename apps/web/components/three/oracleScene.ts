@@ -1,4 +1,4 @@
-// Layered instrument panel: three wedges are the operators, the white track round the dome
+// Layered instrument panel: five wedges are the operators, the white track round the dome
 // holds the values kept, and a wedge pushed out onto the dark ring is dropped. Pulses run
 // from each operator to the centre. The drift is generated, never report data, so no wallet
 // or slot time is printed on the model.
@@ -40,7 +40,7 @@ const TOLERANCE = 0.12;
 const DRIFT = 0.23;
 // Every 9 seconds one operator is pushed out for a while.
 const CYCLE = 9;
-const OPERATORS = 3;
+const OPERATORS = 5;
 const PULSES = 3;
 const BARS = 22;
 const BLOCKS = 9;
@@ -521,7 +521,7 @@ export const oracleScene: SceneDef<OracleState> = {
 
     // One port and lamp per operator.
     const lamps = Array.from({ length: OPERATORS }, (_, i) => {
-      const port = spot(458 + i * 19, 277);
+      const port = spot(440 + i * 17, 277);
       disc(0.096, 0.035, 0, dark, port);
       ring(0.06, 0.082, 0.035, 0.016, white, port);
       const lamp = matte(0xa3193f, 0.25);

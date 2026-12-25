@@ -182,6 +182,18 @@ export const TRACES: Point[][] = [
     [320, 478],
     [316, 456],
   ],
+  [
+    [162, 430],
+    [162, 412],
+    [176, 396],
+    [196, 386],
+  ],
+  [
+    [434, 420],
+    [418, 404],
+    [398, 392],
+    [372, 386],
+  ],
 ];
 
 // Area the decor canvas covers, in design pixels, and its resolution per pixel.
@@ -482,11 +494,11 @@ export function decorCanvas(): HTMLCanvasElement {
 
   text("CH", 508, 258, 21, { alpha: 0.2, align: "right", weight: 300 });
   text("×", 272, 514, 11, { colour: BURGUNDY, alpha: 1 });
-  text("3", 283, 521, 31, { alpha: 0.55, weight: 300 });
+  text("5", 283, 521, 31, { alpha: 0.55, weight: 300 });
   text("SIGNERS", 304, 520, 5.5);
-  text("MEDIAN OF 3", 304, 512, 4, { alpha: 0.5 });
-  for (let i = 0; i < 3; i++)
-    text(`OP-0${i + 1}  EIP-712`, 150, 184 + i * 6, 4.4, { alpha: 0.65 });
+  text("MEDIAN OF 5", 304, 512, 4, { alpha: 0.5 });
+  for (let i = 0; i < 5; i++)
+    text(`OP-0${i + 1}  EIP-712`, 150, 179 + i * 4.8, 4.4, { alpha: 0.65 });
   text("HOURLY SLOT", 150, 203, 4.4, { colour: BURGUNDY, alpha: 1 });
   text("SILIQUA ORACLE", 186, 172, 4.4, { weight: 700 });
   text("TOLERANCE BAND", 388, 442, 4, { angle: -0.95 });
@@ -531,7 +543,7 @@ export function tagCanvas(): HTMLCanvasElement {
   x.fillText("Nº", 22, 46);
   x.fillStyle = "#fff";
   x.font = `600 28px ${FONT}`;
-  x.fillText("OP×3", 22, 128);
+  x.fillText("OP×5", 22, 128);
   x.fillRect(112, 22, 2, 116);
   x.font = `500 112px ${FONT}`;
   x.fillText("Oracle", 138, 118);
