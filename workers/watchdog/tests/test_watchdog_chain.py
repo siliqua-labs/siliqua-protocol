@@ -34,6 +34,16 @@ def test_a_value_is_stale_only_after_three_hours():
 )
 def test_the_balance_check_reports_and_never_raises(response, key):
     client = httpx.Client(transport=httpx.MockTransport(lambda request: response))
-    findings = low_balance(client, "https://rpc.test/SECRET", "0xabc", 10)
+    findings = low_balance(client, "https://rpc.test/SECRET", "0xabc", 10, pause=0)
     assert [finding.key for finding in findings] == ([key] if key else [])
     assert all("SECRET" not in finding.message for finding in findings)
+
+
+def test_a_dropped_request_is_retried_and_the_status_is_reported():
+    replies = iter([httpx.Response(429), httpx.Response(200, json={"result": hex(10)})])
+    client = httpx.Client(transport=httpx.MockTransport(lambda request: next(replies)))
+    assert low_balance(client, "https://rpc.test", "0xabc", 10, pause=0) == []
+
+    client = httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(429)))
+    [finding] = low_balance(client, "https://rpc.test", "0xabc", 10, pause=0)
+    assert "HTTPStatusError 429" in finding.message

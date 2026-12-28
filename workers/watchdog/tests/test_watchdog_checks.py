@@ -76,3 +76,17 @@ def test_settings_defaults_and_validation():
         load_settings({"DATABASE_URL": "x", "WATCHDOG_INTERVAL_SECONDS": "10"})
     with pytest.raises(ConfigError):
         load_settings({"DATABASE_URL": "x", "WATCHDOG_WINDOW_HOURS": "abc"})
+
+
+def test_a_failed_balance_read_alerts_only_after_three_rounds_in_a_row():
+    from siliqua_watchdog.worker import confirmed_rpc_failures
+
+    rpc = Finding("relayer:rpc:0xabc", "relayer balance could not be read")
+    low = Finding("relayer:balance:0xabc", "low")
+    streak: dict[str, int] = {}
+    assert confirmed_rpc_failures([rpc, low], streak) == [low]
+    assert confirmed_rpc_failures([rpc], streak) == []
+    assert confirmed_rpc_failures([], streak) == []
+    assert confirmed_rpc_failures([rpc], streak) == []
+    assert confirmed_rpc_failures([rpc], streak) == []
+    assert confirmed_rpc_failures([rpc], streak) == [rpc]

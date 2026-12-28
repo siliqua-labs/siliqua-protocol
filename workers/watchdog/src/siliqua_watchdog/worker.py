@@ -52,11 +52,30 @@ def due_findings(
     return due
 
 
+RPC_FAILURES_BEFORE_ALERT = 3
+
+
+def confirmed_rpc_failures(findings: list[Finding], streak: dict[str, int]) -> list[Finding]:
+    """Hide a failed balance read until it has failed in several rounds in a row.
+
+    A single dropped request says nothing about the relayer; a real outage lasts.
+    """
+    failing = {f.key for f in findings if f.key.startswith("relayer:rpc:")}
+    for recovered in streak.keys() - failing:
+        del streak[recovered]
+    for key in failing:
+        streak[key] = streak.get(key, 0) + 1
+    return [
+        f for f in findings if f.key not in failing or streak[f.key] >= RPC_FAILURES_BEFORE_ALERT
+    ]
+
+
 def main(argv: Sequence[str]) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     settings = load_settings(os.environ)
     once = "--once" in argv
     sent_at: dict[str, datetime] = {}
+    rpc_streak: dict[str, int] = {}
     with psycopg.connect(settings.database_url) as conn, httpx.Client() as client:
         while True:
             started = time.monotonic()
@@ -70,6 +89,7 @@ def main(argv: Sequence[str]) -> int:
                     )
             else:
                 log.warning("RPC_URL or RELAYER_ADDRESS is not set; relayer balance not checked")
+            findings = confirmed_rpc_failures(findings, rpc_streak)
             for finding in findings:
                 log.error("%s", finding.message)
             if not findings:

@@ -1,5 +1,6 @@
 """Is the oracle still receiving values, and can the relayer still pay for gas."""
 
+import time
 from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 
@@ -49,19 +50,34 @@ def stale_values(latest: Mapping[str, int], now: datetime) -> list[Finding]:
     return findings
 
 
+RPC_ATTEMPTS = 3
+
+
 def low_balance(
-    client: httpx.Client, rpc_url: str, address: str, minimum_wei: int
+    client: httpx.Client, rpc_url: str, address: str, minimum_wei: int, pause: float = 2.0
 ) -> list[Finding]:
-    """A failed read is a finding too: raising here would stop every worker in the container."""
+    """A failed read is a finding too: raising here would stop every worker in the container.
+
+    The public RPC drops requests now and then, so a read is retried before it counts as failed.
+    """
     request = {"jsonrpc": "2.0", "id": 1, "method": "eth_getBalance", "params": [address, "latest"]}
-    try:
-        response = client.post(rpc_url, json=request, timeout=15)
-        response.raise_for_status()
-        balance = int(response.json()["result"], 16)
-    except (httpx.HTTPError, httpx.InvalidURL, KeyError, TypeError, ValueError) as error:
-        # The type only: an RPC URL can carry a key.
-        reason = type(error).__name__
-        return [Finding(f"relayer:rpc:{address}", f"relayer balance could not be read ({reason})")]
+    for attempt in range(RPC_ATTEMPTS):
+        try:
+            response = client.post(rpc_url, json=request, timeout=15)
+            response.raise_for_status()
+            balance = int(response.json()["result"], 16)
+            break
+        except (httpx.HTTPError, httpx.InvalidURL, KeyError, TypeError, ValueError) as error:
+            if attempt < RPC_ATTEMPTS - 1:
+                time.sleep(pause)
+                continue
+            # The type and status only: an RPC URL can carry a key.
+            reason = type(error).__name__
+            if isinstance(error, httpx.HTTPStatusError):
+                reason += f" {error.response.status_code}"
+            return [
+                Finding(f"relayer:rpc:{address}", f"relayer balance could not be read ({reason})")
+            ]
     if balance >= minimum_wei:
         return []
     return [
