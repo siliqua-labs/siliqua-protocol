@@ -26,7 +26,7 @@ export function NavLinks({ carat }: { carat: boolean }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
-  const group = useRef<HTMLDivElement>(null);
+  const nav = useRef<HTMLElement>(null);
   // A deployment without the Carat service has no Carat or Exagium page.
   const visibleTools = tools.filter(
     ([, , , needsCarat]) => carat || !needsCarat,
@@ -39,8 +39,10 @@ export function NavLinks({ carat }: { carat: boolean }) {
 
   useEffect(() => {
     if (!toolsOpen) return;
+    // Only taps outside the whole nav close it: in the phone menu, collapsing on pointerdown would move
+    // the buttons below out from under the finger.
     const close = (event: Event) => {
-      if (!group.current?.contains(event.target as Node)) setToolsOpen(false);
+      if (!nav.current?.contains(event.target as Node)) setToolsOpen(false);
     };
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") setToolsOpen(false);
@@ -65,6 +67,7 @@ export function NavLinks({ carat }: { carat: boolean }) {
       </button>
       <nav
         id="primary-nav"
+        ref={nav}
         aria-label="Primary"
         className={`${styles.nav} ${open ? styles.open : ""}`}
       >
@@ -73,12 +76,15 @@ export function NavLinks({ carat }: { carat: boolean }) {
             key={href}
             href={href}
             aria-current={isOn(href) ? "page" : undefined}
-            onClick={() => setOpen(false)}
+            onClick={() => {
+              setOpen(false);
+              setToolsOpen(false);
+            }}
           >
             {label}
           </Link>
         ))}
-        <div className={styles.group} ref={group}>
+        <div className={styles.group}>
           <button
             type="button"
             className={styles.groupButton}
@@ -89,7 +95,6 @@ export function NavLinks({ carat }: { carat: boolean }) {
           >
             Tools
           </button>
-          <span className={styles.groupLabel}>Tools</span>
           <div id="tools-menu" className={styles.menu} hidden={!toolsOpen}>
             {visibleTools.map(([href, label, note]) => (
               <Link
