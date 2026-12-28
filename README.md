@@ -105,7 +105,7 @@ All arithmetic is integer micro-USD with half-up rounding. No floating point tou
 
 ## Trust model
 
-Five oracle operators sign their own values (EIP-712): three from the Siliqua team and two run by partners. The contract drops values more than 1% from the median and needs at least 2 left. There is **no stake and no slashing in v1**. The Siliqua team still holds the majority, so this is trust in one team, not economic security. Market contracts are immutable and pin the oracle address at creation. Pausing stops buying only; it never blocks claims or refunds.
+Five oracle operators sign their own values (EIP-712): three run by the Siliqua team, one by Bell and one by HEPH. The contract drops values more than 1% from the median and needs at least 2 left. There is **no stake and no slashing in v1**. The Siliqua team still holds the majority, so the oracle is not independent yet: this is trust in one team, not economic security. Market contracts are immutable and pin the oracle address at creation. Pausing stops buying only; it never blocks claims or refunds.
 
 ## Repository
 

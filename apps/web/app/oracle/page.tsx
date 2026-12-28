@@ -87,12 +87,18 @@ export default async function OraclePage() {
         <ul>
           <li>
             Five operators: three run by the Siliqua team, one by Bell and one
-            by Heph. The team still holds the majority, so this is not
+            by HEPH. The team still holds the majority, so this is not
             independent yet.
           </li>
           <li>
-            Bell and Heph collect prices and compute GRI on their own servers.
+            Bell and HEPH collect prices and compute GRI on their own servers.
             Bell also runs a GPU perps venue that uses GRI.
+          </li>
+          <li>
+            Bell provides the liquidity for that venue, so its vault takes the
+            other side of trades in GRI-H100, GRI-B200 and GRI-4090. Bell
+            reported a vault of about 6 USDG and no open trades of its own on 28
+            December 2026.
           </li>
           <li>
             Each operator signs its own value. Values more than the tolerance

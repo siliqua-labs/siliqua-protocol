@@ -203,7 +203,7 @@ export default function WhitepaperPage() {
       <h3 id="limits">Limitations and risks</h3>
       <ul className={ui.list}>
         <li>
-          The Siliqua team runs three of the five operators; Bell and Heph run
+          The Siliqua team runs three of the five operators; Bell and HEPH run
           one each. The team can still set the value on its own, and there is no
           stake and no slashing in version 1. This is trust, not economic
           security.

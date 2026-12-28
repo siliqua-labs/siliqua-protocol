@@ -420,7 +420,7 @@ export default async function MethodologyPage() {
           </li>
           <li data-block data-reveal style={{ "--i": 2 } as CSSProperties}>
             The oracle has five operators: three run by the Siliqua team, one by
-            Bell and one by Heph. The team still holds the majority, so the
+            Bell and one by HEPH. The team still holds the majority, so the
             oracle is not independent yet. There is no stake and no slashing.
           </li>
           <li data-block data-reveal style={{ "--i": 3 } as CSSProperties}>
