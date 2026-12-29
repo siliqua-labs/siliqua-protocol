@@ -30,7 +30,14 @@ writeFileSync(
   `#!/usr/bin/env node
 const args = process.argv.slice(2);
 if (args[0] === "mcp") await import("./mcp.js");
-else await (await import("./agent.js")).runCli(args);
+else
+  try {
+    await (await import("./agent.js")).runCli(args);
+  } catch (error) {
+    // People read this in a terminal: the reason, without the stack trace.
+    console.error(\`Error: \${error instanceof Error ? error.message : error}\`);
+    process.exitCode = 1;
+  }
 `,
 );
 writeFileSync(
