@@ -148,10 +148,7 @@ export function openAgent(
   }
 
   // Cheapest allowed vendor first. Another one is tried only while nothing has been signed.
-  async function rent(
-    { gpu, hours, sshKey }: RentRequest,
-    limits?: Limits,
-  ) {
+  async function rent({ gpu, hours, sshKey }: RentRequest, limits?: Limits) {
     await signIn();
     // A start with no clear answer may have a machine running and paid for. Nothing new is rented
     // until its paid time has passed, whatever the agent decides to retry.
