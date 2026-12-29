@@ -12,6 +12,7 @@ import { oracleScene } from "./oracleScene";
 import { portfolioScene } from "./portfolioScene";
 import { coinScene, poolsScene, stackScene } from "./scenes";
 import { settleScene } from "./settleScene";
+import { unciaScene } from "./unciaScene";
 import { type Weighing, weighScene } from "./weighScene";
 
 type Kind =
@@ -25,7 +26,8 @@ type Kind =
   | "portfolio"
   | "oracle"
   | "fees"
-  | "weigh";
+  | "weigh"
+  | "uncia";
 
 type Props = {
   kind: Kind;
@@ -76,6 +78,8 @@ function mountKind(
       return mountScene(el, feeScene);
     case "weigh":
       return mountScene(el, weighScene(weighing));
+    case "uncia":
+      return mountScene(el, unciaScene);
   }
 }
 

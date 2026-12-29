@@ -33,7 +33,7 @@ type State = {
   started: number | null;
 };
 
-function metal(T: Three, track: Track, hex: number, roughness: number) {
+export function metal(T: Three, track: Track, hex: number, roughness: number) {
   return track(
     new T.MeshPhysicalMaterial({
       color: new T.Color(hex).convertSRGBToLinear(),

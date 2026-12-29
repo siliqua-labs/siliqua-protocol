@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Command, Rows } from "../../components/DocsBlocks";
-import { DataTable, Notice } from "../../components/primitives";
+import { ButtonLink, DataTable, Notice } from "../../components/primitives";
+import { ThreeScene } from "../../components/three/ThreeScene";
 import ui from "../../components/ui.module.css";
 import styles from "../carat/docs/page.module.css";
+import hero from "../exagium/page.module.css";
 
 // Kept out of search results until the launch.
 export const metadata: Metadata = {
@@ -27,20 +29,44 @@ const MODELS = [
 export default function UnciaPage() {
   return (
     <div className={ui.page}>
-      <div className={styles.column}>
-        <p className="label">
-          <b style={{ color: "var(--em)" }}>■</b> CARAT UNCIA
-        </p>
-        <h1>
-          Your model. Your GPU. No gatekeeper
-          <span style={{ color: "var(--em)" }}>.</span>
-        </h1>
-        <p className={styles.kicker} style={{ marginTop: 20 }}>
-          One command rents a GPU with your agent&apos;s own wallet, loads the
-          open-weight model you choose, and gives you an endpoint on your own
-          computer. Siliqua never receives your prompts or the answers.
-        </p>
+      <header
+        className={hero.hero}
+        style={{ maxWidth: 1160, marginInline: "auto", paddingBlock: "0 56px" }}
+      >
+        <div>
+          <p className="label">
+            <b style={{ color: "var(--em)" }}>■</b> CARAT UNCIA
+          </p>
+          <h1>
+            Your model. Your GPU. No gatekeeper
+            <span style={{ color: "var(--em)" }}>.</span>
+          </h1>
+          <p className={hero.lead}>
+            One command rents a GPU with your agent&apos;s own wallet, loads the
+            open-weight model you choose, and gives you an endpoint on your own
+            computer. Siliqua never receives your prompts or the answers.
+          </p>
+          <div className={hero.actions}>
+            <ButtonLink href="#setup" primary>
+              Run a model
+            </ButtonLink>
+            <ButtonLink href="#privacy">Who sees what</ButtonLink>
+          </div>
+        </div>
+        <figure className={hero.scale}>
+          <ThreeScene
+            kind="uncia"
+            label="Your computer and your rented GPU, joined by an SSH tunnel. Prompts travel to the model on the GPU and answers come back."
+            className={hero.stage}
+            fallback={<p>The 3D picture needs WebGL.</p>}
+          />
+          <figcaption>
+            Prompts go out, answers come back. Siliqua is not on this path.
+          </figcaption>
+        </figure>
+      </header>
 
+      <div className={styles.column}>
         <Notice tone="danger">
           This spends real money and a paid rental cannot be undone. Read the{" "}
           <Link href="/uncia/use">acceptable use</Link> page first.
