@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import type { ReactNode } from "react";
-import { CopyButton } from "../../../components/CopyButton";
+import { Command, Rows } from "../../../components/DocsBlocks";
 import { Notice } from "../../../components/primitives";
 import ui from "../../../components/ui.module.css";
 import styles from "./page.module.css";
@@ -42,29 +41,6 @@ const { token } = await call("/auth/session", session);
 
 // { policy: null } for a new wallet
 console.log(await call("/policy", undefined, token));`;
-
-// Something to copy: a command, a sentence for the agent or a file.
-const Command = ({ children }: { children: string }) => (
-  <div
-    className={`${styles.command} ${children.includes("\n") ? styles.file : ""}`}
-  >
-    <pre>
-      <code>{children}</code>
-    </pre>
-    <CopyButton text={children} />
-  </div>
-);
-
-const Rows = ({ rows }: { rows: [string, ReactNode][] }) => (
-  <dl className={styles.rows}>
-    {rows.map(([name, meaning]) => (
-      <div key={name}>
-        <dt>{name}</dt>
-        <dd>{meaning}</dd>
-      </div>
-    ))}
-  </dl>
-);
 
 export default function CaratDocsPage() {
   if (!process.env.CARAT_API_URL) notFound();
