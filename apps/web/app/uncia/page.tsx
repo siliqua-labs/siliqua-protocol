@@ -7,12 +7,10 @@ import ui from "../../components/ui.module.css";
 import styles from "../carat/docs/page.module.css";
 import hero from "../exagium/page.module.css";
 
-// Kept out of search results until the launch.
 export const metadata: Metadata = {
   title: "Uncia",
   description:
     "Rent a GPU, run the open-weight model you choose, and keep your prompts between you and the machine.",
-  robots: { index: false, follow: false },
 };
 
 // The same list as carat/uncia-models.ts, which pins the versions.

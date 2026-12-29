@@ -3,7 +3,6 @@ import { LegalPage } from "../../../components/LegalPage";
 
 export const metadata: Metadata = {
   title: "Uncia acceptable use",
-  robots: { index: false, follow: false },
 };
 
 export default function UnciaUsePage() {
