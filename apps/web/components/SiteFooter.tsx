@@ -13,6 +13,7 @@ const columns = [
       ["Markets", "/markets"],
       ["Portfolio", "/portfolio"],
       ["Carat", "/carat"],
+      ["Uncia", "/uncia"],
       ["Exagium", "/exagium"],
       ["Trutina", "/trutina"],
     ],
@@ -56,10 +57,10 @@ export function SiteFooter() {
             <h4>{title}</h4>
             <ul>
               {items
-                // A deployment without the Carat service has no Carat page.
+                // A deployment without the Carat service has no Carat, Uncia or Exagium page.
                 .filter(
                   ([, href]) =>
-                    !/^\/(carat|exagium)/.test(href) ||
+                    !/^\/(carat|uncia|exagium)/.test(href) ||
                     process.env.CARAT_API_URL,
                 )
                 .map(([label, href]) => (

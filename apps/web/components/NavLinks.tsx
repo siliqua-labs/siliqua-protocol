@@ -18,6 +18,7 @@ const links = [
 
 const tools = [
   ["/carat", "Carat", "Rent GPUs through one agent endpoint", true],
+  ["/uncia", "Uncia", "Run your own model on a rented GPU", true],
   ["/exagium", "Exagium", "Weigh a paid price against GRI", true],
   ["/trutina", "Trutina", "GRI badges on provider pricing pages", false],
 ] as const;
@@ -27,7 +28,7 @@ export function NavLinks({ carat }: { carat: boolean }) {
   const [open, setOpen] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
   const nav = useRef<HTMLElement>(null);
-  // A deployment without the Carat service has no Carat or Exagium page.
+  // A deployment without the Carat service has no Carat, Uncia or Exagium page.
   const visibleTools = tools.filter(
     ([, , , needsCarat]) => carat || !needsCarat,
   );
