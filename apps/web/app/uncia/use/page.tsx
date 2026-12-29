@@ -9,6 +9,7 @@ export default function UnciaUsePage() {
   return (
     <LegalPage
       title="Uncia acceptable use"
+      back={{ href: "/uncia", label: "Back to Uncia" }}
       sections={[
         {
           heading: "Your responsibility",
@@ -18,7 +19,7 @@ export default function UnciaUsePage() {
         },
         {
           heading: "What is prohibited",
-          paragraphs: [
+          list: [
             "Creating or sharing illegal content.",
             "Any content that sexualises minors.",
             "Attacks on systems, networks or accounts, including making malware or breaking into something you do not own or have permission to test.",

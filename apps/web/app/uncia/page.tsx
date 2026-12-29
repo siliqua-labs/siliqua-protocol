@@ -66,8 +66,11 @@ export default function UnciaPage() {
 
       <div className={styles.column}>
         <Notice tone="danger">
-          This spends real money and a paid rental cannot be undone. Read the{" "}
-          <Link href="/uncia/use">acceptable use</Link> page first.
+          <p>
+            This spends real money and a paid rental cannot be undone. Read what
+            is not allowed before you start.
+          </p>
+          <ButtonLink href="/uncia/use">Acceptable use</ButtonLink>
         </Notice>
 
         <section id="setup" className={styles.part}>
