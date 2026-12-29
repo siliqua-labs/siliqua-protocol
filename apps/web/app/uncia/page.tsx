@@ -115,8 +115,8 @@ export default function UnciaPage() {
             <li>
               <h3>Start</h3>
               <Command>
-                npx -y siliqua-carat uncia up --model Qwen/Qwen3.8-27B-FP8
-                --gpu a100 --budget 2 --hours 1
+                npx -y siliqua-carat uncia up --model Qwen/Qwen3.8-27B-FP8 --gpu
+                a100 --budget 2 --hours 1
               </Command>
               <p>
                 Before it pays, it checks the licence, the size of the model,
