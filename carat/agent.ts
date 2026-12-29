@@ -8,6 +8,7 @@
 //        node agent.ts withdraw <address>
 //        node agent.ts route <gpu> <hours> <public key file>   spends money; "rent" fails where route quotes
 //        node agent.ts receipt | stop <rental>
+//        node agent.ts uncia up|status|down                    see uncia.ts; "up" spends money
 // The key is read from CARAT_AGENT_KEY, or else from the file that "new" wrote.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -31,6 +32,7 @@ import { BETA_PER_JOB_USDG, DEFAULT_RULES } from "./policy.ts";
 import { hashOfTransfer } from "./session-call.ts";
 import { PAY_TO as TENSORGRID_PAY_TO } from "./tensorgrid.ts";
 import { PAYMENT, typedData } from "./texel.ts";
+import { runUncia } from "./uncia.ts";
 
 const DEFAULT_API = "https://siliqua.tech/carat-api";
 // The longest the server lets a vendor payment stay usable, and the time it takes to collect a fee.
@@ -39,7 +41,14 @@ const FEE_SECONDS = 24 * 3600;
 const CLOCK_SLACK = 300;
 
 type Message = ReturnType<typeof typedData>["message"];
-type Offer = { vendor: string; allowed: boolean; refused: string[] };
+type Offer = {
+  vendor: string;
+  allowed: boolean;
+  refused: string[];
+  ratioBps: string;
+};
+// Tighter than the saved rules, for one rental. They can never widen them.
+type Limits = { maxMicro: bigint; ceilingBps: bigint };
 
 export type RentRequest = { gpu: string; hours: number; sshKey: string };
 
@@ -139,7 +148,10 @@ export function openAgent(
   }
 
   // Cheapest allowed vendor first. Another one is tried only while nothing has been signed.
-  async function rent({ gpu, hours, sshKey }: RentRequest) {
+  async function rent(
+    { gpu, hours, sshKey }: RentRequest,
+    limits?: Limits,
+  ) {
     await signIn();
     // A start with no clear answer may have a machine running and paid for. Nothing new is rented
     // until its paid time has passed, whatever the agent decides to retry.
@@ -164,6 +176,12 @@ export function openAgent(
         refused.push(`${offer.vendor}: ${offer.refused.join(", ")}`);
         continue;
       }
+      if (limits && BigInt(offer.ratioBps) > limits.ceilingBps) {
+        refused.push(
+          `${offer.vendor}: ${Number(offer.ratioBps) / 10_000}x GRI is above your ceiling`,
+        );
+        continue;
+      }
       const { status, data } = await request("/jobs/prepare", "POST", {
         vendor: offer.vendor,
         gpu,
@@ -173,6 +191,14 @@ export function openAgent(
       if (status !== 200) {
         failovers++;
         refused.push(`${offer.vendor}: ${data.error ?? status}`);
+        continue;
+      }
+      const total =
+        BigInt(data.payment.message.value) + BigInt(data.fee.message.value);
+      if (limits && total > limits.maxMicro) {
+        refused.push(
+          `${offer.vendor}: ${formatUnits(total, 6)} USDG with the fee is above your budget`,
+        );
         continue;
       }
       const paymentSignature = await signTransfer(
@@ -188,9 +214,7 @@ export function openAgent(
         hours * 3600 + FEE_SECONDS,
       );
       // Only after both amounts passed the checks above, so the server cannot choose what is pulled.
-      await funds?.pull(
-        BigInt(data.payment.message.value) + BigInt(data.fee.message.value),
-      );
+      await funds?.pull(total);
       const started = await ok("/jobs", "POST", {
         id: data.id,
         paymentSignature,
@@ -204,6 +228,7 @@ export function openAgent(
       });
       return {
         vendor: offer.vendor,
+        ratioBps: Number(offer.ratioBps),
         priceMicro: data.priceMicro as string,
         feeMicro: data.feeMicro as string,
         jobs: started.jobs as unknown[],
@@ -545,6 +570,7 @@ export async function runCli([command, ...args]: string[]) {
       rent: () => agent.rent(wanted("rent")),
       route: () => agent.route(wanted("route")),
       receipt: () => agent.receipts(),
+      uncia: () => runUncia(agent, args),
       stop: () => {
         if (!/^[1-9]\d*$/.test(budget ?? ""))
           throw new Error("stop needs a rental number");
@@ -567,7 +593,7 @@ export async function runCli([command, ...args]: string[]) {
     }[command ?? ""];
     if (!run)
       throw new Error(
-        "commands: new address session rules route rent status receipt stop stop-all resume withdraw",
+        "commands: new address session rules route rent status receipt stop stop-all resume withdraw uncia",
       );
     console.log(JSON.stringify(await run(), null, 2));
   }

@@ -308,6 +308,26 @@ test("an agent rents with its own wallet, inside the rules its owner saved", asy
   server.close();
 });
 
+test("limits for one rental are kept before anything is signed", async () => {
+  const { server, base, sent } = await start();
+  const agent = openAgent(generatePrivateKey(), base);
+  const wanted = { gpu: "4090", hours: 1, sshKey: SSH_KEY };
+  await agent.saveRules(rules);
+  // The rental is 0.6 USDG plus a 0.012 fee, at exactly 1x GRI.
+  const exact = { maxMicro: 612_000n, ceilingBps: 10_000n };
+  await assert.rejects(
+    agent.rent(wanted, { ...exact, maxMicro: 611_999n }),
+    /0\.612 USDG with the fee is above your budget/,
+  );
+  await assert.rejects(
+    agent.rent(wanted, { ...exact, ceilingBps: 9_999n }),
+    /1x GRI is above your ceiling/,
+  );
+  assert.equal(sent.length, 0);
+  assert.equal((await agent.rent(wanted, exact)).ratioBps, 10_000);
+  server.close();
+});
+
 test("an agent does not pay again while an earlier start is unclear", async () => {
   const { server, base, sent, breakPayments } = await start();
   const agent = openAgent(generatePrivateKey(), base);
