@@ -95,9 +95,9 @@ export default function UnciaPage() {
               <h3>Set the rules</h3>
               <p>
                 This example allows 10 USDG in total, 3 per rental, up to 1.2
-                times GRI, on an RTX 4090 or an A100.
+                times GRI, on an A100 or an RTX 4090.
               </p>
-              <Command>npx -y siliqua-carat rules 10 3 1.2 4090,a100</Command>
+              <Command>npx -y siliqua-carat rules 10 3 1.2 a100,4090</Command>
               <p className={styles.kicker}>
                 An RTX 4090 can be listed above 1.2 times GRI. Uncia then buys
                 nothing and says so. To accept a higher price, raise the ceiling
@@ -115,8 +115,8 @@ export default function UnciaPage() {
             <li>
               <h3>Start</h3>
               <Command>
-                npx -y siliqua-carat uncia up --model Qwen/Qwen3-8B --gpu 4090
-                --budget 2 --hours 1
+                npx -y siliqua-carat uncia up --model Qwen/Qwen3.8-27B-FP8
+                --gpu a100 --budget 2 --hours 1
               </Command>
               <p>
                 Before it pays, it checks the licence, the size of the model,
@@ -140,7 +140,7 @@ export default function UnciaPage() {
                 rows={[
                   ["Base URL", "http://127.0.0.1:8000/v1"],
                   ["API key", "The token that was printed"],
-                  ["Model", "Qwen/Qwen3-8B"],
+                  ["Model", "Qwen/Qwen3.8-27B-FP8"],
                 ]}
               />
             </li>
