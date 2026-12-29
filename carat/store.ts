@@ -48,6 +48,13 @@ export function openStore(url: string, schema = "carat", options?: string) {
   ): Promise<Result> {
     const client = await pool.connect();
     let broken: Error | undefined;
+    // The pool listens only while a connection is idle. One that drops between two queries of a
+    // transaction would otherwise end the process.
+    const dropped = (error: Error) => {
+      console.error("database connection lost in a transaction", error);
+      broken = error;
+    };
+    client.on("error", dropped);
     try {
       await client.query("BEGIN");
       await client.query(
@@ -68,6 +75,7 @@ export function openStore(url: string, schema = "carat", options?: string) {
     } finally {
       // A connection that could not roll back is closed, never reused.
       client.release(broken);
+      client.off("error", dropped);
     }
   }
 
