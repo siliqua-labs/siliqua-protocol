@@ -33,7 +33,7 @@ export function openMcpHttp(api: string, send = fetch) {
       content: [{ type: "text" as const, text: JSON.stringify(await work) }],
     });
 
-    const server = new McpServer({ name: "carat", version: "0.3.0" });
+    const server = new McpServer({ name: "carat", version: "0.3.1" });
     server.registerTool(
       "get_quotes",
       {

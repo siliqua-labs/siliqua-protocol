@@ -31,7 +31,7 @@ const answer = async (work: Promise<unknown>) => ({
 });
 
 serveStdio(() => {
-  const server = new McpServer({ name: "gpu-quote", version: "0.3.0" });
+  const server = new McpServer({ name: "gpu-quote", version: "0.3.1" });
   server.registerTool(
     "get_quotes",
     {
