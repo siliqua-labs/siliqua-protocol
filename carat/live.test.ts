@@ -563,3 +563,34 @@ test("the session is kept beside the key, one at a time", () => {
   assert.throws(() => saveSession(file, "nonsense"), /not a session code/);
   rmSync(folder, { recursive: true });
 });
+
+test("an agent asks again while the server restarts, but never repeats a payment", async () => {
+  const { server, base, sent } = await start();
+  const asked: string[] = [];
+  let away = 2;
+  let losePayment = false;
+  // The page the proxy shows when nothing answers behind it.
+  const page = () => new Response("<html>", { status: 502 });
+  const send = (async (url: string, init: RequestInit) => {
+    const call = `${init.method} ${new URL(url).pathname}`;
+    asked.push(call);
+    if (away > 0) {
+      away--;
+      return page();
+    }
+    const answer = await fetch(url, init);
+    return losePayment && call === "POST /jobs" ? page() : answer;
+  }) as typeof fetch;
+  const agent = openAgent(generatePrivateKey(), base, send, undefined, 1);
+  await agent.saveRules(rules);
+  assert.equal(asked.filter((c) => c === "POST /auth/challenge").length, 3);
+
+  losePayment = true;
+  await assert.rejects(
+    agent.rent({ gpu: "4090", hours: 1, sshKey: SSH_KEY }),
+    /may still have started/,
+  );
+  assert.equal(asked.filter((c) => c === "POST /jobs").length, 1);
+  assert.equal(sent.length, 1);
+  server.close();
+});

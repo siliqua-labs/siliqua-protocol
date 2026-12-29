@@ -63,13 +63,28 @@ export function openAgent(
   api = DEFAULT_API,
   send = fetch,
   funds?: Funds,
+  retryMs = 2_000,
 ) {
   if (!/^0x[0-9a-fA-F]{64}$/.test(key))
     throw new Error("CARAT_AGENT_KEY must be a private key");
   const account = privateKeyToAccount(key as Hex);
   let token: string | undefined;
 
+  // The server is away for a few seconds when it restarts, and the proxy then answers with a page
+  // of its own. Everything is asked again but the request that pays for a rental.
   async function request(path: string, method = "GET", body?: object) {
+    for (let tries = 0; ; tries++) {
+      try {
+        return await requestOnce(path, method, body);
+      } catch (error) {
+        const pays = method === "POST" && path === "/jobs";
+        if (pays || tries === 3) throw error;
+        await new Promise((done) => setTimeout(done, retryMs * 2 ** tries));
+      }
+    }
+  }
+
+  async function requestOnce(path: string, method: string, body?: object) {
     const headers: Record<string, string> = {};
     if (body) headers["content-type"] = "application/json";
     if (token) headers.authorization = `Bearer ${token}`;
