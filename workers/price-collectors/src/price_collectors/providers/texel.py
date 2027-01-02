@@ -7,9 +7,9 @@ Texel has no price API. `GET /api/v1/gpus` lists open GPU ids only, and robots.t
 /api/ for crawlers, so this reads the public page. No terms page was found (docs/sources.md);
 off unless COLLECTOR_TEXEL_ENABLED=true.
 
-Each listing is "<name> | <n> GB VRAM | Listed at | $x | on Texel | $y | /hr". The quote is
-the listed price, not the Texel price: the Texel price is a launch discount that will end and
-would make the series jump. Owner to confirm.
+Each listing is "<name> | <n> GB VRAM | $x | /hr". Until 2027-01-01 the page showed a listed
+price and a discounted Texel price; the single price it shows now equals the former listed
+price, which is the one this collector always quoted, so the series continues without a jump.
 """
 
 import logging
@@ -55,22 +55,16 @@ def parse(payload: bytes, observed_at: datetime) -> list[Observation]:
         vram = VRAM.match(token)
         if vram is None:
             continue
-        window = tokens[position + 1 : position + 6]
-        if (
-            len(window) < 5
-            or window[0] != "Listed at"
-            or not PRICE.match(window[1])
-            or window[2] != "on Texel"
-            or not PRICE.match(window[3])
-            or window[4] != "/hr"
-        ):
+        window = tokens[position + 1 : position + 3]
+        price_match = PRICE.match(window[0]) if len(window) == 2 else None
+        if price_match is None or window[1] != "/hr":
             raise ValueError(f"texel marketplace layout changed near {tokens[position - 1]!r}")
         name = tokens[position - 1]
         if name == "Lowest price":
             name = tokens[position - 2]
         key = (name, int(vram.group(1)))
-        price = Decimal(PRICE.match(window[1]).group(1))
-        # The page lists each GPU twice (featured and full list). The two must agree.
+        price = Decimal(price_match.group(1))
+        # A GPU may be listed more than once. The prices must agree.
         if listed.setdefault(key, price) != price:
             raise ValueError(f"texel lists {key} at two different prices")
     if not listed:
