@@ -13,9 +13,10 @@ export type Gri = { valueMicroUsd: bigint; status: string; updatedAt: Date };
 
 const MAX_GRI_AGE_MS = 3 * 60 * 60 * 1000;
 
-// Launch price of one Texel credit (1 USD at listed rates), from texel.run/docs on 13 Dec 2026.
-// The API does not return it; recheck when the launch discount ends.
-export const TEXEL_CREDIT_MICRO_USDG = 700_000n;
+// Price of one Texel credit (1 USD at listed rates), from texel.run/docs on 2 Jan 2027, when its
+// 402 answers also asked the full listed rate. It was 0.70 USDG during the launch.
+// The API does not return it; recheck if Texel changes its prices.
+export const TEXEL_CREDIT_MICRO_USDG = 1_000_000n;
 
 export const TEXEL_ID: Record<GpuClass, string> = {
   h100: "h100-sxm",

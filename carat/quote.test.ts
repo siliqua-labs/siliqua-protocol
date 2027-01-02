@@ -20,7 +20,7 @@ test("texel price is the rate times the credit price", () => {
     open: ["rtx-4090"],
     data: [{ id: "rtx-4090", rateCreditsPerHour: 0.89 }],
   };
-  assert.equal(texelOffers(payload, "4090")[0]?.microUsdPerHour, 623_000n);
+  assert.equal(texelOffers(payload, "4090")[0]?.microUsdPerHour, 890_000n);
   assert.deepEqual(texelOffers(payload, "h100"), []);
 });
 

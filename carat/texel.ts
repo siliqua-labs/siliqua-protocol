@@ -213,7 +213,7 @@ export async function texelReadyAt(instanceId: string, send = fetch) {
   return at;
 }
 
-// What Texel took from the wallet's credits, at the launch price of a credit.
+// What Texel took from the wallet's credits, at the current price of a credit.
 export async function texelBill(instanceId: string, send = fetch) {
   const response = await call(send, instancePath(instanceId));
   if (!response.ok) throw new Error(`texel answered ${response.status}`);
